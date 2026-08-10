@@ -1,10 +1,10 @@
 # PromptLab Feature Health Dashboard
 
-Audited: 2026-08-09
+Audited: 2026-08-10
 
-Code baseline: `8d3b23cb81afd68eee7812bd085a0d2839c4b549` on `main`
+Code baseline: `0427046990806801cbe884cfb215407ccdc4767b` on `main`
 
-Current product health: **🟢 Green · 85/100 · B**
+Current product health: **🟡 Amber · 85/100 · B**
 
 This is the canonical, code-grounded feature inventory and health rubric for the
 current web, extension, and desktop product. The dashboard commit itself does not
@@ -132,25 +132,25 @@ The compact score is `V/C/R/X/S/E → total` using the rubric above.
 | PII scan, redaction, and sensitive-input guard | Detect sensitive input, preview redaction, block or sanitize execution, and avoid storing raw secrets. | `18/19/14/14/15/12 → 92` | 🟢 | Scanner, redaction, modal, telemetry, and API-safety tests pass. |
 | Follow-up actions and workflow handoffs | Copy results, continue refinement, and route output into editor/composer workflows. | `17/17/12/14/13/9 → 82` | 🟡 | UI behavior is covered; cross-shell runtime handoffs and cancellation recovery need dedicated smoke coverage. |
 
-### Library and prompt assets — 88.8/100 · 20% of product score
+### Library and prompt assets — 89.0/100 · 20% of product score
 
 | Feature | Intent and current implementation | Score | 🚦 | Evidence and open gate |
 | --- | --- | ---: | --- | --- |
 | Save, edit, delete, and smart naming | Persist prompts with metadata, suggest stable titles, reopen, update, and remove entries. | `18/19/14/14/14/11 → 90` | 🟢 | Schema, naming, hook, and UI tests pass. |
 | Search, tags, sort, reorder, and collections | Organize a growing local library and move entries through collection-aware views. | `18/19/14/14/14/11 → 90` | 🟢 | CRUD, matching, collection, ordering, and UI tests pass. |
-| Starter Libraries and preset packs | Discover curated packs, preview imports, avoid duplicates, and load Dave's 14-instrument suite. | `19/19/14/15/15/12 → 94` | 🟢 | Unit/import tests pass; exact-baseline production smoke verified 14/14 titles, reload persistence, clean console, and clean app requests. |
+| Starter Libraries, preset packs, and Pack Studio | Discover curated packs; author, share, update, import, resolve conflicts, and uninstall exact pack membership; load Dave's 14-instrument suite. | `19/19/14/15/15/13 → 95` | 🟢 | Unit/import tests cover three-way ID collisions, membership, share round-trips, and keep/replace/skip decisions; zero-cost 400/768 px browser coverage and the exact-baseline 14-title production smoke pass. |
 | JSON import/export, URL share, and legacy migration | Move prompts between installations while normalizing old schemas and resolving duplicates. | `18/18/13/14/14/10 → 87` | 🟢 | Codec, migration, matching, and persistence tests pass. Large-library and malformed-file browser tests are still thin. |
 | Version history, diff, and restore | Preserve prompt revisions, compare text changes, and restore an earlier version. | `18/19/14/14/14/10 → 89` | 🟢 | Schema, version, diff, and UI tests pass. |
 | Golden response benchmark | Pin a successful run, compare later output, and retain benchmark metadata with a prompt. | `18/17/12/14/14/8 → 83` | 🟡 | Schema and UI mechanics pass. No stable semantic-quality threshold or regression corpus exists. |
 
-### Compose, evaluate, and learn — 83.8/100 · 20% of product score
+### Compose, evaluate, and learn — 85.2/100 · 20% of product score
 
 | Feature | Intent and current implementation | Score | 🚦 | Evidence and open gate |
 | --- | --- | ---: | --- | --- |
 | Composer | Build a larger prompt from ordered instruments and route the result back into creation/evaluation. | `18/18/12/14/13/10 → 85` | 🟢 | Component and handoff tests pass. Persisted multi-step recovery lacks a focused browser test. |
 | Test cases and batch runs | Define reusable inputs, execute a prompt across cases, and save outcomes as evaluation runs. | `18/16/10/12/12/11 → 79` | 🟡 | CRUD and mocked execution pass. No real-provider or deterministic semantic pass/fail benchmark is run in CI. |
-| Run timeline and evaluation history | Persist successful, failed, blocked, and canceled runs; filter, inspect, annotate, and export them. | `18/19/14/14/14/9 → 88` | 🟢 | Store, schema, hook, graph/export, and panel tests pass. `FEATURE_SPEC_RUN_TIMELINE.md` incorrectly says the feature is not started. |
-| A/B compare and word diff | Run two variants, compare output/latency, inspect a diff, record preference, and retain experiment history. | `18/17/11/12/13/10 → 81` | 🟡 | Compare/diff and mocked adapter tests pass. Pro gating and provider runtime are not covered end to end on every shell. |
+| Run timeline, chain traces, and evaluation history | Persist successful, failed, blocked, and canceled runs; filter, inspect, annotate, graph, and export them. | `18/19/14/14/14/11 → 90` | 🟢 | Cancellation now remains `canceled` for parent and child runs; persisted emitter records render through `buildGraphDataset`; store, graph/export, panel, and browser workflow tests pass. |
+| Model Arena and word diff | Run 2–5 prompt/provider/model variants concurrently, choose a baseline, inspect a diff, record preference, and promote a sourced winner to Golden. | `18/18/12/14/14/10 → 86` | 🟡 | Multi-column hooks, provider routing, concurrent Run All, Golden promotion, and mocked 400/768 px browser flows pass. Real-provider runtime remains deliberately unexercised. |
 | Notebook and pads | Keep local scratchpads, edit and export notes, and promote useful content into the prompt library. | `18/18/14/14/13/9 → 86` | 🟢 | Shortcut, persistence, export, and promotion tests pass. |
 
 ### Product experience — 87.7/100 · 10% of product score
@@ -161,12 +161,12 @@ The compact score is `V/C/R/X/S/E → total` using the rubric above.
 | Theme, density, responsive UI, and accessibility | Adapt contrast, spacing, layouts, focus, keyboard behavior, and touch controls across viewport sizes. | `18/18/13/14/14/10 → 87` | 🟢 | Theme/a11y unit tests and 400/768 px Playwright smoke tests pass. No automated screen-reader or full visual-diff suite exists. |
 | Session restore and error recovery | Restore editor/UI state and present explicit blocked, failed, canceled, and boundary-error states. | `18/19/14/14/14/9 → 88` | 🟢 | Session, execution-flow, failed-run, and ErrorBoundary coverage pass. Browser crash/interrupted-write recovery is untested. |
 
-### Providers and product surfaces — 81.0/100 · 10% of product score
+### Providers and product surfaces — 82.0/100 · 10% of product score
 
 | Feature/surface | Intent and current implementation | Score | 🚦 | Evidence and open gate |
 | --- | --- | ---: | --- | --- |
 | Provider registry and settings | Normalize Anthropic, OpenAI, Gemini, OpenRouter, and Ollama models, credentials, payloads, and results behind one adapter contract. | `18/16/10/10/14/10 → 78` | 🟡 | Adapter/settings tests pass. No zero-cost provider contract server or real-provider matrix currently proves runtime parity. |
-| Chrome extension | Deliver the full local-first workbench in an MV3 side panel with service-worker provider calls and Chrome storage. | `18/17/12/13/15/10 → 85` | 🟡 | Exact-main Extension CI, 472 unit tests, build, mocked flow, responsive smoke, and 14-title reload persistence pass; audits are clean. The 611.43 kB JS chunk still warns and Chrome Web Store release is incomplete. |
+| Chrome extension | Deliver the full local-first workbench in an MV3 side panel with service-worker provider calls and Chrome storage. | `18/18/13/14/15/11 → 89` | 🟡 | 546 unit tests, six zero-cost Playwright tests, build, five-feature 400/768 px workflow, and 14-title reload persistence pass; audits are clean. The 653.56 kB JS chunk still warns and Chrome Web Store release is incomplete. |
 | Hosted web app | Provide a signed-in convenience/evaluation surface at `/app/` using the guarded proxy and shared frontend. | `18/17/11/12/14/9 → 81` | 🟡 | Exact-SHA build, API safety, Vercel production, public bundle, and fail-closed cost flags pass. The current authenticated production library rerun stopped at Clerk; the last signed-in production proof remains the prior baseline, and paid execution is deliberately unexercised. |
 | Tauri desktop | Deliver the full provider workbench as a desktop shell with local settings and distributable artifacts. | `17/16/10/13/14/10 → 80` | 🟡 | Frontend build and exact-main macOS universal, Ubuntu, and Windows CI builds pass with clean audits. An installed, signed current-baseline runtime was not exercised. |
 
@@ -185,20 +185,21 @@ The compact score is `V/C/R/X/S/E → total` using the rubric above.
 | Product docs and onboarding truth | README, architecture, roadmap, menu, feature specs, public guide, and handoff artifacts describe overlapping product states. | `14/12/9/11/14/6 → 66` | 🔴 | Docs lint passes, but Run Timeline, Ghost Variables, Golden Response, and URL-routing docs contradict shipped code; working reports are stale. |
 | CI, release, and Node contract | API Safety, Dependency Health, Extension CI, Docs CI, Pages, Desktop Build, and Release workflows cover different paths. | `17/19/13/14/15/13 → 91` | 🟢 | Three `.nvmrc` files, four engines, a fail-closed guard, and every setup-node step enforce Node 22. Exact-main API Safety, Dependency Health, Docs, Extension, Pages, and three-platform Desktop Build pass; manual Release was not dispatched. |
 | Dependency security | Four lockfiles support docs, extension, web, and desktop packages. | `16/20/15/15/15/15 → 96` | 🟢 | All four clean installs and audits pass with zero info, low, moderate, high, or critical findings. CI reruns the tooling tests and aggregate high/critical gate on relevant dependency changes. |
-| Bundle and runtime performance | Vite builds all surfaces; web splits provider code while extension/desktop ship a larger shared bundle. | `15/13/9/10/14/7 → 68` | 🔴 | Builds pass. Extension JS is 611.43 kB (179.89 kB gzip) and desktop JS is 611.38 kB (179.88 kB gzip), both above Vite's 500 kB warning threshold; no performance budget exists. |
+| Bundle and runtime performance | Vite builds all surfaces; web splits provider code while extension/desktop ship a larger shared bundle. | `15/13/9/10/14/7 → 68` | 🔴 | Builds pass. Extension JS is 653.56 kB (192.06 kB gzip) and desktop JS is 652.93 kB (192.07 kB gzip), both above Vite's 500 kB warning threshold; no performance budget exists. |
 
 ## Evidence ledger
 
 | Check | Baseline result | What it proves | What it does not prove |
 | --- | --- | --- | --- |
-| Shared unit suite | 49 files, 472 tests passed under Node 22.22.1 and locked Vitest 4.1.5 | Broad deterministic behavior across hooks, schemas, components, providers, persistence, billing, PII, telemetry, and evaluation mechanics | Real provider correctness or semantic output quality |
-| API safety suite | 52 tests passed | Proxy, disabled-backend, webhook/billing boundary, configuration, and fail-closed contracts | Live third-party provider or Stripe behavior |
+| Shared unit suite | 56 files, 546 tests passed under Node 22 and locked Vitest 4.1.5 | Broad deterministic behavior across hooks, schemas, components, providers, persistence, billing, PII, telemetry, packs, Arena, and chain traces | Real provider correctness or semantic output quality |
+| API safety suite | 62 tests passed | Proxy, disabled-backend, webhook/billing boundary, configuration, and fail-closed contracts | Live third-party provider or Stripe behavior |
 | Extension Playwright smoke | Refine/save mocked flow passed | Built MV3 shell launches and completes its primary local workflow | Store installation or real provider execution |
 | Responsive Playwright smoke | 400 px and 768 px passed | Core controls remain visible and operable at tested widths | Full visual fidelity or assistive-technology behavior |
+| Five-feature Playwright workflow | Prompt CI evidence, Model Arena expansion, Pack Studio, Capture Page, and Composer→Chain Lab passed at 400 px and 768 px with mocked boundaries | The five shipped features are reachable and operable in the built MV3 surface without paid calls | Real-provider quality, installed store behavior, or all-shell runtime parity |
 | Starter Library smoke | Current Node 22 MV3 build shows all 14 exact titles before and after reload, persists all 14 entries and Loaded state, and emits zero forbidden requests | The shared frontend's exact pack and reload behavior pass on an intended runtime surface | The current production rerun stopped at Clerk auth; the prior signed-in production baseline remains historical evidence only |
 | Builds | Extension, hosted web, and desktop frontend passed; Desktop Build also passed macOS universal, Ubuntu, and Windows | All shared frontend targets compile and current desktop packages build on release platforms | Installed/signed desktop behavior, CWS behavior, or semantic quality |
-| Current-main GitHub checks | API Safety, Dependency Health, Docs CI, Extension CI, Pages, pages deployment, and all Desktop Build jobs succeeded at `8d3b23c` | Applicable exact-remediation workflows are green | Manual Release signing or store publishing |
-| Vercel production and live bundle | `dpl_5yhy6RTZPKT7o2rW9UktFdGYFCbJ` is READY/production on Node 22.x, metadata SHA `8d3b23c`, and aliases `promptlab.tools`; public `/app/` and `app-AKU46xWA.js` return 200 from Vercel | The canonical project deployed the audited SHA and the public alias serves its app bundle | Authenticated in-app behavior or any provider/billing route |
+| Current-main GitHub checks | API Safety, Extension CI, Pages, pages deployment, and all Desktop Build jobs succeeded at `0427046`; Landing CI also passed on the feature commit `9c31a3e` | Applicable exact-code workflows and all three desktop release platforms are green | Manual Release signing or store publishing |
+| Vercel deployment and live bundle | Git deployment `5827720657` succeeded for `0427046`; `https://promptlab.tools/app/` serves `app-CnVAu3n3.js` with Model Arena, Pack Studio, Golden promotion, trace graph, and Capture Page markers | The canonical project deployed the audited code SHA and the production alias serves the hardening bundle | Authenticated behavior and provider/billing routes were not exercised |
 | Dependency audits | Root, extension, web, and desktop each report zero vulnerabilities at every severity | The current lockfiles clear the aggregate dependency release gate | Future advisory publication or exploitability outside npm's database |
 
 No Anthropic, OpenAI, Gemini, OpenRouter, Stripe, billing, or telemetry action was
@@ -225,7 +226,7 @@ part of that surface's contract.
 | Item | State | Reason excluded from feature score |
 | --- | --- | --- |
 | Native iPhone/iPad app | Separate prototype branch/plan | The SwiftUI implementation is not present on current `main`; JSON contracts are the intended sharing boundary. |
-| Multi-step autonomous prompt chains | Deferred | Specs describe future chaining, but the current composer and follow-up handoffs are not an autonomous chain runtime. |
+| Autonomous agent loops | Deferred | Prompt Chains are shipped as explicit, user-authored sequential workflows; open-ended autonomous planning and tool loops remain outside the current product contract. |
 | Team playbooks or shared cloud library | Deferred | Current persistence is local-first; no team synchronization contract is shipped. |
 | Public Chrome Web Store release | Release task, not a feature | Submission assets/checklist exist, but public-store availability is not verified. |
 

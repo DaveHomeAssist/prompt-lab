@@ -26,7 +26,7 @@ Prompt Lab is a multi surface prompt engineering tool with extension, desktop, a
 |----|----------|--------|-------|-------|
 | 001 | P2 | resolved | Composer still teaches drag first interaction | Fixed all help text strings; empty state and block hints now lead with Add/Move controls |
 | 002 | P2 | resolved | Create workflow remains too vertically stacked | Phase 1 complete: extracted CreateEditorPane, collapsed scoring+lint strip, inline quick inject chips, merged status bar, compact context breadcrumb |
-| 003 | P2 | in-progress | Experiments and run history are still split | Unified under Evaluate with persistent timeline filters; compare-model toggle no longer traps active state on filtered timelines, and broader QA under Node 22 is still pending |
+| 003 | P2 | resolved | Experiments and run history are still split | Unified under Evaluate; Model Arena now supports 2–5 variants, concurrent Run All, baseline diff, Golden promotion, and mocked 400/768 px browser QA under Node 22 |
 | 004 | P2 | resolved | Accessibility parity remains incomplete | Added aria-labels to theme/shortcuts/settings buttons; ThemeProvider now syncs body bg |
 | 005 | P2 | resolved | Privacy policy page missing, all nav links dead | Created docs/privacy.html, fixed all nav/footer links to relative paths |
 | 006 | P2 | resolved | No diff viewer for A/B test outputs | Added DiffEngine.js, DiffPane.jsx, and Sync View button in ABTestTab |
@@ -82,3 +82,7 @@ Prompt Lab is a multi surface prompt engineering tool with extension, desktop, a
 [2026-08-09] [PLB] [feature] Pack Studio: pl2-packs registry, publish selected prompts as schema-valid packs, pack uninstall
 [2026-08-09] [PLB] [feature] Prompt Chains: chain runner wired into the trace layer (runs store v4), Composer Save-as-Chain + Chain Lab
 [2026-08-09] [PLB] [feature] Capture Page: activeTab selection into {{context}} with PII gate (extension surface)
+[2026-08-10] [PLB] [fix] Harden Pack Studio IDs, authored membership, share/update, and per-conflict import controls
+[2026-08-10] [PLB] [feature] Expand Model Arena to 2–5 provider/model columns with Run All, baseline diff, and Golden promotion
+[2026-08-10] [PLB] [fix] Persist chain cancellation as canceled and render persisted chain traces through buildGraphDataset
+[2026-08-10] [PLB] [test] Add zero-cost five-feature Playwright coverage at 400px and 768px; 546 unit tests pass
