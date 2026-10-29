@@ -30,7 +30,10 @@ async function checkSurface(page, label) {
   await page.locator('.pl-create-graphite').evaluate(async root => {
     const animations = root.getAnimations({ subtree: true })
       .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
-    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+    await Promise.race([
+      Promise.all(animations.map(animation => animation.finished.catch(() => {}))),
+      new Promise((_, reject) => setTimeout(() => reject(new Error(JSON.stringify(animations.map(a => ({ state: a.playState, pending: a.pending, time: a.currentTime, target: a.effect?.target?.className }))))), 2000)),
+    ]);
   });
   const bounds = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
   expect.soft(bounds.scrollWidth, label).toBeLessThanOrEqual(bounds.width);
