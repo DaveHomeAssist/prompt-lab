@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { callProvider } from '../lib/providers.js';
 import { callProvider as callExtensionProvider } from '../../extension/lib/providers.js';
-import { parseEnhancedPayload, stitchContinuation } from '../promptUtils.js';
+import { extractTextFromAnthropic, parseEnhancedPayload, stitchContinuation } from '../promptUtils.js';
 import { normalizeError } from '../lib/errorTaxonomy.js';
 import {
   hostedOutputCap, isOutputTruncated, maxOutputTokens, nextOutputBudget, responseWasTruncated,
@@ -153,13 +153,17 @@ describe('partial JSON salvage', () => {
     expect(parseEnhancedPayload(stitchContinuation(CUT, ' before closing."}')).enhanced).toBe('# handle-intake and route the request before closing.');
   });
 
-  it('keeps a repeated letter when the tail starts at the cutoff', () => {
+  it('keeps exact-tail text and removes only a complete-prefix replay', () => {
+    expect(extractTextFromAnthropic({ content: [{ type: 'text', text: 'cut off here ' }] }))
+      .toBe('cut off here ');
     const prefix = 'Write a let';
     const tail = 'ter for the customer."}';
     expect(stitchContinuation(prefix, tail)).toBe('Write a letter for the customer."}');
     const repeated = 'and route the request';
     expect(stitchContinuation(`${CUT.slice(0, -'request'.length)}${repeated}`, `${repeated} before closing."}`))
-      .toBe(`${CUT.slice(0, -'request'.length)}${repeated} before closing."}`);
+      .toBe(`${CUT.slice(0, -'request'.length)}${repeated}${repeated} before closing."}`);
+    expect(stitchContinuation(CUT, `${CUT} before closing."}`))
+      .toBe(`${CUT} before closing."}`);
   });
 
   it('names truncation, provider, network and parse failures differently', () => {
