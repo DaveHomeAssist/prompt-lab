@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const DRAFT = 'Write a handle-intake checklist for the on-call rotation.';
-const CUT = '{"schema_version":2,"primary_id":"expanded","enhanced":"# handle-intake and route the request';
-const TAIL = ' before closing the ticket.","variants":[]}';
+const CUT = '{"schema_version":2,"primary_id":"expanded","enhanced":"# handle-intake. Repeat this line. ';
+const TAIL = 'Repeat this line. Then close the ticket.","variants":[]}';
 
 function anthropicStream({ text, stopReason, inputTokens, outputTokens }) {
   const frames = [
@@ -43,7 +43,7 @@ test('a truncated Expanded response stays usable and can be continued', async ({
 
   await expect(page.getByText('Response was cut off at the output limit')).toBeVisible();
   await expect(page.getByTestId('partial-result')).toContainText('Partial result');
-  await expect(page.getByTestId('output-textarea')).toHaveValue('# handle-intake and route the request');
+  await expect(page.getByTestId('output-textarea')).toHaveValue('# handle-intake. Repeat this line.');
   await expect(page.getByTestId('output-panel')).toContainText('911 input');
   await expect(page.getByTestId('output-panel')).toContainText('8,192 output');
   expect(await page.getByTestId('prompt-input').inputValue()).toBe(DRAFT);
@@ -53,7 +53,9 @@ test('a truncated Expanded response stays usable and can be continued', async ({
   const continueButton = page.getByRole('button', { name: 'Continue' });
   await continueButton.scrollIntoViewIfNeeded();
   await continueButton.click();
-  await expect(page.getByTestId('output-textarea')).toHaveValue('# handle-intake and route the request before closing the ticket.');
+  await expect(page.getByTestId('output-textarea')).toHaveValue(
+    '# handle-intake. Repeat this line. Repeat this line. Then close the ticket.',
+  );
   await expect(page.getByText('Response was cut off at the output limit')).toHaveCount(0);
   expect(await page.getByTestId('prompt-input').inputValue()).toBe(DRAFT);
   expect(sent[1].messages.at(-1).content).toMatch(/cut off by the output limit/);

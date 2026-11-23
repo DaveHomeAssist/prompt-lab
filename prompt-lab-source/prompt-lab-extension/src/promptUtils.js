@@ -167,7 +167,7 @@ export function extractTextFromAnthropic(data) {
   if (geminiText) candidates.push(geminiText);
   if (typeof data?.output_text === 'string') candidates.push(data.output_text);
 
-  const text = candidates.map((value) => ensureString(value).trim()).find(Boolean);
+  const text = candidates.map((value) => ensureString(value)).find((value) => value.trim());
   if (!text) throw new Error('Model returned no text content. Try again.');
   return text;
 }
@@ -316,12 +316,13 @@ function extractCompleteJsonStringField(text, fieldName) {
   return read?.closed ? read.value : '';
 }
 
-// A one-character overlap is a repeated letter at the cutoff ("let" + "ter"),
-// not proof the model repeated earlier text. Only a longer shared run is
-// treated as a re-emission.
-const MIN_STITCH_OVERLAP = 16;
-
-/** Join a cut-off reply to the model's continuation. Exact tails stay intact. */
+/**
+ * Join a cut-off reply to the model's continuation.
+ *
+ * A suffix/prefix match is ambiguous. It can be text the model repeated, or
+ * intentional text that begins exactly at the cutoff. Only discard text when
+ * the continuation is an unmistakable replay of the complete prefix.
+ */
 export function stitchContinuation(prefix, continuation) {
   const head = String(prefix || '');
   let tail = String(continuation || '').replace(/^\uFEFF/, '');
@@ -336,13 +337,8 @@ export function stitchContinuation(prefix, continuation) {
       if (restarted && typeof restarted.enhanced === 'string' && restarted.enhanced.trim()) return tail;
     } catch { /* The tail is a continuation, not a fresh object. */ }
   }
-  if (head.length >= MIN_STITCH_OVERLAP && tail.startsWith(head)) return tail;
-  const max = Math.min(head.length, tail.length);
-  let overlap = 0;
-  for (let size = max; size >= MIN_STITCH_OVERLAP; size -= 1) {
-    if (head.slice(-size) === tail.slice(0, size)) { overlap = size; break; }
-  }
-  return head + tail.slice(overlap);
+  if (tail.startsWith(head)) return tail;
+  return head + tail;
 }
 
 const EMPTY_TRAITS = Object.freeze({ passedTraits: [], failedTraits: [], excludedHits: [], verdict: null });
