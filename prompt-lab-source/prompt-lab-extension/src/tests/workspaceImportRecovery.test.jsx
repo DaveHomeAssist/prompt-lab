@@ -100,6 +100,37 @@ it('does not finish a Scratch import until its durable write succeeds, and retri
   expect(durable).toHaveBeenCalledTimes(2);
 });
 
+it('does not finish a project-profile import until its storage write succeeds', async () => {
+  const notify = vi.fn();
+  const tab = renderHook(() => usePromptLibrary(notify));
+  await waitFor(() => expect(tab.result.current.libReady).toBe(true));
+  localStorage.setItem('pl2-project-profiles', JSON.stringify([{
+    id: 'existing-profile', name: 'Existing profile', instructions: 'Keep this profile.',
+  }]));
+  await openPreview(tab, {
+    library: [{ ...prompt('new'), enhanced: 'Different body' }],
+    projectProfiles: [{ id: 'imported-profile', name: 'Imported profile', instructions: 'Keep this too.' }],
+  });
+  const originalSetItem = Storage.prototype.setItem;
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+    if (key === 'pl2-project-profiles') throw new Error('Synthetic profile quota failure');
+    return originalSetItem.call(this, key, value);
+  });
+
+  await act(async () => tab.result.current.confirmImport());
+  expect(tab.result.current.pendingImport).toBe(true);
+  expect(tab.result.current.importPreview.completedStages).not.toContain('Project profiles');
+  expect(JSON.parse(localStorage.getItem('pl2-project-profiles')).map(profile => profile.id))
+    .toEqual(['existing-profile']);
+  expect(notify).not.toHaveBeenCalledWith(expect.stringMatching(/^Imported/));
+
+  write.mockRestore();
+  await act(async () => tab.result.current.retryImport());
+  expect(tab.result.current.pendingImport).toBe(false);
+  expect(JSON.parse(localStorage.getItem('pl2-project-profiles')).map(profile => profile.id))
+    .toEqual(expect.arrayContaining(['existing-profile', 'imported-profile']));
+});
+
 it('preview and Cancel perform no import writes, including workspace extras', async () => {
   const tab = renderHook(() => usePromptLibrary(vi.fn()));
   await waitFor(() => expect(tab.result.current.libReady).toBe(true));

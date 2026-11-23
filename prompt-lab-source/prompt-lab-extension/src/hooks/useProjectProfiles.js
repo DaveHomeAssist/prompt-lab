@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { storageKeys } from '../lib/storage.js';
+import { onLocalWrite, storageKeys } from '../lib/storage.js';
 import {
   EXAMPLE_PROJECT_PROFILE,
   activeProfile,
@@ -39,14 +39,23 @@ export default function useProjectProfiles() {
   }, [activeId]);
 
   useEffect(() => {
-    const onStorage = (event) => {
-      if (event.key !== storageKeys.projectProfiles && event.key !== storageKeys.projectProfilesSchemaVersion) return;
+    const refresh = () => {
       const next = migrateProjectProfiles();
       setProfiles(next.profiles);
       if (next.error) setError(next.error);
     };
+    const onStorage = (event) => {
+      if (event.key !== storageKeys.projectProfiles && event.key !== storageKeys.projectProfilesSchemaVersion) return;
+      refresh();
+    };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const stopLocalWrites = onLocalWrite((key) => {
+      if (key === storageKeys.projectProfiles || key === storageKeys.projectProfilesSchemaVersion) refresh();
+    });
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      stopLocalWrites();
+    };
   }, []);
 
   const commit = (next) => {

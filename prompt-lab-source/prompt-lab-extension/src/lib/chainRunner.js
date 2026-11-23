@@ -48,6 +48,7 @@ function fillTemplate(template, { varMap = {}, prevOutput, chainInput, stepIndex
  * @param {object} opts.chainEntry     library entry carrying metadata.chain
  * @param {(id: string) => object|null} opts.resolveEntry
  * @param {string} [opts.input]        chain input text
+ * @param {(req: {prompt, provider, model}) => object} [opts.prepareRequest]
  * @param {(req: {prompt, provider, model, signal}) => Promise<string>} opts.execute
  * @param {(payload: {prompt?, variables?}) => {matches: Array}} [opts.scan]  PII gate
  * @param {AbortSignal} [opts.signal]
@@ -57,6 +58,7 @@ export async function runChain({
   chainEntry,
   resolveEntry,
   input = '',
+  prepareRequest,
   execute,
   scan,
   signal,
@@ -113,8 +115,12 @@ export async function runChain({
       return { status: 'canceled', results, traceId: parent.trace_id };
     }
 
+    const request = typeof prepareRequest === 'function'
+      ? prepareRequest({ prompt, provider: step.provider, model: step.model })
+      : { prompt, provider: step.provider, model: step.model };
+
     if (typeof scan === 'function') {
-      const { matches } = scan({ prompt });
+      const { matches } = scan(request);
       if (Array.isArray(matches) && matches.length > 0) {
         const error = `Chain step ${index + 1} blocked: sensitive data detected.`;
         recordBlockedRun({
@@ -140,12 +146,7 @@ export async function runChain({
     onStepUpdate?.(index, { status: 'running', label, prompt });
 
     try {
-      const output = ensureString(await execute({
-        prompt,
-        provider: step.provider,
-        model: step.model,
-        signal,
-      }));
+      const output = ensureString(await execute({ ...request, signal }));
       stepRun.end({ name: label, outputs: { text: output.slice(0, PREVIEW_LIMIT) } });
       onStepUpdate?.(index, { status: 'success', label, output });
       results.push({ index, label, status: 'success', prompt, output });

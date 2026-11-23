@@ -40,13 +40,18 @@ export default function ChainRunnerPanel({ m, library, notify, copy, onSendToEdi
 
   const selected = chains.find((entry) => entry.id === chainId) || null;
 
-  const execute = async ({ prompt, provider, model, signal }) => {
-    const data = await callModel(applyProfilePreamble({
+  const prepareRequest = ({ prompt, provider, model }) => {
+    const payload = applyProfilePreamble({
       model: model || 'claude-sonnet-4-6',
       max_tokens: 1000,
       messages: [{ role: 'user', content: prompt }],
       ...(provider ? { provider } : {}),
-    }, profileSendRef?.current?.profile, { disabled: Boolean(profileSendRef?.current?.disabled) }).payload, { signal });
+    }, profileSendRef?.current?.profile, { disabled: Boolean(profileSendRef?.current?.disabled) }).payload;
+    return { prompt, provider, model, payload };
+  };
+
+  const execute = async ({ payload, signal }) => {
+    const data = await callModel(payload, { signal });
     return extractTextFromAnthropic(data);
   };
 
@@ -68,8 +73,9 @@ export default function ChainRunnerPanel({ m, library, notify, copy, onSendToEdi
       chainEntry: selected,
       resolveEntry: (id) => library.find((entry) => entry.id === id) || null,
       input: chainInput,
+      prepareRequest,
       execute,
-      scan: scanSensitiveData,
+      scan: ({ payload }) => scanSensitiveData({ payload }),
       signal: controller?.signal,
       onStepUpdate: (index, update) => {
         setSteps((prev) => prev.map((row) => (row.index === index ? { ...row, ...update } : row)));
