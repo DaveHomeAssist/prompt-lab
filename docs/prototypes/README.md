@@ -2,9 +2,16 @@
 
 Personal, single-page tools rebuilt from the April 2026 `html pages/` archive
 (git tags `archive/library-v2-and-packs-2026-04` and
-`archive/abtest-union-2026-04`). They are not part of any shipped shell.
-GitHub Pages serves this folder from `main` at <https://davehomeassist.github.io/prompt-lab/prototypes/>
-(start at `index.html`). Each page also opens straight from disk; nothing needs building.
+`archive/abtest-union-2026-04`). They are not part of any shipped shell, but they are hosted:
+
+- <https://promptlab.tools/prototypes/> (Vercel serves this folder from
+  `prompt-lab-web/public/`), linked from <https://promptlab.tools/tools>.
+- <https://davehomeassist.github.io/prompt-lab/prototypes/> (GitHub Pages;
+  `scripts/publish-landing.mjs` copies this folder to `docs/prototypes/`).
+
+Edit the files here, not in `docs/`, then run `npm run build:landing` from
+`prompt-lab-source`. Each page also opens straight from disk; nothing needs
+building.
 
 | Page | What it does | Network |
 | --- | --- | --- |
@@ -19,9 +26,11 @@ GitHub Pages serves this folder from `main` at <https://davehomeassist.github.io
   `localStorage` (or in memory only, if you untick *Remember on this device*).
   All pages in this folder share them. They are sent only to the provider
   being called.
-- On GitHub Pages the pages share an origin (`davehomeassist.github.io`) with
-  every other DaveHomeAssist Pages site, so those sites can read the same
-  `localStorage`. Untick *Remember on this device* to keep a key in memory only.
+- Each host is its own origin, so a key saved on promptlab.tools is not
+  visible on the Pages copy, and the reverse. promptlab.tools shares its
+  `localStorage` with the Prompt Lab app; the Pages copy shares it with every
+  other DaveHomeAssist Pages site. Untick *Remember on this device* to keep a
+  key in memory only. Analytics is never added to these pages.
 - Claude calls go straight from the browser to the Messages API with
   `anthropic-dangerous-direct-browser-access`, API version `2026-10-21`,
   default model `claude-opus-5-5`, and server-side refusal fallbacks
