@@ -46,10 +46,10 @@ test('Vercel serves both prototypes URL forms from the launcher', () => {
   ]);
 });
 
-test('the tools page links every prototype on promptlab.tools', () => {
+test('the tools page links every prototype relatively, so preview, production and Pages all resolve', () => {
   for (const filename of PAGES.filter((name) => name !== 'index.html')) {
     assert.ok(
-      toolsHtml.includes(`href="https://promptlab.tools/prototypes/${filename}"`),
+      toolsHtml.includes(`href="prototypes/${filename}"`),
       `tools.html should link /prototypes/${filename}`,
     );
   }
