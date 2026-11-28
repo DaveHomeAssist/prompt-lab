@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Lab Prototypes</title>
+<meta name="description" content="Personal Prompt Lab prototypes: Thread Namer, Prompt Explorer, Prompt Library and the Run Object research.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="shared/proto.css">
+<script src="shared/proto.js"></script>
+<style>
+  body.proto.hub { grid-template-rows: var(--top-h) minmax(0, 1fr); }
+  .hub-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    align-content: start;
+  }
+  .hub-grid a.card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    color: inherit;
+    text-decoration: none;
+    min-height: 132px;
+  }
+  .hub-grid a.card:hover,
+  .hub-grid a.card:focus-visible { border-color: var(--accent); }
+  .hub-grid h2 { margin: 0; font-size: 1rem; }
+  .hub-grid p { margin: 0; color: var(--text-2); font-size: .875rem; line-height: 1.45; }
+  .hub-grid .chip { align-self: flex-start; margin-top: auto; }
+  .hub-note { margin: 16px 0 0; color: var(--text-2); font-size: .8125rem; line-height: 1.5; max-width: 72ch; }
+</style>
+</head>
+<body class="proto hub">
+<header class="proto-top">
+  <div class="proto-brand"><span class="eyebrow">Prompt Lab</span><h1>Prototypes</h1></div>
+  <div class="proto-actions"><button class="btn icon" type="button" data-theme-toggle></button></div>
+</header>
+<main class="proto-main">
+  <section class="panel is-active" data-panel="hub">
+    <div class="panel-body">
+      <div class="hub-grid">
+        <a class="card" href="thread-namer.html">
+          <h2>Thread Namer</h2>
+          <p>Turns a thread summary into an emoji-tagged title for a project, with custom projects and saved history.</p>
+          <span class="chip">Claude, OpenAI or Gemini key</span>
+        </a>
+        <a class="card" href="prompt-explorer.html">
+          <h2>Prompt Explorer</h2>
+          <p>Branches an image prompt one axis at a time, as a tree you can edit, pin, import and export.</p>
+          <span class="chip">Claude key</span>
+        </a>
+        <a class="card" href="prompt-library-v2.html">
+          <h2>Prompt Library</h2>
+          <p>Local library with collections, tags, versions, variable fill-in, starter packs and test runs.</p>
+          <span class="chip">Claude key for test runs</span>
+        </a>
+        <a class="card" href="prompt-research.html">
+          <h2>Run Object research</h2>
+          <p>Vendor tracking, the storage trade-off and the proposed v1 schema, with charts.</p>
+          <span class="chip">No key</span>
+        </a>
+      </div>
+      <p class="hub-note">Keys and data stay in this browser. Add a key from the API keys button on any tool; all four pages share it.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
