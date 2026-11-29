@@ -13,6 +13,7 @@ const webPublicDir = join(sourceDir, 'prompt-lab-web', 'public');
 const webTemplatesDir = join(webPublicDir, 'templates');
 const webMobileDir = join(webPublicDir, 'mobile');
 const webCompanionDir = join(webPublicDir, 'companion');
+const webPrototypesDir = join(webPublicDir, 'prototypes');
 const docsDir = join(repoDir, 'docs');
 const mobileRedirectMeta = `  <meta name="description" content="Redirect to the Prompt Lab mobile prototype for testing the touch-first prompt workspace, canvas flow, and compact editing surfaces.">
   <meta name="robots" content="index,follow">
@@ -70,6 +71,7 @@ async function resetDocsDir() {
     join(docsDir, 'templates'),
     join(docsDir, 'mobile'),
     join(docsDir, 'companion'),
+    join(docsDir, 'prototypes'),
     join(docsDir, 'privatepolicy.html'),
     join(docsDir, 'privacy'),
     join(docsDir, 'fonts'),
@@ -152,6 +154,16 @@ async function copyCompanionDir() {
     throw new Error(`Expected companion directory at ${webCompanionDir}`);
   }
   await cp(webCompanionDir, join(docsDir, 'companion'), { recursive: true });
+}
+
+// Personal prototypes: promptlab.tools serves them from public/prototypes/,
+// and Pages keeps the same copy at /prompt-lab/prototypes/.
+async function copyPrototypesDir() {
+  const prototypesStats = await stat(webPrototypesDir);
+  if (!prototypesStats.isDirectory()) {
+    throw new Error(`Expected prototypes directory at ${webPrototypesDir}`);
+  }
+  await cp(webPrototypesDir, join(docsDir, 'prototypes'), { recursive: true });
 }
 
 async function writeNoJekyll() {
@@ -259,6 +271,7 @@ async function main() {
   await copyTemplatesDir();
   await copyMobileDir();
   await copyCompanionDir();
+  await copyPrototypesDir();
 
   // Copy web pages (guide, setup)
   for (const [fromName, toName] of webPageTargets) {
