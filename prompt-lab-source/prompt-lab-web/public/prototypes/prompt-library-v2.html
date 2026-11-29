@@ -241,9 +241,11 @@
     const seen = new Set(data.appSeen);
     const firstLoad = !seen.size;
     if (firstLoad) {
-      // The first load replaces the demo prompts, except any edited here.
-      const demo = new Set(SEED.map((x) => x.title + '\n' + x.enhanced));
-      data.library = data.library.filter((p) => p.app || !demo.has(p.title + '\n' + p.enhanced));
+      // The first load replaces the demo prompts, except any edited here: a demo
+      // prompt goes only if every editable field still matches the seed.
+      const fingerprint = (p) => JSON.stringify([p.title, p.enhanced, p.original, p.notes, p.collection, p.tags, p.variants, p.versions.length]);
+      const demo = new Set(SEED.map((x) => fingerprint(normalize(x))));
+      data.library = data.library.filter((p) => p.app || !demo.has(fingerprint(p)));
     }
     const copies = new Map(data.library.filter((p) => p.app).map((p) => [p.app.id, p]));
     const fresh = [];
