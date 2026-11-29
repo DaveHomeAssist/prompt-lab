@@ -54,3 +54,10 @@ test('the tools page links every prototype relatively, so preview, production an
     );
   }
 });
+
+test('the Library loads the PromptLab app library on start and never writes to it', async () => {
+  const html = await readFile(new URL('prompt-library-v2.html', prototypesUrl), 'utf8');
+  assert.match(html, /const APP_LIBRARY_KEY = 'pl2-library';/);
+  assert.match(html, /const synced = syncFromApp\(\);/);
+  assert.doesNotMatch(html, /localStorage\.(setItem|removeItem|clear)\b/, 'the Library must only read the app library');
+});

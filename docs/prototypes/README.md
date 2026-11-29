@@ -17,7 +17,7 @@ building.
 | --- | --- | --- |
 | [thread-namer.html](thread-namer.html) | Turns a thread summary into a `[emoji][emoji] \| title – MM-DD` name for a project, with custom projects and saved history | Claude, OpenAI or Gemini with your key |
 | [prompt-explorer.html](prompt-explorer.html) | Branches an image prompt along one axis at a time, as a tree you can edit, pin, import and export | Claude with your key |
-| [prompt-library-v2.html](prompt-library-v2.html) | Local prompt library: collections, tags, versions, `{{variable}}` fill-in, starter packs and test runs | Claude with your key (test runs only) |
+| [prompt-library-v2.html](prompt-library-v2.html) | Local prompt library: collections, tags, versions, `{{variable}}` fill-in, starter packs and test runs. On promptlab.tools it loads your PromptLab library (`pl2-library`) on start, read-only | Claude with your key (test runs only) |
 | [prompt-research.html](prompt-research.html) | The Run Object research: vendor tracking, storage trade-off and the proposed v1 schema | Chart.js from cdnjs (falls back to tables offline) |
 
 ## Keys and data
