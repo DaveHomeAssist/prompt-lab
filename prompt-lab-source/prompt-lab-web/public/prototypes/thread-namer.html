@@ -251,8 +251,18 @@
   const RETIRED_DEFAULTS = { openai: 'gpt-4.1-mini', gemini: 'gemini-2.5-flash' };
   const CUSTOM_MODEL = '__custom';
   // Titles are short, but reasoning models think first; a generous cap keeps the
-  // thinking from using up the reply.
+  // thinking from using up the reply. Every listed model accepts 32,000 output
+  // tokens. A custom ID may be an older model with a smaller limit (gpt-4o-mini
+  // stops at 16,384), so it gets a cap that older models accept.
   const OUTPUT_TOKENS = 32000;
+  const CUSTOM_OUTPUT_TOKENS = 8192;
+  const HINT_LISTED = 'Runs at the model\'s default reasoning with a 32,000-token output budget.';
+  const HINT_CUSTOM = 'Custom models get an 8,192-token output budget, which older models accept.';
+
+  function outputBudget(provider, model) {
+    if (provider === 'anthropic') return OUTPUT_TOKENS;
+    return PROVIDER_MODELS[provider].some((m) => m.id === model) ? OUTPUT_TOKENS : CUSTOM_OUTPUT_TOKENS;
+  }
 
   function storedModel(provider) {
     const saved = store.get('tn:model:' + provider, '');
@@ -316,7 +326,7 @@ Return only the title on a single line: no code block, no quotes, no explanation
       inp.hidden = listed;
       inp.value = listed ? '' : chosen;
       inp.placeholder = state.provider === 'openai' ? 'gpt-…' : 'gemini-…';
-      $('modelHint').textContent = 'Runs at the model\'s default reasoning with a generous output budget.';
+      $('modelHint').textContent = listed ? HINT_LISTED : HINT_CUSTOM;
     }
   }
 
@@ -379,13 +389,13 @@ Return only the title on a single line: no code block, no quotes, no explanation
     return '';
   }
 
-  async function callOpenAI(apiKey, model, system, user) {
+  async function callOpenAI(apiKey, model, system, user, budget) {
     let res;
     try {
       res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey },
-        body: JSON.stringify({ model, max_completion_tokens: OUTPUT_TOKENS, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+        body: JSON.stringify({ model, max_completion_tokens: budget, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
       });
     } catch { throw new Error('Could not reach api.openai.com.'); }
     const data = await res.json().catch(() => null);
@@ -399,13 +409,13 @@ Return only the title on a single line: no code block, no quotes, no explanation
     const text = typeof message.content === 'string' ? message.content : '';
     if (!text.trim()) {
       throw new Error(choice.finish_reason === 'length'
-        ? `OpenAI used the whole ${OUTPUT_TOKENS}-token budget before writing a title (finish_reason: length).`
+        ? `OpenAI used the whole ${budget}-token budget before writing a title (finish_reason: length).`
         : `OpenAI returned no text (finish_reason: ${choice.finish_reason || 'none'}).`);
     }
     return text;
   }
 
-  async function callGemini(apiKey, model, system, user) {
+  async function callGemini(apiKey, model, system, user, budget) {
     let res;
     try {
       res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
@@ -414,7 +424,7 @@ Return only the title on a single line: no code block, no quotes, no explanation
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig: { maxOutputTokens: OUTPUT_TOKENS },
+          generationConfig: { maxOutputTokens: budget },
         }),
       });
     } catch { throw new Error('Could not reach the Gemini API.'); }
@@ -432,7 +442,7 @@ Return only the title on a single line: no code block, no quotes, no explanation
       const reason = candidate.finishReason || 'none';
       const detail = candidate.finishMessage ? ': ' + candidate.finishMessage : '';
       throw new Error(reason === 'MAX_TOKENS'
-        ? `Gemini used the whole ${OUTPUT_TOKENS}-token budget before writing a title (MAX_TOKENS).`
+        ? `Gemini used the whole ${budget}-token budget before writing a title (MAX_TOKENS).`
         : `Gemini returned no text (finishReason: ${reason}${detail}).`);
     }
     return text;
@@ -472,7 +482,8 @@ Return only the title on a single line: no code block, no quotes, no explanation
         const r = await claude.send({ model, system, messages: [{ role: 'user', content: user }], maxTokens: OUTPUT_TOKENS });
         raw = r.text; modelUsed = r.model || model;
       } else {
-        raw = provider === 'openai' ? await callOpenAI(apiKey, model, system, user) : await callGemini(apiKey, model, system, user);
+        const budget = outputBudget(provider, model);
+        raw = provider === 'openai' ? await callOpenAI(apiKey, model, system, user, budget) : await callGemini(apiKey, model, system, user, budget);
         modelUsed = model;
       }
       const title = cleanTitle(raw);
@@ -556,11 +567,13 @@ Return only the title on a single line: no code block, no quotes, no explanation
     const inp = $('modelInput');
     if (value === CUSTOM_MODEL) {
       inp.hidden = false;
+      $('modelHint').textContent = HINT_CUSTOM;
       inp.focus();
       if (inp.value.trim()) store.set('tn:model:' + state.provider, inp.value.trim());
       return;
     }
     inp.hidden = true;
+    $('modelHint').textContent = HINT_LISTED;
     store.set('tn:model:' + state.provider, value);
   });
   $('modelInput').addEventListener('change', (e) => {

@@ -67,6 +67,7 @@ test('Thread Namer defaults to current OpenAI and Gemini models with a generous 
   assert.match(html, /openai: \[\s*\{ id: 'gpt-6\.2-astra'/);
   assert.match(html, /gemini: \[\s*\{ id: 'gemini-4-carbon'/);
   assert.match(html, /const OUTPUT_TOKENS = 32000;/);
+  assert.match(html, /const CUSTOM_OUTPUT_TOKENS = 8192;/, 'custom models get a cap older models accept');
   assert.equal((html.match(/gpt-4\.1-mini|gemini-2\.5-flash/g) || []).length, 2, 'the retired IDs appear only in RETIRED_DEFAULTS');
   assert.doesNotMatch(html, /effort: 'low'/);
 });
