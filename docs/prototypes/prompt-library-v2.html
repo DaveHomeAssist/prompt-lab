@@ -187,9 +187,12 @@
     ] },
   ];
 
+  // PromptLab stores times as ISO strings; this page stores milliseconds.
+  const toTime = (v) => (typeof v === 'number' ? v : Date.parse(v)) || 0;
+
   function normalize(r, i) {
     const t = Date.now();
-    return {
+    const out = {
       id: typeof r.id === 'string' && r.id ? r.id : uid('p'),
       title: String(r.title || 'Untitled prompt').slice(0, 200),
       collection: String(r.collection || ''),
@@ -198,20 +201,75 @@
       enhanced: String(r.enhanced || r.prompt || r.content || ''),
       notes: String(r.notes || ''),
       variants: Array.isArray(r.variants) ? r.variants.filter((v) => v && (v.content || v.label)).map((v) => ({ label: String(v.label || 'Variant'), content: String(v.content || '') })) : [],
-      versions: Array.isArray(r.versions) ? r.versions.filter((v) => v && v.savedAt).map((v) => ({ savedAt: Number(v.savedAt), enhanced: String(v.enhanced || ''), original: String(v.original || '') })).slice(0, 25) : [],
+      versions: Array.isArray(r.versions) ? r.versions.filter((v) => v && toTime(v.savedAt)).map((v) => ({ savedAt: toTime(v.savedAt), enhanced: String(v.enhanced || ''), original: String(v.original || '') })).slice(0, 25) : [],
       useCount: Number(r.useCount) || 0,
-      createdAt: Number(r.createdAt) || (t - (i || 0) * 1000),
-      updatedAt: Number(r.updatedAt) || Number(r.createdAt) || t,
+      createdAt: toTime(r.createdAt) || (t - (i || 0) * 1000),
+      updatedAt: toTime(r.updatedAt) || toTime(r.createdAt) || t,
     };
+    // Prompts loaded from the PromptLab app remember which app prompt they copy.
+    if (r.app && typeof r.app.id === 'string' && r.app.id) out.app = { id: r.app.id, updatedAt: toTime(r.app.updatedAt) };
+    return out;
   }
 
   function loadState() {
     const saved = store.get('lib:data', null);
     if (saved && Array.isArray(saved.library)) {
-      return { library: saved.library.map(normalize), collections: Array.isArray(saved.collections) ? saved.collections.map(String) : [], packs: saved.packs || {} };
+      return { library: saved.library.map(normalize), collections: Array.isArray(saved.collections) ? saved.collections.map(String) : [], packs: saved.packs || {}, appSeen: Array.isArray(saved.appSeen) ? saved.appSeen.map(String) : [] };
     }
     const library = SEED.map((s) => normalize({ ...s, createdAt: now - s.age * H, updatedAt: now - s.age * H }));
-    return { library, collections: ['Engineering', 'Marketing', 'Research'], packs: {} };
+    return { library, collections: ['Engineering', 'Marketing', 'Research'], packs: {}, appSeen: [] };
+  }
+
+  // ── PromptLab library ───────────────────────────────────
+  // On promptlab.tools this page shares an origin with the PromptLab app, so the
+  // app's library is loaded on start. It is read, never written: new app prompts
+  // are added, copies not edited here pick up app edits, and prompts deleted here
+  // stay deleted. Other hosts have no app library and keep the demo prompts.
+  const APP_LIBRARY_KEY = 'pl2-library';
+  const APP_COLLECTIONS_KEY = 'pl2-collections';
+
+  function readAppList(key) {
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || 'null');
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+
+  function syncFromApp() {
+    const app = readAppList(APP_LIBRARY_KEY).filter((r) => r && typeof r.id === 'string' && r.id && !r.deletedAt && String(r.enhanced || r.original || '').trim());
+    if (!app.length) return { added: 0, updated: 0 };
+    const seen = new Set(data.appSeen);
+    const firstLoad = !seen.size;
+    if (firstLoad) {
+      // The first load replaces the demo prompts, except any edited here: a demo
+      // prompt goes only if every editable field still matches the seed.
+      const fingerprint = (p) => JSON.stringify([p.title, p.enhanced, p.original, p.notes, p.collection, p.tags, p.variants, p.versions.length]);
+      const demo = new Set(SEED.map((x) => fingerprint(normalize(x))));
+      data.library = data.library.filter((p) => p.app || !demo.has(fingerprint(p)));
+    }
+    const copies = new Map(data.library.filter((p) => p.app).map((p) => [p.app.id, p]));
+    const fresh = [];
+    let updated = 0;
+    app.forEach((r, i) => {
+      const appUpdatedAt = toTime(r.updatedAt) || toTime(r.createdAt);
+      const copy = copies.get(r.id);
+      if (!seen.has(r.id)) {
+        seen.add(r.id);
+        fresh.push(normalize({ ...r, id: 'pl-' + r.id, app: { id: r.id, updatedAt: appUpdatedAt } }, i));
+      } else if (copy && appUpdatedAt > copy.app.updatedAt && copy.updatedAt <= copy.app.updatedAt) {
+        Object.assign(copy, normalize({ ...r, id: copy.id, useCount: Math.max(copy.useCount, Number(r.useCount) || 0), app: { id: r.id, updatedAt: appUpdatedAt } }, i));
+        updated += 1;
+      }
+    });
+    const appCollections = readAppList(APP_COLLECTIONS_KEY).map((c) => (typeof c === 'string' ? c : c && c.name)).filter(Boolean).map(String);
+    data.library = fresh.concat(data.library);
+    const used = data.library.map((p) => p.collection).filter(Boolean);
+    // Demo collections go with the demo prompts unless a prompt still uses them.
+    const kept = firstLoad ? data.collections.filter((c) => !SEED.some((x) => x.collection === c) || used.includes(c)) : data.collections;
+    data.collections = [...new Set(kept.concat(appCollections, used))];
+    data.appSeen = [...seen];
+    persist();
+    return { added: fresh.length, updated };
   }
 
   let data = loadState();
@@ -220,6 +278,7 @@
     selectedId: null, draft: null, dirty: false, runOut: '', runBusy: false, vars: {},
   };
   const persist = () => store.set('lib:data', data);
+  const synced = syncFromApp();
 
   // ── helpers ─────────────────────────────────────────────
   const varsIn = (s) => [...new Set((String(s || '').match(/\{\{\s*[\w-]+\s*\}\}/g) || []).map((m) => m.replace(/[{}\s]/g, '')))];
@@ -611,7 +670,7 @@
         saveDraft();
       }
       const src = entry(d.id);
-      const copyRow = normalize({ ...src, id: '', title: src.title + ' (copy)', versions: [], useCount: 0, createdAt: Date.now(), updatedAt: Date.now() });
+      const copyRow = normalize({ ...src, id: '', title: src.title + ' (copy)', versions: [], useCount: 0, app: null, createdAt: Date.now(), updatedAt: Date.now() });
       data.library.splice(data.library.indexOf(src) + 1, 0, copyRow);
       persist(); ui.dirty = false; startEdit(copyRow.id); renderFilters();
       toast('Duplicated.');
@@ -656,7 +715,10 @@
       const rows = Array.isArray(parsed) ? parsed : parsed.library;
       if (!Array.isArray(rows) || !rows.length) throw new Error('no rows');
       const existing = new Set(data.library.map((x) => x.id));
-      const incoming = rows.filter((r) => r && typeof r === 'object').map(normalize).map((r) => (existing.has(r.id) ? { ...r, id: uid('p') } : r));
+      const incoming = rows.filter((r) => r && typeof r === 'object').map(normalize).map((r) => {
+        delete r.app; // a file import is a separate copy, not the PromptLab app's prompt
+        return existing.has(r.id) ? { ...r, id: uid('p') } : r;
+      });
       if (!window.confirm(`Import ${incoming.length} prompts? They are added to your library; nothing is replaced.`)) return;
       data.library = incoming.concat(data.library);
       const cols = new Set(data.collections.concat(Array.isArray(parsed.collections) ? parsed.collections.map(String) : [], incoming.map((r) => r.collection).filter(Boolean)));
@@ -673,6 +735,10 @@
   keys.mount(['anthropic']);
   renderAll();
   tabs.init('prompts');
+  if (synced.added || synced.updated) {
+    const n = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    toast([synced.added ? `Loaded ${n(synced.added, 'prompt')} from your PromptLab library.` : '', synced.updated ? `Updated ${synced.updated} from PromptLab.` : ''].filter(Boolean).join(' '));
+  }
 })();
 </script>
 </body>
