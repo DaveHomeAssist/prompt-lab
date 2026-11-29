@@ -197,6 +197,11 @@ body::before {
   font-size: clamp(1rem, 2vw, 1.14rem);
 }
 
+.hero p a {
+  color: var(--lab-violet-light);
+  text-underline-offset: 3px;
+}
+
 .hero-actions {
   display: flex;
   justify-content: center;
@@ -358,7 +363,8 @@ body::before {
         <h1>Prompt Lab tools, back under one route.</h1>
         <p>
           This restores a clean public hub for the hosted app, the prompt embed generator,
-          and the docs that support the extension and desktop workflows.
+          the <a href="prototypes/">prototypes</a>, and the docs that support
+          the extension and desktop workflows.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://promptlab.tools/app/">Open Web App</a>
@@ -417,6 +423,69 @@ body::before {
           </ul>
           <div class="card-actions">
             <a class="btn btn-primary" href="https://promptlab.tools/mobile/">Open Prototype</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-label">Prototype</div>
+          <h2>Thread Namer</h2>
+          <p>
+            Turn a chat-thread summary into a short emoji-tagged title for one of your projects, with custom projects and saved history.
+          </p>
+          <ul>
+            <li>Works with Claude, OpenAI or Gemini</li>
+            <li>Copy, rename and export past titles</li>
+            <li>Bring your own API key; it stays in this browser</li>
+          </ul>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="prototypes/thread-namer.html">Open Thread Namer</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-label">Prototype</div>
+          <h2>Prompt Explorer</h2>
+          <p>
+            Branch an image prompt one axis at a time and keep the variations as a tree you can edit, pin, import and export.
+          </p>
+          <ul>
+            <li>Claude writes each set of variants</li>
+            <li>Add or edit branches by hand too</li>
+            <li>Bring your own API key; it stays in this browser</li>
+          </ul>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="prototypes/prompt-explorer.html">Open Explorer</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-label">Prototype</div>
+          <h2>Prompt Library</h2>
+          <p>
+            A local prompt library with collections, tags, saved versions, <span class="mini">{{variable}}</span> fill-in and starter packs.
+          </p>
+          <ul>
+            <li>Test a prompt against Claude in place</li>
+            <li>Import and export the whole library as JSON</li>
+            <li>Bring your own API key; it stays in this browser</li>
+          </ul>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="prototypes/prompt-library-v2.html">Open Library</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-label">Prototype</div>
+          <h2>Run Object Research</h2>
+          <p>
+            The research behind the shared run record: vendor tracking, the storage trade-off and the proposed v1 schema, with charts.
+          </p>
+          <ul>
+            <li>No key needed</li>
+            <li>Copy the schema as TypeScript</li>
+          </ul>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="prototypes/prompt-research.html">Open Research</a>
           </div>
         </article>
 

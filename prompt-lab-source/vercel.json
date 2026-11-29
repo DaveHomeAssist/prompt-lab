@@ -84,6 +84,8 @@
     { "source": "/setup", "destination": "/setup.html" },
     { "source": "/companion", "destination": "/companion/index.html" },
     { "source": "/companion/", "destination": "/companion/index.html" },
+    { "source": "/prototypes", "destination": "/prototypes/index.html" },
+    { "source": "/prototypes/", "destination": "/prototypes/index.html" },
     { "source": "/mobile", "destination": "/mobile/index.html" },
     { "source": "/mobile/", "destination": "/mobile/index.html" },
     { "source": "/app", "destination": "/app/index.html" },
