@@ -173,6 +173,7 @@
   const { store, keys, claude, tabs, esc, toast, copy, download, uid } = Proto;
 
   // ── projects ────────────────────────────────────────────
+  const GENERIC_TAXONOMY = [['🧩','Architecture'],['🎨','UI/Design'],['🔨','Building'],['🐛','Debug/Fix'],['📋','Planning/Spec'],['🧪','Experiment'],['📊','Data'],['🔌','Integration'],['📚','Docs'],['🚀','Ship/Deploy']];
   const BUILT_IN = [
     { id: 'garden-os', name: 'Garden OS', emoji: '🌱',
       description: 'Garden OS is a small ecosystem of tools: a garden planner, build guides, operations guides, documentation, architecture discussions, UI experiments, diagrams and system maps.',
@@ -189,6 +190,44 @@
     { id: 'curling-sim', name: 'Curling Sim', emoji: '🥌',
       description: 'The Curling Simulator is a browser-based physics game of curling: stone delivery, sweeping, scoring and match logic.',
       taxonomy: [['🎮','Game Logic'],['🧊','Physics/Ice'],['🎨','UI/Visuals'],['📐','Geometry/Scoring'],['⚙️','Config/Rules'],['🧪','Experiment'],['🐛','Debug/Fix'],['📋','Planning/Spec'],['🚀','Deploy/Ship'],['🧩','Architecture'],['📊','Stats/Data']] },
+    { id: 'act-two-catering', name: 'Act Two Catering', emoji: '🍽', description: 'Act Two Catering website.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'agent-chat', name: 'Agent Chatroom', emoji: '💬', description: "Shared chatroom where Dave's agents coordinate.", taxonomy: GENERIC_TAXONOMY },
+    { id: 'av-video', name: 'AV Video & Throwline', emoji: '🎥', description: 'AV video work, calculators and Throwline.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'chip-signals', name: 'Chip Signals', emoji: '📈', description: 'Chip Signals web app.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'cueforge', name: 'CueForge', emoji: '🎛', description: 'CueForge show-control cue tool.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'curl-plan', name: 'CurlPlan', emoji: '🗓', description: 'CurlPlan curling planning app.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'daily-prophet', name: 'Daily Prophet', emoji: '🗞', description: 'Daily Prophet morning and evening briefing.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'davai', name: 'Davai Memory', emoji: '🧠', description: 'Davai executive system memory.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'davellm', name: 'DaveLLM & DaveHarness', emoji: '🤖', description: 'DaveLLM local models and DaveHarness.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'tailnet-portal', name: 'Tailnet Portal', emoji: '🛰', description: "Dave's Tailnet project portal.", taxonomy: GENERIC_TAXONOMY },
+    { id: 'empires', name: 'EMPIRES', emoji: '🏰', description: 'EMPIRES game.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'equipment-lab', name: 'Equipment Lab', emoji: '🔧', description: 'Equipment Lab.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'erosyn', name: 'Erosyn', emoji: '🎵', description: 'Erosyn music site.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'fmp-camera-sim', name: 'FMP Camera Sim', emoji: '📷', description: 'FMP camera simulator and shading practice.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'front-of-house', name: 'Front of House', emoji: '🎟', description: 'Front of House.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'frontier-signals', name: 'Frontier Signals', emoji: '📡', description: 'Frontier Signals and its pipeline.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'frozen', name: 'Frozen Show Ops', emoji: '❄️', description: 'Frozen at Walnut Street Theatre: show operations, local messenger, rehearsal capture.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'projctl', name: 'Projctl', emoji: '📽', description: 'Projctl, Frozen projector control.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'hatinring', name: 'Hat in Ring', emoji: '🎩', description: 'Hat in Ring.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'homelab', name: 'Homelab Booth Monitor', emoji: '🖥', description: 'Homelab booth monitor for Dominic and the Mac.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'layer', name: 'Layer', emoji: '👕', description: 'Layer wardrobe capture app.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'mixmash', name: 'MixMash Studio', emoji: '🎮', description: 'MixMash Studio games.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'nnc-gear-pack', name: 'NNC Gear Pack', emoji: '🎒', description: 'NNC Gear Pack.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'nnp', name: 'NoNonsensePhilly', emoji: '🔔', description: 'NoNonsensePhilly.com.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'notion-widgets', name: 'Notion Widgets & Workers', emoji: '🧱', description: 'Notion widgets and Notion workers.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'phillies-wire', name: 'Phillies Wire', emoji: '⚾', description: 'Phillies Wire.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'pixelforge', name: 'PixelForge', emoji: '🎨', description: 'PixelForge.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'plotforge', name: 'PlotForge', emoji: '📊', description: 'PlotForge.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'public-portfolio', name: 'Public Portfolio', emoji: '🗂', description: 'Public portfolio site.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'readout', name: 'ReadOut', emoji: '🔊', description: 'ReadOut local text-to-speech.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'recipe-journal', name: 'Recipe Journal', emoji: '🍲', description: 'Our Recipe Journal.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'sbd-platform', name: 'System by Dave', emoji: '🌐', description: 'System by Dave site platform and domains.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'slicemo', name: 'Slicemo', emoji: '🍕', description: 'Slicemo.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'syrum', name: 'Syrum', emoji: '🌊', description: 'Syrum wavetable generator.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'tradetron', name: 'TradeTron', emoji: '💹', description: 'TradeTron.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'trailkeeper', name: 'Trailkeeper', emoji: '🥾', description: 'Trailkeeper.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'wedding', name: 'Veronica & Lucas Wedding', emoji: '💍', description: 'Veronica and Lucas wedding.', taxonomy: GENERIC_TAXONOMY },
+    { id: 'zelda', name: 'Zelda2MarioCoop', emoji: '🍄', description: 'Zelda2MarioCoop game.', taxonomy: GENERIC_TAXONOMY },
   ];
 
   const PROVIDER_DEFAULT_MODEL = { openai: 'gpt-4.1-mini', gemini: 'gemini-2.5-flash' };
