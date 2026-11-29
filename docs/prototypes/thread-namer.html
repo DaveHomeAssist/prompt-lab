@@ -230,7 +230,34 @@
     { id: 'zelda', name: 'Zelda2MarioCoop', emoji: '🍄', description: 'Zelda2MarioCoop game.', taxonomy: GENERIC_TAXONOMY },
   ];
 
-  const PROVIDER_DEFAULT_MODEL = { openai: 'gpt-4.1-mini', gemini: 'gemini-2.5-flash' };
+  // Current models as listed by each provider on 2026-11-29; the first one is the default.
+  // "Custom model ID" covers anything newer.
+  const PROVIDER_MODELS = {
+    openai: [
+      { id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra (flagship)' },
+      { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+      { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+      { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
+    ],
+    gemini: [
+      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (strongest)' },
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
+      { id: 'gemini-4-argon', label: 'Gemini 4 Argon' },
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+    ],
+  };
+  // Earlier defaults, retiring on Dec 1, 2026 (Gemini) and Jan 14, 2027 (OpenAI).
+  const RETIRED_DEFAULTS = { openai: 'gpt-4.1-mini', gemini: 'gemini-2.5-flash' };
+  const CUSTOM_MODEL = '__custom';
+  // Titles are short, but reasoning models think first; a generous cap keeps the
+  // thinking from using up the reply.
+  const OUTPUT_TOKENS = 32000;
+
+  function storedModel(provider) {
+    const saved = store.get('tn:model:' + provider, '');
+    return !saved || saved === RETIRED_DEFAULTS[provider] ? PROVIDER_MODELS[provider][0].id : saved;
+  }
 
   const state = {
     provider: store.get('tn:provider', 'anthropic'),
@@ -277,13 +304,27 @@ Return only the title on a single line: no code block, no quotes, no explanation
       $('modelLabel').setAttribute('for', 'modelSelect');
       const chosen = store.get('tn:model:anthropic', claude.defaultModel);
       sel.innerHTML = claude.models.map((m) => `<option value="${m.id}"${m.id === chosen ? ' selected' : ''}>${esc(m.label)} · ${m.id}</option>`).join('');
-      $('modelHint').textContent = 'Runs at low effort; titles are short.';
+      $('modelHint').textContent = 'Runs at the model\'s default effort.';
     } else {
-      sel.hidden = true; inp.hidden = false;
-      $('modelLabel').setAttribute('for', 'modelInput');
-      inp.value = store.get('tn:model:' + state.provider, PROVIDER_DEFAULT_MODEL[state.provider]);
-      $('modelHint').textContent = 'Any model ID your key can use. The default may be out of date.';
+      const models = PROVIDER_MODELS[state.provider];
+      const chosen = storedModel(state.provider);
+      const listed = models.some((m) => m.id === chosen);
+      sel.hidden = false;
+      $('modelLabel').setAttribute('for', 'modelSelect');
+      sel.innerHTML = models.map((m) => `<option value="${m.id}"${m.id === chosen ? ' selected' : ''}>${esc(m.label)} · ${m.id}</option>`).join('')
+        + `<option value="${CUSTOM_MODEL}"${listed ? '' : ' selected'}>Custom model ID…</option>`;
+      inp.hidden = listed;
+      inp.value = listed ? '' : chosen;
+      inp.placeholder = state.provider === 'openai' ? 'gpt-…' : 'gemini-…';
+      $('modelHint').textContent = 'Runs at the model\'s default reasoning with a generous output budget.';
     }
+  }
+
+  function currentModel() {
+    if (state.provider === 'anthropic') return $('modelSelect').value || claude.defaultModel;
+    const sel = $('modelSelect').value;
+    if (sel && sel !== CUSTOM_MODEL) return sel;
+    return $('modelInput').value.trim() || PROVIDER_MODELS[state.provider][0].id;
   }
 
   function renderProjects() {
@@ -331,18 +372,37 @@ Return only the title on a single line: no code block, no quotes, no explanation
   }
 
   // ── providers ───────────────────────────────────────────
+  function httpHint(status) {
+    if (status === 401 || status === 403) return ' Check the key in API keys.';
+    if (status === 404) return ' Check the model ID, or pick another model.';
+    if (status === 429) return ' That is a rate or quota limit on the key.';
+    return '';
+  }
+
   async function callOpenAI(apiKey, model, system, user) {
     let res;
     try {
       res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey },
-        body: JSON.stringify({ model, max_completion_tokens: 2000, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+        body: JSON.stringify({ model, max_completion_tokens: OUTPUT_TOKENS, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
       });
     } catch { throw new Error('Could not reach api.openai.com.'); }
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((data && data.error && data.error.message) || 'OpenAI request failed (' + res.status + ').');
-    return (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    if (!res.ok) {
+      const msg = (data && data.error && data.error.message) || 'request failed';
+      throw new Error(`OpenAI ${res.status}: ${msg}.${httpHint(res.status)}`);
+    }
+    const choice = (data && data.choices && data.choices[0]) || {};
+    const message = choice.message || {};
+    if (message.refusal) throw new Error('OpenAI declined: ' + message.refusal);
+    const text = typeof message.content === 'string' ? message.content : '';
+    if (!text.trim()) {
+      throw new Error(choice.finish_reason === 'length'
+        ? `OpenAI used the whole ${OUTPUT_TOKENS}-token budget before writing a title (finish_reason: length).`
+        : `OpenAI returned no text (finish_reason: ${choice.finish_reason || 'none'}).`);
+    }
+    return text;
   }
 
   async function callGemini(apiKey, model, system, user) {
@@ -352,16 +412,30 @@ Return only the title on a single line: no code block, no quotes, no explanation
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
+          systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig: { maxOutputTokens: 2000 },
+          generationConfig: { maxOutputTokens: OUTPUT_TOKENS },
         }),
       });
     } catch { throw new Error('Could not reach the Gemini API.'); }
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((data && data.error && data.error.message) || 'Gemini request failed (' + res.status + ').');
-    const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-    return parts.filter((p) => !p.thought).map((p) => p.text || '').join('');
+    if (!res.ok) {
+      const msg = (data && data.error && data.error.message) || 'request failed';
+      throw new Error(`Gemini ${res.status}: ${msg}${/[.!?]$/.test(msg) ? '' : '.'}${httpHint(res.status)}`);
+    }
+    const blocked = data && data.promptFeedback && data.promptFeedback.blockReason;
+    if (blocked) throw new Error(`Gemini blocked the request (${blocked}).`);
+    const candidate = (data && data.candidates && data.candidates[0]) || {};
+    const parts = (candidate.content && candidate.content.parts) || [];
+    const text = parts.filter((p) => !p.thought).map((p) => p.text || '').join('');
+    if (!text.trim()) {
+      const reason = candidate.finishReason || 'none';
+      const detail = candidate.finishMessage ? ': ' + candidate.finishMessage : '';
+      throw new Error(reason === 'MAX_TOKENS'
+        ? `Gemini used the whole ${OUTPUT_TOKENS}-token budget before writing a title (MAX_TOKENS).`
+        : `Gemini returned no text (finishReason: ${reason}${detail}).`);
+    }
+    return text;
   }
 
   function cleanTitle(raw) {
@@ -393,12 +467,11 @@ Return only the title on a single line: no code block, no quotes, no explanation
     try {
       let raw;
       let modelUsed;
+      const model = currentModel();
       if (provider === 'anthropic') {
-        const model = $('modelSelect').value || claude.defaultModel;
-        const r = await claude.send({ model, system, messages: [{ role: 'user', content: user }], maxTokens: 4000, effort: 'low' });
+        const r = await claude.send({ model, system, messages: [{ role: 'user', content: user }], maxTokens: OUTPUT_TOKENS });
         raw = r.text; modelUsed = r.model || model;
       } else {
-        const model = ($('modelInput').value || PROVIDER_DEFAULT_MODEL[provider]).trim();
         raw = provider === 'openai' ? await callOpenAI(apiKey, model, system, user) : await callGemini(apiKey, model, system, user);
         modelUsed = model;
       }
@@ -477,8 +550,23 @@ Return only the title on a single line: no code block, no quotes, no explanation
     renderProviders();
     setError('');
   });
-  $('modelSelect').addEventListener('change', (e) => store.set('tn:model:anthropic', e.target.value));
-  $('modelInput').addEventListener('change', (e) => store.set('tn:model:' + state.provider, e.target.value.trim()));
+  $('modelSelect').addEventListener('change', (e) => {
+    const value = e.target.value;
+    if (state.provider === 'anthropic') { store.set('tn:model:anthropic', value); return; }
+    const inp = $('modelInput');
+    if (value === CUSTOM_MODEL) {
+      inp.hidden = false;
+      inp.focus();
+      if (inp.value.trim()) store.set('tn:model:' + state.provider, inp.value.trim());
+      return;
+    }
+    inp.hidden = true;
+    store.set('tn:model:' + state.provider, value);
+  });
+  $('modelInput').addEventListener('change', (e) => {
+    const value = e.target.value.trim();
+    if (value) store.set('tn:model:' + state.provider, value);
+  });
   $('projectList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-project]');
     if (!b) return;
