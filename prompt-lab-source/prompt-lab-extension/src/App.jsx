@@ -1371,7 +1371,7 @@ export default function App({
         <div className={`pl-consent-bar ${m.surface} ${m.border} border-b px-4 py-3`} data-telemetry-consent role="region" aria-label="Usage analytics">
           <div className="pl-consent-inner mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className={`pl-consent-copy text-sm ${m.text}`}>
-              <span className="pl-consent-long">Help improve Prompt Lab with lightweight usage analytics.</span>
+              <span className="pl-consent-long">Usage analytics are off until you allow them. Allowing them sends event names and a random id, not prompt text.</span>
               <span className="pl-consent-short">Allow usage analytics?</span>
             </p>
             <div className="pl-consent-actions flex flex-wrap gap-2">
