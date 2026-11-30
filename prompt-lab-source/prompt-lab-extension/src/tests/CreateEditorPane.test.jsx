@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateEditorPane, { WRITE_SHORT_QUERY } from '../CreateEditorPane.jsx';
 
@@ -10,10 +10,10 @@ const css = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.
 vi.mock('../icons.jsx', () => ({ default: () => null }));
 vi.mock('../MarkdownPreview.jsx', () => ({ default: ({ text }) => <div>{text}</div> }));
 
-function renderPane(overrides = {}) {
+function paneElement(overrides = {}) {
   const noop = vi.fn();
   const lib = { pinGoldenResponse: vi.fn(), clearGoldenResponse: vi.fn(), setGoldenThreshold: vi.fn() };
-  return render(<CreateEditorPane
+  return (<CreateEditorPane
     m={{ surface: 'bg-slate-950/70', border: 'border-slate-800', borderHov: 'hover:border-slate-700',
       text: 'text-slate-50', textAlt: 'text-slate-200', textBody: 'text-slate-100', textSub: 'text-slate-300',
       textMuted: 'text-slate-500', btn: 'bg-slate-800', input: 'bg-slate-900', codeBlock: 'bg-slate-900/80',
@@ -38,11 +38,30 @@ function renderPane(overrides = {}) {
     comparisonSourceLabel="Latest run" lib={lib} variants={[]} showNotes={false} notes="" evalRuns={[]}
     libraryCount={1} evalRunCount={0} onLoadQuickStartPrompt={noop} onOpenEvaluate={noop}
     showEvalHistory={false} setShowEvalHistory={noop} streamPreview=""
-    runCasesLocked={false} {...overrides} />);
+    runCasesLocked={false} {...overrides} />
+  );
+}
+function renderPane(overrides = {}) {
+  return render(paneElement(overrides));
 }
 
 describe('CreateEditorPane', () => {
   beforeEach(() => localStorage.clear());
+
+  it('moves focus to the result heading when Enhance finishes', async () => {
+    const view = render(paneElement({
+      loading: true, enhanced: '', error: null, currentEntry: null, editingId: null,
+    }));
+    expect(document.getElementById('result-verdict-title')).toBeNull();
+    view.rerender(paneElement({
+      loading: false,
+      error: null,
+      currentEntry: null,
+      editingId: null,
+      enhanced: 'You are a release engineer. Name an owner and a pass or fail for every step.',
+    }));
+    await waitFor(() => expect(document.activeElement?.id).toBe('result-verdict-title'));
+  });
 
   it('uses the shared ember and gold accents across the workbench body', () => {
     renderPane();
