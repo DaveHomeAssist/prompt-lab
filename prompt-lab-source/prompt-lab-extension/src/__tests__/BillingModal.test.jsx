@@ -297,7 +297,9 @@ describe('BillingModal billing policy disclosure', () => {
     expect(terms).toHaveTextContent('Existing annual subscriptions retain their current price.');
     expect(terms).toHaveTextContent('Cancel anytime in Manage Purchases');
     expect(terms).toHaveTextContent('until the end of the period you paid for');
-    expect(terms).toHaveTextContent('within 14 days of your first payment or an annual renewal');
+    expect(terms).toHaveTextContent('Subscriptions bought in the 2026 Black Friday promotion renew at $79/year');
+    expect(terms).toHaveTextContent('Refunds follow the law that applies to the purchase, and a full refund ends Pro.');
+    expect(terms).not.toHaveTextContent('14 days');
   });
 
   it('links the Terms of Service next to checkout', () => {
