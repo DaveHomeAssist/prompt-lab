@@ -2,6 +2,7 @@ import { APP_VERSION } from '../constants.js';
 import { redactText } from './piiEngine.js';
 import { isExtension } from './platform.js';
 import {
+  BUG_REPORT_LIMITS,
   buildGithubIssueUrl,
   prepareBugReport,
   reportRoute,
@@ -57,6 +58,10 @@ export async function submitBugReport(input, options = {}) {
   const report = prepareBugReport({ ...input, context: input.context || collectBugContext() }, redactReportField);
   const problem = validatePreparedBugReport(report);
   if (problem) throw new BugReportRejected(problem);
+  const raw = JSON.stringify(report);
+  if (raw.length > BUG_REPORT_LIMITS.bodyBytes) {
+    throw new BugReportRejected('Report is too large.');
+  }
   const endpoint = resolveBugReportEndpoint(options);
   const fetchImpl = options.fetchImpl || fetch;
   let response;
@@ -64,7 +69,7 @@ export async function submitBugReport(input, options = {}) {
     response = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(report),
+      body: raw,
     });
   } catch {
     return { fallback: true, url: buildGithubIssueUrl(report), report };

@@ -109,7 +109,7 @@ test('rejects a missing summary, a bad email, a foreign origin, and a huge body'
     assert.equal(origin.status, 403);
     assert.equal(origin.headers.get('Access-Control-Allow-Origin'), null);
 
-    const huge = await handler(request(JSON.stringify({ summary: 'x'.repeat(90_000) })));
+    const huge = await handler(request(JSON.stringify({ summary: 'x'.repeat(BUG_REPORT_LIMITS.bodyBytes) })));
     assert.equal(huge.status, 413);
 
     const method = await handler(request(validBody(), { method: 'GET' }));
@@ -196,29 +196,44 @@ test('rate limits repeated reports from one address', async () => {
   });
 });
 
-test('a full attachment still fits under the body cap', async () => {
+test('the server accepts the largest report the form can prepare', async () => {
   const previous = process.env.GITHUB_BUG_REPORT_TOKEN;
   delete process.env.GITHUB_BUG_REPORT_TOKEN;
   resetBugReportLimiter();
+  const fill = (count) => '\u0000'.repeat(count);
   try {
-    const body = validBody({
-      steps: 'Step. '.repeat(500),
+    const prepared = prepareBugReport({
+      summary: fill(BUG_REPORT_LIMITS.summary + 50),
+      steps: fill(BUG_REPORT_LIMITS.steps + 50),
+      email: fill(BUG_REPORT_LIMITS.email),
+      website: fill(BUG_REPORT_LIMITS.website),
       includeSensitive: true,
-      prompt: 'p'.repeat(BUG_REPORT_LIMITS.field),
-      enhanced: 'e'.repeat(BUG_REPORT_LIMITS.field),
+      prompt: fill(BUG_REPORT_LIMITS.field + 100),
+      enhanced: fill(BUG_REPORT_LIMITS.field + 100),
       libraryItem: {
-        title: 't'.repeat(200),
-        original: 'o'.repeat(BUG_REPORT_LIMITS.field),
-        enhanced: 'n'.repeat(BUG_REPORT_LIMITS.field),
+        title: fill(BUG_REPORT_LIMITS.libraryTitle + 20),
+        original: fill(BUG_REPORT_LIMITS.field + 100),
+        enhanced: fill(BUG_REPORT_LIMITS.field + 100),
       },
-    });
-    const raw = JSON.stringify(body);
-    assert.ok(raw.length > 32_000, `expected a large report, got ${raw.length}`);
-    assert.ok(raw.length <= BUG_REPORT_LIMITS.bodyBytes);
-    const response = await handler(request(body, { ip: '203.0.113.80' }));
-    assert.notEqual(response.status, 413);
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).fallback, true);
+      context: {
+        appVersion: fill(BUG_REPORT_LIMITS.contextShort + 10),
+        shell: fill(BUG_REPORT_LIMITS.contextShort + 10),
+        browser: fill(BUG_REPORT_LIMITS.context + 10),
+        route: fill(BUG_REPORT_LIMITS.contextShort + 10),
+        ignored: fill(5000),
+      },
+    }, (value) => value);
+    const raw = JSON.stringify(prepared);
+    assert.equal(prepared.prompt, undefined);
+    assert.equal(prepared.attachment.prompt.length, BUG_REPORT_LIMITS.field);
+    assert.equal(prepared.attachment.libraryOriginal.length, BUG_REPORT_LIMITS.field);
+    assert.equal(prepared.attachment.libraryEnhanced.length, BUG_REPORT_LIMITS.field);
+    assert.equal(raw.length, BUG_REPORT_LIMITS.bodyBytes);
+    assert.ok(raw.length > 32_000);
+    const accepted = await handler(request(raw, { ip: '203.0.113.80' }));
+    assert.notEqual(accepted.status, 413);
+    const over = await handler(request(`${raw} `, { ip: '203.0.113.81' }));
+    assert.equal(over.status, 413);
   } finally {
     if (typeof previous === 'undefined') delete process.env.GITHUB_BUG_REPORT_TOKEN;
     else process.env.GITHUB_BUG_REPORT_TOKEN = previous;

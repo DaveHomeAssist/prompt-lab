@@ -5,17 +5,49 @@
 // `with { type: 'json' }`, which the Vercel edge compiler cannot parse, and
 // importing it here would pull that syntax into /api/bug-report.
 
-export const BUG_REPORT_LIMITS = Object.freeze({
+const FIELD_LIMITS = Object.freeze({
   summary: 160,
   steps: 4000,
   email: 160,
+  website: 200,
   field: 8000,
+  libraryTitle: 200,
   context: 300,
-  // Four 8,000-character attachment fields, plus summary, steps, and JSON
-  // overhead, fit under this cap. A smaller cap rejects a report the form allows.
-  bodyBytes: 80_000,
+  contextShort: 120,
   issueBody: 20_000,
   issueUrlBody: 1_500,
+});
+
+// JSON.stringify writes U+0000 as \u0000, six bytes, the longest encoding of one
+// code unit. A report filled to every field cap with that character is the
+// largest body the form can send. The server uses that length as its cap.
+function largestPreparedReportJsonLength() {
+  const fill = (count) => '\u0000'.repeat(count);
+  return JSON.stringify({
+    summary: fill(FIELD_LIMITS.summary),
+    steps: fill(FIELD_LIMITS.steps),
+    email: fill(FIELD_LIMITS.email),
+    website: fill(FIELD_LIMITS.website),
+    context: {
+      appVersion: fill(FIELD_LIMITS.contextShort),
+      shell: fill(FIELD_LIMITS.contextShort),
+      browser: fill(FIELD_LIMITS.context),
+      route: fill(FIELD_LIMITS.contextShort),
+    },
+    includeSensitive: true,
+    attachment: {
+      prompt: fill(FIELD_LIMITS.field),
+      enhanced: fill(FIELD_LIMITS.field),
+      libraryTitle: fill(FIELD_LIMITS.libraryTitle),
+      libraryOriginal: fill(FIELD_LIMITS.field),
+      libraryEnhanced: fill(FIELD_LIMITS.field),
+    },
+  }).length;
+}
+
+export const BUG_REPORT_LIMITS = Object.freeze({
+  ...FIELD_LIMITS,
+  bodyBytes: largestPreparedReportJsonLength(),
 });
 
 export const BUG_REPORT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,35 +76,40 @@ function firstString(...values) {
   return '';
 }
 
+function bounded(value, max, redact, options) {
+  const cleaned = redact(clampText(value, max), options);
+  return clampText(typeof cleaned === 'string' ? cleaned : '', max);
+}
+
 function attachmentFrom(source, redact) {
   const attached = source.attachment && typeof source.attachment === 'object' ? source.attachment : {};
   const library = source.libraryItem && typeof source.libraryItem === 'object' ? source.libraryItem : {};
   return {
-    prompt: redact(clampText(firstString(source.prompt, attached.prompt), BUG_REPORT_LIMITS.field)),
-    enhanced: redact(clampText(firstString(source.enhanced, attached.enhanced), BUG_REPORT_LIMITS.field)),
-    libraryTitle: redact(clampText(firstString(library.title, attached.libraryTitle), 200)),
-    libraryOriginal: redact(clampText(firstString(library.original, attached.libraryOriginal), BUG_REPORT_LIMITS.field)),
-    libraryEnhanced: redact(clampText(firstString(library.enhanced, attached.libraryEnhanced), BUG_REPORT_LIMITS.field)),
+    prompt: bounded(firstString(source.prompt, attached.prompt), BUG_REPORT_LIMITS.field, redact),
+    enhanced: bounded(firstString(source.enhanced, attached.enhanced), BUG_REPORT_LIMITS.field, redact),
+    libraryTitle: bounded(firstString(library.title, attached.libraryTitle), BUG_REPORT_LIMITS.libraryTitle, redact),
+    libraryOriginal: bounded(firstString(library.original, attached.libraryOriginal), BUG_REPORT_LIMITS.field, redact),
+    libraryEnhanced: bounded(firstString(library.enhanced, attached.libraryEnhanced), BUG_REPORT_LIMITS.field, redact),
   };
 }
 
 export function prepareBugReport(input = {}, redact = (value) => (typeof value === 'string' ? value : '')) {
-  const clean = (value, options) => redact(value, options);
   const source = input && typeof input === 'object' ? input : {};
   const contextIn = source.context && typeof source.context === 'object' ? source.context : {};
   const context = {};
   for (const key of CONTEXT_KEYS) {
-    context[key] = clean(clampText(contextIn[key], key === 'browser' ? BUG_REPORT_LIMITS.context : 120));
+    const max = key === 'browser' ? BUG_REPORT_LIMITS.context : BUG_REPORT_LIMITS.contextShort;
+    context[key] = bounded(contextIn[key], max, redact);
   }
   const includeSensitive = source.includeSensitive === true;
   return {
-    summary: clean(clampText(source.summary ?? source.title, BUG_REPORT_LIMITS.summary)),
-    steps: clean(clampText(source.steps, BUG_REPORT_LIMITS.steps)),
-    email: clean(clampText(source.email ?? source.contact, BUG_REPORT_LIMITS.email), { keepEmail: true }),
-    website: clampText(source.website, 200),
+    summary: bounded(source.summary ?? source.title, BUG_REPORT_LIMITS.summary, redact),
+    steps: bounded(source.steps, BUG_REPORT_LIMITS.steps, redact),
+    email: bounded(source.email ?? source.contact, BUG_REPORT_LIMITS.email, redact, { keepEmail: true }),
+    website: clampText(source.website, BUG_REPORT_LIMITS.website),
     context,
     includeSensitive,
-    attachment: includeSensitive ? attachmentFrom(source, (value) => clean(value)) : null,
+    attachment: includeSensitive ? attachmentFrom(source, redact) : null,
   };
 }
 
