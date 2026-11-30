@@ -216,7 +216,7 @@ Owner: Dave
 Date opened: 2026-03-27
 Date resolved: 2026-03-30
 
-Context: D-R03 resolved the pricing structure (free / $9 per month / $100 annual) but did not define which features live behind the paywall. This must be decided before any gating logic is implemented.
+Context: Pro is $9 per month or $79 per year, and legacy $99/yr subscribers keep their price. D-R03 resolved an earlier pricing structure but did not define which features live behind the paywall. This must be decided before any gating logic is implemented.
 
 Options:
 - Gate by usage limits (number of prompts, runs per day, library size)
@@ -224,7 +224,7 @@ Options:
 - Gate by provider access (free tier limited to one provider)
 - Hybrid (usage + feature gates)
 
-Decision: Hybrid — free tier gets all providers + basic editor + single runs + library (50 prompts) + basic history. Paid tier gates A/B testing, side-by-side diff viewer, batch runs, collections, CSV/JSON export, priority support.
+Decision: Hybrid — free tier gets all providers + basic editor + single runs + library (50 prompts) + basic history. Pro gates Compare, batch runs, and collections. The diff viewer is free on every plan.
 
 Rationale: Free users need multi-provider access to experience the core value (comparing LLM outputs). Gating the analysis and workflow tools creates a natural upgrade moment: "I want to run these head-to-head automatically" triggers A/B testing paywall. A lightweight Stripe billing path with local plan caching keeps the app auth-light while still capturing customer/subscription data.
 
