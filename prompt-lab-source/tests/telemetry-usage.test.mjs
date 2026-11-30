@@ -20,6 +20,8 @@ const ENV_KEYS = [
   'UPSTASH_REDIS_REST_TOKEN',
   'SUPABASE_URL',
   'SUPABASE_SECRET_KEY',
+  'VERCEL_ENV',
+  'PROMPTLAB_TELEMETRY_PREFIX',
 ];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 const ORIGINAL_FETCH = globalThis.fetch;
@@ -98,7 +100,13 @@ test('the usage row keeps only the whitelist and drops prompt text, email, and s
     app_version: '1.9.0',
     country: 'US',
     day: '2026-11-30',
+    environment: 'promptlab',
   });
+  assert.equal(telemetryUsageRow({
+    event: 'app.opened',
+    deviceId: 'pldev-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    surface: 'web',
+  }, { environment: 'promptlab-preview' }).environment, 'promptlab-preview');
   assert.equal(JSON.stringify(row).includes('person@example.com'), false);
   assert.equal(JSON.stringify(row).includes('do not store'), false);
   assert.equal(JSON.stringify(row).includes('plsess-secret'), false);
@@ -155,8 +163,9 @@ test('a consented event is inserted as the whitelist row and old rows are purged
   assert.equal(insert.url, `${SUPABASE_URL}/rest/v1/telemetry_events`);
   assert.equal(insert.headers.apikey, SERVICE_KEY);
   assert.deepEqual(Object.keys(insert.body).sort(), [
-    'app_version', 'country', 'day', 'event_name', 'install_id', 'shell',
+    'app_version', 'country', 'day', 'environment', 'event_name', 'install_id', 'shell',
   ]);
+  assert.equal(insert.body.environment, 'promptlab');
   assert.equal(insert.body.country, 'DE');
   assert.equal(insert.body.event_name, 'app.opened');
   assert.equal(insert.body.shell, 'web');
@@ -167,6 +176,34 @@ test('a consented event is inserted as the whitelist row and old rows are purged
 
   const purge = calls.find((call) => call.method === 'DELETE' && call.url.includes('day=lt.'));
   assert.ok(purge, 'retention purge should run after the insert');
+});
+
+test('a preview deployment writes its own partition and withdrawal stays there', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.VERCEL_ENV = 'preview';
+  process.env.PROMPTLAB_TELEMETRY_ENABLED = 'true';
+  process.env.SUPABASE_URL = SUPABASE_URL;
+  process.env.SUPABASE_SECRET_KEY = SERVICE_KEY;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), method: init?.method, body: init?.body ? JSON.parse(init.body) : null });
+    return new Response(null, { status: 201, headers: { 'content-range': '*/1' } });
+  };
+  const { default: handler } = await load(telemetryUrl);
+  const recorded = await handler(request(consentedEvent()));
+  assert.equal(recorded.status, 200);
+  const insert = calls.find((call) => call.method === 'POST');
+  assert.equal(insert.body.environment, 'promptlab-preview');
+
+  calls.length = 0;
+  const withdrawn = await handler(request({
+    kind: 'withdraw',
+    deviceId: 'pldev-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    telemetryEnabled: false,
+  }, { action: 'withdraw', country: '' }));
+  assert.equal(withdrawn.status, 200);
+  assert.match(calls[0].url, /environment=eq\.promptlab-preview/);
+  assert.equal(calls[0].url.includes('environment=eq.promptlab&'), false);
 });
 
 test('withdrawal deletes the install rows without requiring consent', async () => {
@@ -192,7 +229,8 @@ test('withdrawal deletes the install rows without requiring consent', async () =
   assert.equal(payload.deleted.events, 2);
   assert.equal(JSON.stringify(payload).includes('person@example.com'), false);
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /telemetry_events\?install_id=eq\.pldev-aaaaaaaa/);
+  assert.match(calls[0].url, /environment=eq\.promptlab/);
+  assert.match(calls[0].url, /install_id=eq\.pldev-aaaaaaaa/);
   assert.equal(calls[0].method, 'DELETE');
 });
 

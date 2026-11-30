@@ -12,6 +12,7 @@ import {
 export const TELEMETRY_RETENTION_DAYS = 90;
 const INSTALL_ID = /^[A-Za-z0-9_-]{8,120}$/;
 const USAGE_EVENT_NAME = /^[a-z0-9._]{1,64}$/;
+const USAGE_ENVIRONMENT = /^[a-z0-9-]{1,80}$/;
 const USAGE_COLUMNS = Object.freeze([
   'install_id',
   'event_name',
@@ -19,6 +20,7 @@ const USAGE_COLUMNS = Object.freeze([
   'app_version',
   'country',
   'day',
+  'environment',
 ]);
 
 const DEFAULT_PREFIX = 'promptlab';
@@ -205,6 +207,14 @@ export function defaultTelemetryPrefix(vercelEnv = process.env.VERCEL_ENV) {
   return `${DEFAULT_PREFIX}-${env.replace(/[^a-z0-9-]/g, '')}`;
 }
 
+// Same partition key Redis uses (promptlab, promptlab-preview, …). A preview
+// deployment that shares the Supabase project must not land in the production
+// usage counts.
+export function telemetryEnvironment(prefix) {
+  const normalized = String(prefix || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+  return USAGE_ENVIRONMENT.test(normalized) ? normalized : DEFAULT_PREFIX;
+}
+
 export function normalizeTelemetryEvent(payload = {}, fallbackEvent = '') {
   const eventName = normalizeTelemetryEventName(payload?.event || fallbackEvent);
   if (!TELEMETRY_EVENT_SCHEMAS[eventName]) {
@@ -241,7 +251,7 @@ export function normalizeTelemetryEvent(payload = {}, fallbackEvent = '') {
   };
 }
 
-export function telemetryUsageRow(event, { country, now = new Date() } = {}) {
+export function telemetryUsageRow(event, { country, environment, now = new Date() } = {}) {
   const installId = String(event?.deviceId || '').trim();
   if (!INSTALL_ID.test(installId)) {
     throw new TelemetryRequestError('A valid install id is required.', 400);
@@ -261,6 +271,7 @@ export function telemetryUsageRow(event, { country, now = new Date() } = {}) {
     app_version: version,
     country: /^[A-Z]{2}$/.test(code) ? code : null,
     day: when.toISOString().slice(0, 10),
+    environment: telemetryEnvironment(environment),
   };
   const extra = Object.keys(row).filter((key) => !USAGE_COLUMNS.includes(key));
   if (extra.length > 0) {
@@ -325,6 +336,7 @@ export async function persistTelemetryEvent(event, config = buildTelemetryConfig
   if (supabase) {
     await insertUsageRow(supabase, telemetryUsageRow(event, {
       country: meta?.country,
+      environment: config.prefix,
       now: event?.occurredAt ? new Date(event.occurredAt) : new Date(),
     }), config);
     await purgeExpiredUsageRows(supabase, config).catch(() => {});
@@ -443,8 +455,9 @@ async function purgeExpiredUsageRows(supabase, config) {
 
 async function deleteUsageRows(supabase, installId, config) {
   if (!INSTALL_ID.test(installId)) return 0;
+  const environment = telemetryEnvironment(config.prefix);
   const response = await fetchWithTimeout(
-    `${supabase.url}/rest/v1/telemetry_events?install_id=eq.${encodeURIComponent(installId)}`,
+    `${supabase.url}/rest/v1/telemetry_events?environment=eq.${environment}&install_id=eq.${encodeURIComponent(installId)}`,
     {
       method: 'DELETE',
       headers: supabaseHeaders(supabase, { Prefer: 'count=exact' }),

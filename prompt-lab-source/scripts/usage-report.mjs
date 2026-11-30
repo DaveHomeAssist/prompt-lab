@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { telemetryEnvironment } from '../api/_lib/telemetryStore.js';
 
 export const USAGE_RETENTION_DAYS = 90;
 export const USAGE_REPORT_DAYS = 30;
@@ -29,7 +30,13 @@ export function resolveUsageReportConfig(env = process.env) {
       + 'The table is public.telemetry_events from supabase/migrations/20261130120000_telemetry_events.sql.',
     );
   }
-  return { supabaseUrl, serviceKey };
+  return {
+    supabaseUrl,
+    serviceKey,
+    // Production partition unless the caller names another one. Preview rows
+    // live under promptlab-preview and stay out of this report.
+    environment: telemetryEnvironment(readFirst(env, 'PROMPTLAB_TELEMETRY_PREFIX') || 'promptlab'),
+  };
 }
 
 export function utcDay(date) {
@@ -136,14 +143,17 @@ export function formatUsageReport(summary) {
 
 export async function fetchUsageRows(config, { now = new Date(), fetchImpl = fetch } = {}) {
   const window = reportWindow(now);
+  const environment = telemetryEnvironment(config.environment);
   const rows = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
+  let afterId = 0;
+  for (let pageNumber = 0; pageNumber < 1000; pageNumber += 1) {
     const url = new URL(`${config.supabaseUrl}/rest/v1/telemetry_events`);
-    url.searchParams.set('select', 'install_id,event_name,shell,day');
+    url.searchParams.set('select', 'id,install_id,event_name,shell,day');
+    url.searchParams.set('environment', `eq.${environment}`);
     url.searchParams.set('day', `gte.${window.start}`);
-    url.searchParams.set('order', 'day.asc');
+    url.searchParams.set('id', `gt.${afterId}`);
+    url.searchParams.set('order', 'id.asc');
     url.searchParams.set('limit', String(PAGE_SIZE));
-    url.searchParams.set('offset', String(offset));
     const response = await fetchImpl(url, {
       headers: {
         apikey: config.serviceKey,
@@ -157,6 +167,9 @@ export async function fetchUsageRows(config, { now = new Date(), fetchImpl = fet
     const page = await response.json();
     if (!Array.isArray(page)) throw new Error('Usage storage returned an unexpected payload.');
     rows.push(...page.filter((row) => row && typeof row.install_id === 'string' && typeof row.event_name === 'string'));
+    const lastId = Number(page.at(-1)?.id);
+    if (!Number.isSafeInteger(lastId) || lastId <= afterId) break;
+    afterId = lastId;
     if (page.length < PAGE_SIZE) break;
   }
   return rows;
@@ -178,6 +191,8 @@ function printHelp() {
     'Usage: node scripts/usage-report.mjs',
     '',
     'Prints DAU, WAU, MAU, installs by shell, core event counts, and the last 30 UTC days.',
+    'Reads the production partition (environment=promptlab). Set PROMPTLAB_TELEMETRY_PREFIX',
+    'to read another one, such as promptlab-preview.',
     'Requires SUPABASE_URL and SUPABASE_SECRET_KEY. Does not print those values.',
     'Apply supabase/migrations/20261130120000_telemetry_events.sql before the first run.',
     '',

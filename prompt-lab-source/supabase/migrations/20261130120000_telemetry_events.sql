@@ -9,8 +9,10 @@
 -- the service key in a VITE_ variable.
 --
 -- A row is: random install id, event name, shell, version, optional coarse
--- country (ISO code from Vercel's x-vercel-ip-country), and the UTC day.
--- No prompt text, no email, no session id, no IP address.
+-- country (ISO code from Vercel's x-vercel-ip-country), the UTC day, and the
+-- deployment partition (promptlab for production, promptlab-preview, and so
+-- on — the same key Redis already uses). No prompt text, no email, no
+-- session id, no IP address.
 -- Rows older than 90 days are deleted by the API after each insert. The
 -- function below is the same rule, for a manual or scheduled run.
 
@@ -22,14 +24,18 @@ create table if not exists public.telemetry_events (
   app_version text not null,
   country text,
   day date not null,
+  environment text not null,
   constraint telemetry_events_install_id_check check (install_id ~ '^[A-Za-z0-9_-]{8,120}$'),
   constraint telemetry_events_event_name_check check (event_name ~ '^[a-z0-9._]{1,64}$'),
   constraint telemetry_events_shell_check check (shell in ('extension', 'web', 'desktop', 'server')),
   constraint telemetry_events_version_check check (char_length(app_version) between 1 and 32),
-  constraint telemetry_events_country_check check (country is null or country ~ '^[A-Z]{2}$')
+  constraint telemetry_events_country_check check (country is null or country ~ '^[A-Z]{2}$'),
+  constraint telemetry_events_environment_check check (environment ~ '^[a-z0-9-]{1,80}$')
 );
 
 create index if not exists telemetry_events_day_idx on public.telemetry_events (day);
+create index if not exists telemetry_events_environment_day_idx on public.telemetry_events (environment, day);
+create index if not exists telemetry_events_environment_id_idx on public.telemetry_events (environment, id);
 create index if not exists telemetry_events_install_day_idx on public.telemetry_events (install_id, day);
 
 alter table public.telemetry_events enable row level security;
