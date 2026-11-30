@@ -6,7 +6,7 @@ import { cancelHighlight } from '../lib/highlight/cancelHighlight.js';
 import { captureSelectionFromClipboard, pasteEnhancedAndRestore } from '../lib/highlight/clipboardEnhance.js';
 import { buildHighlightPayload, enhanceHighlightText, readEnhancedText } from '../lib/highlight/enhancePayload.js';
 import { PROSE_KEPT_CASES, SECRET_REDACTION_CASES } from '../__tests__/secretRedactionCases.js';
-import { captureSelection, confirmReplace, replaceTextControl } from '../lib/highlight/selectionReplace.js';
+import { captureSelection, confirmReplace, isLockedControl, replaceTextControl } from '../lib/highlight/selectionReplace.js';
 import { enhanceDecision, secretFieldRefusal } from '../../extension/lib/highlightField.js';
 import { applyHighlightDraft } from '../lib/highlight/sendToWrite.js';
 import {
@@ -134,7 +134,6 @@ describe('selection capture and replace', () => {
     const host = document.createElement('div');
     host.contentEditable = 'true';
     host.textContent = 'stay put';
-    host.addEventListener('beforeinput', (event) => event.preventDefault());
     host.addEventListener('input', () => { host.textContent = 'stay put'; });
     document.body.append(host);
     selectText(host.firstChild, 0, 4);
@@ -142,6 +141,82 @@ describe('selection capture and replace', () => {
     const result = await confirmReplace(captured.replace, 'GONE', async () => {});
     expect(result.ok).toBe(false);
     expect(host.textContent).toBe('stay put');
+  });
+
+  it('does not write a readonly or disabled field', () => {
+    const textarea = document.createElement('textarea');
+    textarea.readOnly = true;
+    textarea.value = 'hello world';
+    document.body.append(textarea);
+    textarea.focus();
+    textarea.setSelectionRange(0, 5);
+    expect(captureSelection(document).replace('Enhanced hello')).toMatchObject({ ok: false, reason: 'locked' });
+    expect(textarea.value).toBe('hello world');
+
+    const input = document.createElement('input');
+    input.readOnly = true;
+    input.value = 'hello world';
+    document.body.append(input);
+    input.focus();
+    input.setSelectionRange(0, 5);
+    expect(captureSelection(document).replace('Enhanced hello')).toMatchObject({ ok: false, reason: 'locked' });
+    expect(input.value).toBe('hello world');
+
+    const disabled = document.createElement('textarea');
+    disabled.disabled = true;
+    disabled.value = 'hello world';
+    expect(replaceTextControl(disabled, 'Enhanced hello', 0, 5)).toMatchObject({ ok: false, reason: 'locked' });
+    expect(disabled.value).toBe('hello world');
+    expect(isLockedControl(disabled)).toBe(true);
+  });
+
+  it('does not write a contenteditable that cancels beforeinput, even when execCommand would', async () => {
+    const host = document.createElement('div');
+    host.contentEditable = 'true';
+    host.textContent = 'hello world';
+    host.addEventListener('beforeinput', (event) => event.preventDefault());
+    document.body.append(host);
+    selectText(host.firstChild, 0, 5);
+    const captured = captureSelection(document);
+    let commands = 0;
+    const original = document.execCommand?.bind(document);
+    document.execCommand = () => {
+      commands += 1;
+      const range = document.getSelection().getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(document.createTextNode('Enhanced hello'));
+      return true;
+    };
+    try {
+      const result = await confirmReplace(captured.replace, 'Enhanced hello', async () => {});
+      expect(result).toMatchObject({ ok: false, reason: 'refused' });
+      expect(host.textContent).toBe('hello world');
+      expect(commands).toBe(0);
+    } finally {
+      document.execCommand = original;
+    }
+  });
+
+  it('does not write a contenteditable marked aria-readonly or readonly', async () => {
+    const aria = document.createElement('div');
+    aria.contentEditable = 'true';
+    aria.setAttribute('aria-readonly', 'true');
+    aria.textContent = 'hello world';
+    document.body.append(aria);
+    selectText(aria.firstChild, 0, 5);
+    const ariaCaptured = captureSelection(document);
+    expect(await confirmReplace(ariaCaptured.replace, 'Enhanced hello', async () => {})).toMatchObject({ ok: false, reason: 'locked' });
+    expect(aria.textContent).toBe('hello world');
+
+    const marked = document.createElement('div');
+    marked.contentEditable = 'true';
+    marked.setAttribute('readonly', '');
+    marked.textContent = 'hello world';
+    document.body.append(marked);
+    selectText(marked.firstChild, 0, 5);
+    const markedCaptured = captureSelection(document);
+    expect(await confirmReplace(markedCaptured.replace, 'Enhanced hello', async () => {})).toMatchObject({ ok: false, reason: 'locked' });
+    expect(marked.textContent).toBe('hello world');
   });
 });
 
