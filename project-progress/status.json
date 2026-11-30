@@ -14,6 +14,12 @@
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
     {
+      "label": "Scratch markdown toolbar round-trip",
+      "state": "Open",
+      "detail": "2026-11-30. One Playwright pass proves every Scratch toolbar control on a selection and with no selection, Bold/Italic/Link/Tab/date shortcuts, Rename, live preview, reload, and the extension shell. Strikethrough was the only control that failed: the button wrote ~~text~~ and the preview left the markers as text. markdownLite now renders that as del, including inside the preview and not inside code. Local Node 22: web scratch-space 7 passed, extension scratch-durability 2 passed, Vitest 2003 passed, legacy node tests 237 passed. CI has not run yet. Underline, H1, toggle lists, text color, and double-click rename stay outside this closeout.",
+      "url": "https://app.notion.com/p/2cb0cb70403440e3bc223c225408b4e9"
+    },
+    {
       "label": "New Prompt returns focus to the prompt input",
       "state": "Open",
       "detail": "November 28. Choosing New Prompt from the command palette and confirming left focus nowhere, because the reset dialog returned focus to the palette's closed search box. PR352 marks the editor for focus after a new or reset draft and focuses the prompt input after the dialog closes. Merged as 265f4b2 and deployed; the live app bundle carries the change. On Dominic under Node 22 the extension Vitest suite (1,998 tests), 237 legacy tests and 15 app browser tests pass, and the new browser test fails on the old code. Signed-in production acceptance is pending.",
@@ -744,8 +750,8 @@
       "type": "Feature",
       "url": "https://app.notion.com/2cb0cb70403440e3bc223c225408b4e9",
       "inPlan": false,
-      "nextAction": "Spike a live-preview Markdown editor for Scratch across the three shells (D-INT-1 A).",
-      "verification": "Notion disposition only; not independently re-audited in this refresh."
+      "nextAction": "Merge the scratch toolbar acceptance PR when CI is green. Underline, H1, toggle lists, text color, and double-click rename stay separate.",
+      "verification": "2026-11-30 local Playwright: toolbar selection and caret, shortcuts, rename, preview, reload, and extension shell passed. Strikethrough preview fixed. Not merged."
     },
     {
       "id": "32d255fc8f44810488b3c6b8dc5f02fe",
