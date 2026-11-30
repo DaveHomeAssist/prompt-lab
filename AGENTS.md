@@ -33,9 +33,9 @@ OpenRouter, local Ollama).
 | React mobile prototype `/mobile/` | `prompt-lab-source/prompt-lab-web/mobile/` | Separate UI that imports some shared provider helpers |
 | Tools hub `/tools` | `prompt-lab-source/prompt-lab-web/public/tools.html` | `prompt-lab-source/vercel.json` rewrites `/tools` to `/tools.html` |
 | Personal prototypes `/prototypes/` | `prompt-lab-source/prompt-lab-web/public/prototypes/` | Canonical source, not a shipped shell. `npm run build:landing` copies the folder to `docs/prototypes/`. Rewrites: `/prototypes` and `/prototypes/` to `/prototypes/index.html` |
-| Native iPhone/iPad (SwiftUI, iOS 17+) | `prompt-lab-ios/` | Shares JSON contracts in `contracts/`, not React code. Anthropic only. On main it has no PII scanning |
+| Native iPhone/iPad (SwiftUI, iOS 17+) | `prompt-lab-ios/` | Shares JSON contracts in `contracts/` and the sensitive-data spec in `prompt-lab-source/shared/pii-patterns.json`, not React code. Anthropic only. Enhance holds the request until the user redacts or sends. TestFlight steps are in `prompt-lab-ios/TESTFLIGHT.md` |
 | Vercel API | `prompt-lab-source/api/` | `proxy.js`, `telemetry.js`, `billing/{checkout,license,portal,webhook}.js`, `sync/{clerk-webhook,desktop-token}.js`, helpers in `_lib/`. `prompt-lab-web/api/proxy.js` re-exports `api/proxy.js` |
-| Shared modules | `prompt-lab-source/shared/` | `pricing.js` (Pro feature list), `outputLimits.js`, `telemetrySchema.js`, `modelPriceEstimates.js` |
+| Shared modules | `prompt-lab-source/shared/` | `pricing.js` (Pro feature list), `outputLimits.js`, `telemetrySchema.js`, `modelPriceEstimates.js`, `pii-patterns.json` (sensitive-data spec shared with iOS) |
 | Account sync DB | `prompt-lab-source/supabase/` | Migrations and node tests (embedded Postgres) |
 | Pages mirror | repo-root `docs/` | **Generated** by `npm run build:landing`. Don't hand-edit it. Production `promptlab.tools` is served by Vercel, not Pages |
 
@@ -132,7 +132,8 @@ and PII. It's consumed via `src/piiScanner.js` (`scanSensitiveData`,
 Enhance). PR #338 (merged 2026-11-25) added modern key prefixes, `.env`
 SNAKE_CASE secrets and passphrases. Known open gap: a generic `api_key=` value
 with symbols such as `!` or `#` and no known prefix can still pass. The native
-iOS app has no PII scanning on main (documented in `ARCHITECTURE.md`).
+iOS app compiles the same spec (`prompt-lab-source/shared/pii-patterns.json`)
+and holds Enhance until the user redacts or sends.
 
 **Billing.** Stripe Checkout and Portal through `api/billing/*.js` and
 `api/_lib/stripeBilling.js`. Entitlements are in `api/_lib/ownerEntitlements.js`
