@@ -44,7 +44,7 @@ test('Scratch toolbar formats a selection and a caret, previews it, and keeps th
   await expect(editor).toBeVisible();
   await proveScratchRichText(page, expect, {
     shot: async (name) => {
-      const path = `/opt/cursor/artifacts/scratchpad-web-${name}.png`;
+      const path = testInfo.outputPath(`scratchpad-web-${name}.png`);
       await page.locator('.pl-scratch-workspace').screenshot({ path });
       await testInfo.attach(name, { path, contentType: 'image/png' });
     },

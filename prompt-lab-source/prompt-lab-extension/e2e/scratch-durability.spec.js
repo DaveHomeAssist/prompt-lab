@@ -24,7 +24,7 @@ test('Scratch toolbar formats a selection and a caret inside the extension shell
     await expect(editor).toBeVisible();
     await proveScratchRichText(page, expect, {
       shot: async (name) => {
-        const file = `/opt/cursor/artifacts/scratchpad-extension-${name}.png`;
+        const file = testInfo.outputPath(`scratchpad-extension-${name}.png`);
         await page.locator('.pl-scratch-workspace').screenshot({ path: file });
         await testInfo.attach(name, { path: file, contentType: 'image/png' });
       },
