@@ -59,8 +59,10 @@ test('hosted web imports the library contract, reloads it, and exports the same 
       return projected;
     }));
     for (const row of library) expect(row.metadata.libraryGeneration).toBeTruthy();
-    const trash = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library-trash') || '[]'));
-    expect(trash.map((row) => row.id)).toEqual(fixture.trash.map((row) => row.id));
+    // Trash is a later import stage than the library, so wait for it the same way.
+    const readTrash = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library-trash') || '[]'));
+    await expect.poll(async () => (await readTrash()).map((row) => row.id)).toEqual(fixture.trash.map((row) => row.id));
+    const trash = await readTrash();
     expect(trash[0].updated_at).toBe(fixture.trash[0].updated_at);
     expect(trash[0].updatedAt).toBe(trash[0].updated_at);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-collections') || '[]'))).toEqual(expect.arrayContaining(fixture.collections));

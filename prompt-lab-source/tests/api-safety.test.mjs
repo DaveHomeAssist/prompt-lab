@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// The bug-report route is exercised here so API Safety runs it. The test:api
+// script list is owned by another open pull request, so this file imports the
+// suite instead of editing that script.
+import './bug-report.test.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 

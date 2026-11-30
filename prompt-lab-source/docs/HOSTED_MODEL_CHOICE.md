@@ -30,3 +30,13 @@ Sources: [Models overview](https://platform.claude.com/docs/en/models/overview)
 and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 (October 29, 2026).
 The unrelated Undo save receipt issue is outside this change.
+
+## Additional hosted providers
+
+Dave later said to add hosted providers, not to replace Anthropic. OpenAI,
+Gemini and OpenRouter are offered from the same catalogue file when
+`OPENAI_API_KEY`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY` is set. Anthropic
+and `ANTHROPIC_API_KEY` stay the default. The October note above, including
+"no provider expansion", records that earlier change. The shared-key limits
+apply to every live provider. A missing key hides that provider and returns a
+short reason. No key value is written into the catalogue response.

@@ -67,6 +67,21 @@ export function hostedOutputCap(model, envValue) {
   return Math.min(parsed, ceiling);
 }
 
+/**
+ * Shared-key output cap for a hosted provider. Anthropic keeps hostedOutputCap
+ * so its ceiling stays the one already shipped. Other providers use their own
+ * published ceiling and the same 8,192 default.
+ */
+export function hostedSharedOutputCap(provider, model, envValue) {
+  if (!provider || provider === 'anthropic') return hostedOutputCap(model, envValue);
+  const ceiling = maxOutputTokens(provider, model);
+  const raw = envValue == null ? '' : String(envValue).trim();
+  if (!raw) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
+  return Math.min(parsed, ceiling);
+}
+
 /** Largest output this provider will accept for the model. Unknown models use a conservative default. */
 export function maxOutputTokens(provider, model) {
   const ids = modelIds(model);

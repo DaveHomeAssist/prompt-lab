@@ -51,7 +51,7 @@
   },
   "plugins": {
     "shell": {
-      "open": "^https://promptlab\\.tools/"
+      "open": "^https://promptlab\\.tools/|^https://github\\.com/DaveHomeAssist/prompt-lab/issues/new(?:\\?[^#]*)?$"
     }
   }
 }
