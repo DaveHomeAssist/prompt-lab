@@ -189,4 +189,49 @@
   window.PromptLabGoogleAnalytics = { setConsent: setConsent };
   setConsent(readStoredConsent());
   showConsentPrompt();
+
+  // signup_started is a first-party event, separate from the Google tag.
+  // It fires only after the same consent choice, and only from the hosted app.
+  if (window.__promptLabUsageListener && typeof window.__promptLabUsageListener.abort === 'function') {
+    window.__promptLabUsageListener.abort();
+  }
+  var usageController = typeof AbortController === 'function' ? new AbortController() : null;
+  window.__promptLabUsageListener = usageController;
+  var signupSent = false;
+
+  function usageInstallId() {
+    var stored = {};
+    try { stored = JSON.parse(window.localStorage.getItem('pl2-telemetry') || '{}') || {}; } catch (_) { stored = {}; }
+    if (stored && typeof stored.deviceId === 'string' && stored.deviceId) return stored.deviceId;
+    var created = 'pldev-' + (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()));
+    try {
+      stored.deviceId = created;
+      if (stored.telemetryEnabled !== true) stored.telemetryEnabled = false;
+      window.localStorage.setItem('pl2-telemetry', JSON.stringify(stored));
+    } catch (_) { /* the event can still use the in-memory id */ }
+    return created;
+  }
+
+  document.addEventListener('click', function onSignupStart(event) {
+    if (signupSent || readConsentChoice() !== 'granted') return;
+    if (!/^\/app\/?$/.test(window.location.pathname || '')) return;
+    var target = event.target && event.target.closest ? event.target.closest('a,button') : null;
+    if (!target) return;
+    var label = String(target.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (label !== 'sign up' && label !== 'create account') return;
+    signupSent = true;
+    if (typeof window.fetch !== 'function') return;
+    window.fetch('/api/telemetry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'event',
+        event: 'signup_started',
+        surface: 'web',
+        deviceId: usageInstallId(),
+        telemetryEnabled: true,
+        context: {},
+      }),
+    }).catch(function ignoreUsageFailure() {});
+  }, usageController ? { capture: true, signal: usageController.signal } : true);
 }());
