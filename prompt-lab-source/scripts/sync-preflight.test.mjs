@@ -70,13 +70,14 @@ test('migration files name the sync tables, owner policies and forced RLS', () =
   assert.deepEqual(schema.tables.sort(), [
     'public.sync_conflicts',
     'public.sync_items',
+    'public.telemetry_events',
     'sync.accounts',
     'sync.egress',
     'sync.rate',
     'sync.settings',
   ]);
   assert.deepEqual(schema.policies.map((policy) => policy.name).sort(), ['sync_conflicts_owner_write', 'sync_items_owner_write']);
-  assert.deepEqual(schema.forcedRls.sort(), ['public.sync_conflicts', 'public.sync_items']);
+  assert.deepEqual(schema.forcedRls.sort(), ['public.sync_conflicts', 'public.sync_items', 'public.telemetry_events']);
 });
 
 function validProviderResponse(url, init) {

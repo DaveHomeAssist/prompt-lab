@@ -86,6 +86,13 @@ alternative to the `KV_*` pair. Only one pair is needed; the `KV_*` pair is set,
 provisioned by the Vercel storage integration alongside `KV_URL`, `REDIS_URL`
 and `KV_REST_API_READ_ONLY_TOKEN`.
 
+Usage telemetry does not require that Redis pair. `api/telemetry.js` accepts
+`SUPABASE_URL` + `SUPABASE_SECRET_KEY` (the same names the Clerk sync webhook
+uses, pointed at the promptlab-sync project) as its store. Billing still
+requires the Redis pair. `PROMPTLAB_TELEMETRY_ENABLED` stays off until it is
+set. The readable report is `npm run usage:report`. GitHub release download
+counts need no project env: `npm run usage:github-downloads`.
+
 ### Set, and behaving as configuration rather than credentials
 
 `HOSTED_PROXY_ENABLED`, `HOSTED_SHARED_KEY_ENABLED`, `HOSTED_DEMO_DAILY_LIMIT`,

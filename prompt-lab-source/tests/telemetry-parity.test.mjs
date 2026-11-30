@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { TELEMETRY_EVENT_SCHEMAS } from '../shared/telemetrySchema.js';
 
 const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'prompt-lab-extension', 'src');
-const CALL = /\b(?:trackTelemetry|track)\??\.?\(\s*'([a-z_]+\.[a-z_]+)'\s*(?:,\s*\{)?/g;
+const CALL = /\b(?:trackTelemetry|trackEvent|track)\??\.?\(\s*'([a-z][a-z0-9_.]*)'\s*(?:,\s*\{)?/g;
 
 function sourceFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
