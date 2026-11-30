@@ -3,7 +3,14 @@ import Ic from './icons';
 import { DEFAULTS, getOllamaEndpoint, OLLAMA_ENDPOINTS } from './lib/providerRegistry.js';
 import useDialogA11y from './hooks/useDialogA11y.js';
 import HostedQuotaBadge from './HostedQuotaBadge.jsx';
-import { loadHostedModels } from './lib/hostedModels.js';
+import {
+  HOSTED_KEY_FIELDS,
+  HOSTED_MODEL_FIELDS,
+  applyHostedCatalogue,
+  hostedListedModel,
+  loadHostedCatalogue,
+  splitHostedProviders,
+} from './lib/hostedModels.js';
 import {
   isExtension,
   listOllamaModels,
@@ -47,7 +54,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   const [connectionStatusType, setConnectionStatusType] = useState('neutral');
   const [isRefreshingModels, setIsRefreshingModels] = useState(false);
   const [isTestingConnection, setIsTestingConnection] = useState(false);
-  const [hostedModels, setHostedModels] = useState([]);
+  const [hostedCatalogue, setHostedCatalogue] = useState(null);
   const [hostedModelsError, setHostedModelsError] = useState('');
   const desktopSurface = isDesktopAppSurface();
   const [highlightEnabled, setHighlightEnabled] = useState(true);
@@ -56,6 +63,8 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   const [highlightTone, setHighlightTone] = useState('neutral');
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const hostedCatalogueRef = useRef(null);
+  hostedCatalogueRef.current = hostedCatalogue;
   const closeDialog = useCallback(() => closeRef.current?.(), []);
   const dialogRef = useDialogA11y({
     open: !isExtension && Boolean(show),
@@ -64,9 +73,12 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
 
   const inputClass = `min-h-11 w-full px-3 py-2 rounded-lg border text-sm ${m.input} ${m.border} ${m.text}`;
   const buttonClass = `min-h-11 px-4 py-2 rounded-lg text-sm font-medium ${m.btn} ${m.textAlt}`;
-  const readOnlyInputClass = `${inputClass} cursor-not-allowed opacity-70`;
   const isHostedWeb = !isExtension && IS_WEB;
-  const hostedSelectionAvailable = hostedModels.some(model => model.id === settings.anthropicModel);
+  const hostedSplit = useMemo(() => splitHostedProviders(hostedCatalogue), [hostedCatalogue]);
+  const hostedModelField = HOSTED_MODEL_FIELDS[settings.provider] || HOSTED_MODEL_FIELDS.anthropic;
+  const hostedKeyField = HOSTED_KEY_FIELDS[settings.provider] || HOSTED_KEY_FIELDS.anthropic;
+  const hostedModels = hostedSplit.live.find(provider => provider.id === settings.provider)?.models || [];
+  const hostedSelectionAvailable = hostedModels.some(model => model.id === settings[hostedModelField]);
 
   useEffect(() => {
     if (!show || !desktopSurface) return;
@@ -80,10 +92,10 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   useEffect(() => {
     if (!show || !isHostedWeb) return;
     const controller = new AbortController();
-    setHostedModels([]);
+    setHostedCatalogue(null);
     setHostedModelsError('');
-    loadHostedModels(controller.signal).then(models => {
-      if (!controller.signal.aborted) setHostedModels(models);
+    loadHostedCatalogue(controller.signal).then(catalogue => {
+      if (!controller.signal.aborted) setHostedCatalogue(catalogue);
     }).catch(error => {
       if (!controller.signal.aborted) setHostedModelsError(error.message);
     });
@@ -105,22 +117,23 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
             ...DEFAULT_SETTINGS,
             ...(stored && typeof stored === 'object' ? stored : {}),
           };
-          if (isHostedWeb) {
-            nextSettings.provider = 'anthropic';
-            nextSettings.anthropicModel = nextSettings.anthropicModel || DEFAULT_SETTINGS.anthropicModel;
-          }
-          setSettings(nextSettings);
+          setSettings(isHostedWeb ? applyHostedCatalogue(nextSettings, hostedCatalogueRef.current) : nextSettings);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setSettings(isHostedWeb ? { ...DEFAULT_SETTINGS, provider: 'anthropic' } : DEFAULT_SETTINGS);
+          setSettings(isHostedWeb ? applyHostedCatalogue(DEFAULT_SETTINGS, hostedCatalogueRef.current) : DEFAULT_SETTINGS);
         }
       });
     return () => {
       cancelled = true;
     };
   }, [isHostedWeb, show]);
+
+  useEffect(() => {
+    if (!show || !isHostedWeb || !hostedCatalogue) return;
+    setSettings(prev => applyHostedCatalogue(prev, hostedCatalogue));
+  }, [hostedCatalogue, isHostedWeb, show]);
 
   const currentModel = useMemo(() => {
     switch (settings.provider) {
@@ -147,6 +160,20 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
 
   function updateSetting(key, value) {
     setSettings(prev => ({ ...prev, [key]: value }));
+  }
+
+  function selectHostedProvider(providerId) {
+    const entry = hostedSplit.live.find(provider => provider.id === providerId);
+    if (!entry) return;
+    const field = HOSTED_MODEL_FIELDS[providerId] || HOSTED_MODEL_FIELDS.anthropic;
+    setSettings(prev => {
+      const current = typeof prev[field] === 'string' ? prev[field] : '';
+      return {
+        ...prev,
+        provider: providerId,
+        [field]: hostedListedModel(entry, current),
+      };
+    });
   }
 
   async function applyHighlight(nextEnabled, nextAccelerator) {
@@ -329,21 +356,66 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               <div className={`space-y-2 rounded-xl border p-3 ${m.border} ${m.btn}`}>
                 <p className={`text-sm font-semibold ${m.text}`}>Hosted access</p>
                 <p className={`text-xs ${m.textMuted}`}>
-                  Choose an Anthropic model below. The shared hosted key is used automatically
-                  when you leave the personal key field blank. Existing usage and spending limits still apply.
+                  Anthropic is the hosted default. Other providers appear when Prompt Lab has them
+                  configured. Leave the personal key blank to use the shared hosted key.
+                  Existing usage and spending limits still apply to every provider.
                 </p>
                 <HostedQuotaBadge m={m} colorMode={colorMode} />
               </div>
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>Provider</span>
+                <select
+                  value={hostedSplit.live.some(provider => provider.id === settings.provider) ? settings.provider : ''}
+                  onChange={event => selectHostedProvider(event.target.value)}
+                  disabled={!hostedSplit.live.length}
+                  className={inputClass}
+                >
+                  {hostedSplit.live.map(provider => (
+                    <option key={provider.id} value={provider.id}>
+                      {provider.default ? `${provider.label} (hosted default)` : provider.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {hostedSplit.unavailable.map(provider => (
+                <p key={provider.id} role="status" className={`text-xs ${m.textMuted}`}>
+                  {provider.reason || `${provider.label} is not available for hosted use.`}
+                </p>
+              ))}
+              <label className="block space-y-1">
+                <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>
+                  Personal API Key (optional)
+                </span>
                 <input
-                  type="text"
-                  value="Anthropic (hosted default)"
-                  readOnly
-                  disabled
-                  className={readOnlyInputClass}
+                  type="password"
+                  placeholder="Optional personal override"
+                  value={settings[hostedKeyField] || ''}
+                  onChange={event => updateSetting(hostedKeyField, event.target.value)}
+                  className={inputClass}
                 />
               </label>
+              <label className="block space-y-1">
+                <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>Model</span>
+                <select
+                  value={settings[hostedModelField] || ''}
+                  onChange={event => updateSetting(hostedModelField, event.target.value)}
+                  disabled={!hostedModels.length}
+                  className={inputClass}
+                >
+                  {!hostedSelectionAvailable && settings[hostedModelField] && <option value={settings[hostedModelField]} disabled>
+                    {settings[hostedModelField]} (unavailable)
+                  </option>}
+                  {hostedModels.map(model => <option key={model.id} value={model.id}>
+                    {model.label} · ${model.input} input / ${model.output} output
+                  </option>)}
+                </select>
+              </label>
+              <p className={`text-xs ${m.textMuted}`}>
+                Prices shown are base USD rates per million tokens. Cache and large-context rates may differ.
+                {' '}Save to use this model for your next run. Your choice stays in this browser.
+              </p>
+              {hostedModelsError && <p role="alert">{hostedModelsError} Reopen settings to retry.</p>}
+              {!hostedModelsError && !hostedCatalogue && <p role="status">Loading hosted models…</p>}
             </>
           ) : (
             <label className="block space-y-1">
@@ -362,7 +434,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
             </label>
           )}
 
-          {settings.provider === 'anthropic' && (
+          {!isHostedWeb && settings.provider === 'anthropic' && (
             <>
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>
@@ -378,33 +450,13 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               </label>
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>Model</span>
-                {isHostedWeb ? <select
-                  value={settings.anthropicModel}
-                  onChange={event => updateSetting('anthropicModel', event.target.value)}
-                  disabled={!hostedModels.length}
-                  className={inputClass}
-                >
-                  {!hostedSelectionAvailable && <option value={settings.anthropicModel} disabled>
-                    {settings.anthropicModel} (unavailable)
-                  </option>}
-                  {hostedModels.map(model => <option key={model.id} value={model.id}>
-                    {model.label} · ${model.input} input / ${model.output} output
-                  </option>)}
-                </select> : <input
+                <input
                   type="text"
                   value={settings.anthropicModel}
                   onChange={event => updateSetting('anthropicModel', event.target.value)}
                   className={inputClass}
-                />}
+                />
               </label>
-              {isHostedWeb && (
-                <p className={`text-xs ${m.textMuted}`}>
-                  Prices shown are base USD rates per million tokens. Cache and large-context rates may differ.
-                  {' '}Save to use this model for your next run. Your choice stays in this browser.
-                </p>
-              )}
-              {isHostedWeb && hostedModelsError && <p role="alert">{hostedModelsError} Reopen settings to retry.</p>}
-              {isHostedWeb && !hostedModelsError && !hostedModels.length && <p role="status">Loading hosted models…</p>}
             </>
           )}
 
