@@ -314,7 +314,12 @@ async function click(selector, using) {
       const box = target.getBoundingClientRect();
       const x = (Math.max(0, box.left) + Math.min(innerWidth, box.right)) / 2;
       const y = (Math.max(0, box.top) + Math.min(innerHeight, box.bottom)) / 2;
-      const cover = document.elementFromPoint(x, y);
+      let cover = document.elementFromPoint(x, y);
+      const rail = cover?.closest?.('.pl-library-rail');
+      if (rail && !target.closest('.pl-library-rail')) {
+        rail.querySelector('[aria-label="Hide Library drawer"]')?.click();
+        cover = document.elementFromPoint(x, y);
+      }
       const toolbar = cover?.closest('.pl-library-toolbar');
       const scroller = target.closest('.pl-library-index');
       if (toolbar && scroller && !target.contains(cover)) {
@@ -358,7 +363,12 @@ async function focusForTyping(selector, id) {
         const box = target.getBoundingClientRect();
         const x = (Math.max(0, box.left) + Math.min(innerWidth, box.right)) / 2;
         const y = (Math.max(0, box.top) + Math.min(innerHeight, box.bottom)) / 2;
-        const cover = document.elementFromPoint(x, y);
+        let cover = document.elementFromPoint(x, y);
+        const rail = cover?.closest?.('.pl-library-rail');
+        if (rail && !target.closest('.pl-library-rail')) {
+          rail.querySelector('[aria-label="Hide Library drawer"]')?.click();
+          cover = document.elementFromPoint(x, y);
+        }
         return { uncovered: target.contains(cover), x, y, cover: cover?.tagName + '.' + cover?.className };
       `, [ref]);
       lastHit = hit;
