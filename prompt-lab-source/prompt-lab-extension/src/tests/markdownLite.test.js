@@ -22,4 +22,9 @@ describe('markdown lite inline emphasis', () => {
     expect(renderMarkdown('my_variable_name')).toBe('<p>my_variable_name</p>');
     expect(renderMarkdown('a *b* c')).toBe('<p>a <em>b</em> c</p>');
   });
+
+  it('renders strikethrough and leaves the markers inside code', () => {
+    expect(renderMarkdown('~~struck~~ and **bold**')).toBe('<p><del>struck</del> and <strong>bold</strong></p>');
+    expect(renderMarkdown('`~~not struck~~`')).toBe('<p><code>~~not struck~~</code></p>');
+  });
 });
