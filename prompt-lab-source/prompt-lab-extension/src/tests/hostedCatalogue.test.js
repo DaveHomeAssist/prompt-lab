@@ -65,6 +65,19 @@ describe('hosted catalogue selection', () => {
     expect(applyHostedCatalogue({ provider: 'openai', openaiModel: 'gpt-4.1' }, data).openaiModel).toBe('gpt-4o-mini');
   });
 
+  it('does not keep a default the filtered catalogue removed', () => {
+    const data = {
+      providers: [{
+        id: 'openai',
+        label: 'OpenAI',
+        live: true,
+        defaultModel: 'gpt-4o-mini',
+        models: [{ id: 'gpt-4o', label: 'GPT-4o', input: 2.5, output: 10 }],
+      }],
+    };
+    expect(applyHostedCatalogue({ provider: 'openai' }, data).openaiModel).toBe('gpt-4o');
+  });
+
   it('lists every hosted provider once, with Anthropic first and its existing default', () => {
     expect(HOSTED_PROVIDER_CATALOGUE.map(provider => provider.id)).toEqual(['anthropic', 'openai', 'gemini', 'openrouter']);
     expect(HOSTED_PROVIDER_CATALOGUE[0].defaultModel).toBe(HOSTED_DEFAULT_MODEL);

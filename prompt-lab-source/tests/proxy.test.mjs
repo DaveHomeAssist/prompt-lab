@@ -1458,3 +1458,40 @@ test('shared-key OpenAI draws on the same cycle budget and does not call upstrea
   assert.equal(response.status, 429);
   assert.equal((await response.json()).code, 'hosted_budget_limit');
 });
+
+test('a filtered allow-list advertises a default that is still allowed', async () => {
+  extraEnv('openai');
+  process.env.HOSTED_ALLOWED_OPENAI_MODELS = 'gpt-4o';
+  globalThis.fetch = assert.fail;
+  const handler = await loadHandler();
+  const body = await (await handler(new Request('https://promptlab.tools/api/proxy'))).json();
+  const openai = body.providers.find(provider => provider.id === 'openai');
+  assert.deepEqual(openai.models.map(model => model.id), ['gpt-4o']);
+  assert.equal(openai.defaultModel, 'gpt-4o');
+});
+
+test('gemini flash budget uses the standard text rate and counts thinking tokens', async () => {
+  const { pricingFor, reservationMicros } = await import('../api/_lib/hostedBudget.js');
+  const { reportedUsage, shapeExtraBody } = await import('../api/_lib/hostedRelay.js');
+  const rates = pricingFor('gemini-2.5-flash');
+  assert.equal(rates.input, 0.3);
+  assert.equal(rates.output, 2.5);
+  const shaped = shapeExtraBody(JSON.stringify({
+    contents: [{ role: 'user', parts: [{ text: 'hello' }] }],
+    generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingBudget: 1024 } },
+  }), { provider: 'gemini', model: 'gemini-2.5-flash' }, {
+    allowedModels: ['gemini-2.5-flash'],
+    sharedKey: true,
+    maxInputChars: 50_000,
+    env: {},
+  });
+  assert.equal(JSON.parse(shaped.body).generationConfig.maxOutputTokens, 1024);
+  assert.equal(shaped.maxTokens, 1024);
+  assert.equal(shaped.reserveTokens, 2048);
+  const withThinking = reservationMicros(rates, { bodyBytes: shaped.bodyBytes, maxTokens: shaped.reserveTokens });
+  const visibleOnly = reservationMicros(rates, { bodyBytes: shaped.bodyBytes, maxTokens: shaped.maxTokens });
+  assert.ok(withThinking > visibleOnly);
+  assert.deepEqual(reportedUsage('gemini', {
+    usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4, thoughtsTokenCount: 5 },
+  }), { input_tokens: 3, output_tokens: 9 });
+});

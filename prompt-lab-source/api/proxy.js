@@ -690,7 +690,10 @@ export default async function handler(request) {
       try {
         budgetHold = await reserveBudget({
           config: budgetConfig,
-          reserve: reservationMicros(budgetRates, sanitizedBody),
+          reserve: reservationMicros(budgetRates, {
+            bodyBytes: sanitizedBody.bodyBytes,
+            maxTokens: sanitizedBody.reserveTokens ?? sanitizedBody.maxTokens,
+          }),
           ip: clientIp,
           owner,
           transact: transactBudget,

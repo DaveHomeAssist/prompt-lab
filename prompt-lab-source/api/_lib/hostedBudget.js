@@ -36,13 +36,20 @@ export const BUDGET_PRICING = Object.freeze({
   'claude-sonnet-4-6': { input: 3, output: 15, cacheRead: 0.1 },
   'claude-sonnet-4-5': { input: 3, output: 15, cacheRead: 0.1 },
   'claude-haiku-4-5': { input: 1, output: 5, cacheRead: 0.1 },
-  // Hosted OpenAI, Gemini and OpenRouter. Same published per-million rates as
-  // shared/modelPriceEstimates.js (checked 2026-11-17). cacheRead 0 means a
-  // response with no cache tokens adds nothing. OpenRouter uses the underlying
-  // model's rate; the byte-level reservation stays the high side.
+  // Hosted OpenAI and OpenRouter. OpenAI rates match shared/modelPriceEstimates.js
+  // (checked 2026-11-17). OpenRouter uses the underlying model's rate; the
+  // byte-level reservation stays the high side. cacheRead 0 means a response
+  // with no cache tokens adds nothing.
   'gpt-4o-mini': { input: 0.15, output: 0.6, cacheRead: 0 },
   'gpt-4o': { input: 2.5, output: 10, cacheRead: 0 },
-  'gemini-2.5-flash': { input: 0.15, output: 0.6, cacheRead: 0 },
+  // Gemini 2.5 Flash standard text rates, checked 2026-11-30 at
+  // https://ai.google.dev/gemini-api/docs/pricing. Output includes thinking
+  // tokens. The same text rates are published for Gemini 3.5 Flash-Lite, which
+  // is where gemini-2.5-flash requests are billed from 2026-12-01.
+  'gemini-2.5-flash': { input: 0.3, output: 2.5, cacheRead: 0 },
+  // Gemini 2.5 Pro, prompts at or under 200k tokens. Longer prompts cost more;
+  // the reservation treats every body byte as an input token, which stays above
+  // the 200k-token step for the hosted input cap.
   'gemini-2.5-pro': { input: 1.25, output: 10, cacheRead: 0 },
   'openai/gpt-4o-mini': { input: 0.15, output: 0.6, cacheRead: 0 },
 });

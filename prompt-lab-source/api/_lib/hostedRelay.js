@@ -59,13 +59,17 @@ function pricedModels(providerId, env) {
 }
 
 function providerRecord(entry, { live, models, reason }) {
+  const visible = live ? models : [];
+  const defaultModel = visible.some(model => model.id === entry.defaultModel)
+    ? entry.defaultModel
+    : (visible[0]?.id || entry.defaultModel);
   return {
     id: entry.id,
     label: entry.label,
     live,
     default: entry.id === 'anthropic',
-    defaultModel: entry.defaultModel,
-    models: live ? models : [],
+    defaultModel,
+    models: visible,
     ...(live ? {} : { reason }),
   };
 }
@@ -272,10 +276,12 @@ function shapeGemini(payload, { model, allowedModels, sharedKey, env }) {
   };
   if (typeof config.temperature === 'number') next.generationConfig.temperature = config.temperature;
   else if (Object.hasOwn(config, 'temperature')) throw new Error('Hosted demo temperature must be a number.');
+  let thinkingBudget = 0;
   if (config.thinkingConfig) {
     const budget = Number(config.thinkingConfig.thinkingBudget);
     if (!Number.isFinite(budget) || budget < 0) throw new Error('Hosted demo thinking budget must be a number.');
-    next.generationConfig.thinkingConfig = { thinkingBudget: Math.min(Math.floor(budget), 1024) };
+    thinkingBudget = Math.min(Math.floor(budget), 1024);
+    next.generationConfig.thinkingConfig = { thinkingBudget };
   }
   if (source.systemInstruction) {
     const parts = source.systemInstruction?.parts;
@@ -287,6 +293,8 @@ function shapeGemini(payload, { model, allowedModels, sharedKey, env }) {
     bodyBytes: new TextEncoder().encode(body).length,
     model: chosen,
     maxTokens: maxOutputTokens,
+    // Thinking tokens are billed as output and are not inside maxOutputTokens.
+    reserveTokens: maxOutputTokens + thinkingBudget,
   };
 }
 
@@ -304,7 +312,11 @@ export function reportedUsage(provider, data) {
   if (provider === 'gemini') {
     const meta = data.usageMetadata;
     if (!meta || typeof meta !== 'object') return null;
-    return { input_tokens: meta.promptTokenCount, output_tokens: meta.candidatesTokenCount };
+    const thoughts = Number(meta.thoughtsTokenCount);
+    const candidates = Number(meta.candidatesTokenCount);
+    const outputTokens = (Number.isFinite(candidates) && candidates > 0 ? candidates : 0)
+      + (Number.isFinite(thoughts) && thoughts > 0 ? thoughts : 0);
+    return { input_tokens: meta.promptTokenCount, output_tokens: outputTokens };
   }
   if (provider === 'openai' || provider === 'openrouter') {
     const usage = data.usage;

@@ -108,6 +108,14 @@ export function splitHostedProviders(data) {
   };
 }
 
+/** A saved model when it is listed, otherwise a default that is actually listed. */
+export function hostedListedModel(entry, current) {
+  const models = Array.isArray(entry?.models) ? entry.models : [];
+  if (current && models.some(model => model.id === current)) return current;
+  if (entry?.defaultModel && models.some(model => model.id === entry.defaultModel)) return entry.defaultModel;
+  return models[0]?.id || current || '';
+}
+
 /** Keep a saved hosted provider when it is live. Otherwise return to Anthropic. */
 export function applyHostedCatalogue(settings, data) {
   const current = settings && typeof settings === 'object' ? settings : {};
@@ -122,8 +130,7 @@ export function applyHostedCatalogue(settings, data) {
   const entry = live.find(candidate => candidate.id === selected) || null;
   const field = HOSTED_MODEL_FIELDS[selected] || HOSTED_MODEL_FIELDS.anthropic;
   const configured = typeof current[field] === 'string' ? current[field].trim() : '';
-  const listed = entry?.models?.some(model => model.id === configured);
-  const nextModel = listed ? configured : (entry?.defaultModel || entry?.models?.[0]?.id || configured);
+  const nextModel = hostedListedModel(entry, configured);
   return {
     ...current,
     provider: selected,

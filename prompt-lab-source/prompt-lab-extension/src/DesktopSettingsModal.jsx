@@ -7,6 +7,7 @@ import {
   HOSTED_KEY_FIELDS,
   HOSTED_MODEL_FIELDS,
   applyHostedCatalogue,
+  hostedListedModel,
   loadHostedCatalogue,
   splitHostedProviders,
 } from './lib/hostedModels.js';
@@ -167,11 +168,10 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
     const field = HOSTED_MODEL_FIELDS[providerId] || HOSTED_MODEL_FIELDS.anthropic;
     setSettings(prev => {
       const current = typeof prev[field] === 'string' ? prev[field] : '';
-      const listed = entry.models.some(model => model.id === current);
       return {
         ...prev,
         provider: providerId,
-        [field]: listed ? current : (entry.defaultModel || entry.models[0]?.id || current),
+        [field]: hostedListedModel(entry, current),
       };
     });
   }
