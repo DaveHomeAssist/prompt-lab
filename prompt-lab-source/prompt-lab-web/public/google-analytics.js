@@ -138,7 +138,7 @@
       prompt.setAttribute('aria-label', 'Analytics preference');
 
       var message = document.createElement('p');
-      message.append('Help improve Prompt Lab with lightweight usage analytics. ');
+      message.append('Usage analytics are off until you allow them. Allowing them sends event names and a random id. Prompt text is not included. ');
       var privacyLink = document.createElement('a');
       privacyLink.href = '/privacy.html';
       privacyLink.textContent = 'Privacy policy';
