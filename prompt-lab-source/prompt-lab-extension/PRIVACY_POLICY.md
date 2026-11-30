@@ -32,7 +32,7 @@ the AI provider you selected. The extension does not read pages in the
 background, keep browsing history, or send captured page content to Prompt Lab
 endpoints.
 
-## Usage analytics
+## Telemetry
 
 Usage analytics are off until you choose Allow analytics. If you allow them,
 the extension sends events to `https://promptlab.tools/api/telemetry`. An event
