@@ -36,6 +36,15 @@ export const BUDGET_PRICING = Object.freeze({
   'claude-sonnet-4-6': { input: 3, output: 15, cacheRead: 0.1 },
   'claude-sonnet-4-5': { input: 3, output: 15, cacheRead: 0.1 },
   'claude-haiku-4-5': { input: 1, output: 5, cacheRead: 0.1 },
+  // Hosted OpenAI, Gemini and OpenRouter. Same published per-million rates as
+  // shared/modelPriceEstimates.js (checked 2026-11-17). cacheRead 0 means a
+  // response with no cache tokens adds nothing. OpenRouter uses the underlying
+  // model's rate; the byte-level reservation stays the high side.
+  'gpt-4o-mini': { input: 0.15, output: 0.6, cacheRead: 0 },
+  'gpt-4o': { input: 2.5, output: 10, cacheRead: 0 },
+  'gemini-2.5-flash': { input: 0.15, output: 0.6, cacheRead: 0 },
+  'gemini-2.5-pro': { input: 1.25, output: 10, cacheRead: 0 },
+  'openai/gpt-4o-mini': { input: 0.15, output: 0.6, cacheRead: 0 },
 });
 
 /** Rates for an exact catalogue id or its dated snapshot; null when unpriced. */
@@ -219,6 +228,45 @@ export function createSseUsageReader() {
       usage = { ...(usage || {}), ...event.usage };
       final = true;
     }
+  };
+  return {
+    push(text) {
+      buffer += text;
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) readLine(line.replace(/\r$/, ''));
+    },
+    finish() {
+      if (buffer) readLine(buffer.replace(/\r$/, ''));
+      buffer = '';
+      return final ? usage : null;
+    },
+  };
+}
+
+/**
+ * Collects usage from an OpenAI-compatible SSE stream. Settles only after a
+ * chunk actually carries `usage`, which `stream_options.include_usage` puts on
+ * the final event. A stream cut short keeps the reservation.
+ */
+export function createChatSseUsageReader() {
+  let buffer = '';
+  let usage = null;
+  let final = false;
+  const readLine = (line) => {
+    if (!line.startsWith('data:')) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === '[DONE]') return;
+    let event;
+    try { event = JSON.parse(payload); } catch { return; }
+    const reported = event?.usage;
+    if (!reported || typeof reported !== 'object') return;
+    if (reported.prompt_tokens == null && reported.completion_tokens == null) return;
+    usage = {
+      input_tokens: reported.prompt_tokens,
+      output_tokens: reported.completion_tokens,
+    };
+    final = true;
   };
   return {
     push(text) {
