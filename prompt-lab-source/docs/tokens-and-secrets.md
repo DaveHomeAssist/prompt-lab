@@ -78,7 +78,7 @@ URL-encode it as `%E2%80%93` when calling the API directly.
 | --- | --- | --- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk sign-in in the browser bundle | `scripts/check-production-env.mjs` fails the build outright for preview and production. In local dev only, its absence makes the app mount unauthenticated |
 | `CLERK_SECRET_KEY` | Server-side Clerk verification in API routes | `assertProductionConfig({ clerk: true })` throws |
-| `ANTHROPIC_API_KEY` | The shared hosted key injected by `api/proxy.js` | Hosted enhance fails for anyone not supplying their own key |
+| `ANTHROPIC_API_KEY` | The shared hosted Anthropic key injected by `api/proxy.js`. Anthropic stays the default | Hosted Anthropic fails for anyone not supplying their own key |
 | `KV_REST_API_URL` + `KV_REST_API_TOKEN` | Durable store for rate limits and billing state | `assertProductionConfig({ durableStore: true })` throws: durable storage is mandatory in production |
 
 `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are an accepted
@@ -211,7 +211,9 @@ Keep those evidence gates separate from the completed Library acceptance.
 
 | Name | Needed when |
 | --- | --- |
-| `OPENAI_API_KEY` | Only if `DOCS_AGENT_PROVIDER=openai`. The Notion docs agent throws without it in that mode; the default provider does not need it |
+| `OPENAI_API_KEY` | Hosted OpenAI on the proxy, and the Notion docs agent when `DOCS_AGENT_PROVIDER=openai`. The docs agent's default provider does not need it. Unset, hosted OpenAI stays hidden |
+| `GEMINI_API_KEY` | Hosted Gemini on the proxy. Unset, hosted Gemini stays hidden |
+| `OPENROUTER_API_KEY` | Hosted OpenRouter on the proxy. Unset, hosted OpenRouter stays hidden |
 | `DOCS_AGENT_MODEL`, `DOCS_AGENT_PROVIDER`, `DOCS_AGENT_MAX_DOCS`, `DOCS_AGENT_MAX_CHARS_PER_DOC` | Tuning the docs agent. `NOTION_DOCS_PAGE_TITLE` and the two limits are repo **variables**, not secrets |
 
 ## Tokens you never set
@@ -223,10 +225,12 @@ each user and never leave their device:
 - desktop — `localStorage` under `pl2-provider-settings`
 - iOS — Keychain
 
-Do not add an Anthropic, OpenAI, Gemini, OpenRouter or Ollama key to CI or
-Vercel for these surfaces. `ANTHROPIC_API_KEY` in Vercel exists solely for the
-hosted proxy's shared-key path, which serves the hosted web app and the React
-mobile prototype.
+Do not add an Anthropic, OpenAI, Gemini, OpenRouter or Ollama key to CI for
+these surfaces. On Vercel, the hosted proxy's shared-key path may use
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and
+`OPENROUTER_API_KEY`. Leave any of the last three unset to hide that provider
+in hosted mode. Those names serve the hosted web app and the React mobile
+prototype. Ollama is not a hosted provider.
 
 ## Rotation
 
