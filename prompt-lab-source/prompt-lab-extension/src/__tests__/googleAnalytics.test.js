@@ -29,6 +29,8 @@ function dataLayerEntries() {
 }
 
 afterEach(() => {
+  window.__promptLabUsageListener?.abort?.();
+  delete window.__promptLabUsageListener;
   localStorage.clear();
   document.getElementById('promptlab-google-analytics')?.remove();
   document.getElementById('promptlab-analytics-consent')?.remove();
@@ -96,5 +98,35 @@ describe('Prompt Lab Google Analytics loader', () => {
     loadGoogleAnalytics();
 
     expect(document.getElementById('promptlab-analytics-consent')).toBeNull();
+  });
+
+  it('does not send signup_started before consent, and sends it once after', async () => {
+    window.history.replaceState({}, '', '/app/');
+    const calls = [];
+    window.fetch = (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return Promise.resolve({ ok: true });
+    };
+    document.body.innerHTML = '<button type="button">Sign up</button>';
+    loadGoogleAnalytics();
+
+    document.querySelector('button').click();
+    expect(calls).toEqual([]);
+
+    localStorage.setItem('pl_telemetry_consent', 'granted');
+    document.querySelector('button').click();
+    document.querySelector('button').click();
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('/api/telemetry');
+    expect(calls[0].body).toMatchObject({
+      event: 'signup_started',
+      surface: 'web',
+      telemetryEnabled: true,
+      context: {},
+    });
+    expect(calls[0].body.deviceId).toMatch(/^pldev-/);
+    expect(JSON.stringify(calls[0].body)).not.toContain('@');
+    document.body.innerHTML = '';
   });
 });

@@ -1,5 +1,6 @@
 import { fetchWithTimeout, readBoundedIntEnv } from './runtimeSafety.js';
-import { corsHeadersForRequest } from './allowedOrigins.js';
+import { TAURI_SHELL_ORIGINS, corsHeadersForRequest, getRequestOrigin } from './allowedOrigins.js';
+import { hasSupabaseServiceConfig } from './assertProductionConfig.js';
 import {
   isLandingTelemetryEvent,
   normalizeTelemetryEventName,
@@ -7,6 +8,18 @@ import {
   TELEMETRY_EVENT_SCHEMAS,
   TelemetrySchemaError,
 } from '../../shared/telemetrySchema.js';
+
+export const TELEMETRY_RETENTION_DAYS = 90;
+const INSTALL_ID = /^[A-Za-z0-9_-]{8,120}$/;
+const USAGE_EVENT_NAME = /^[a-z0-9._]{1,64}$/;
+const USAGE_COLUMNS = Object.freeze([
+  'install_id',
+  'event_name',
+  'shell',
+  'app_version',
+  'country',
+  'day',
+]);
 
 const DEFAULT_PREFIX = 'promptlab';
 const DEFAULT_EVENT_LIST_KEY = 'telemetry:events';
@@ -46,10 +59,15 @@ function readBooleanEnv(name, fallback = false) {
 // CORS headers echo the request's origin only when it is on the shared
 // allow-list (see ./allowedOrigins.js). Never emits a wildcard.
 export function createCorsHeaders(request, extraHeaders = {}) {
-  return corsHeadersForRequest(request, extraHeaders, {
+  const headers = corsHeadersForRequest(request, extraHeaders, {
     allowMethods: 'POST, OPTIONS',
     allowHeaders: 'Content-Type',
   });
+  const origin = getRequestOrigin(request);
+  if (!headers['Access-Control-Allow-Origin'] && TAURI_SHELL_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
 }
 
 export function jsonResponse(body, status = 200, extraHeaders = {}, request = null) {
@@ -165,6 +183,16 @@ export function buildTelemetryConfig() {
       min: 1,
       max: 730,
     }) * DAY_SECONDS,
+    retentionDays: TELEMETRY_RETENTION_DAYS,
+    supabase: readSupabaseTelemetry(process.env),
+  };
+}
+
+function readSupabaseTelemetry(env) {
+  if (!hasSupabaseServiceConfig(env)) return null;
+  return {
+    url: String(env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+    serviceKey: String(env.SUPABASE_SECRET_KEY || '').trim(),
   };
 }
 
@@ -213,12 +241,41 @@ export function normalizeTelemetryEvent(payload = {}, fallbackEvent = '') {
   };
 }
 
-export async function persistTelemetryEvent(event, config = buildTelemetryConfig()) {
-  if (process.env.NODE_ENV === 'production' && !hasRedis(config)) {
+export function telemetryUsageRow(event, { country, now = new Date() } = {}) {
+  const installId = String(event?.deviceId || '').trim();
+  if (!INSTALL_ID.test(installId)) {
+    throw new TelemetryRequestError('A valid install id is required.', 400);
+  }
+  const eventName = String(event?.event || '').trim().toLowerCase();
+  if (!USAGE_EVENT_NAME.test(eventName) || !TELEMETRY_EVENT_SCHEMAS[eventName]) {
+    throw new TelemetryRequestError('A supported telemetry event is required.', 400);
+  }
+  const shell = ['extension', 'web', 'desktop', 'server'].includes(event?.surface) ? event.surface : 'web';
+  const version = String(event?.appVersion || '').trim().slice(0, 32) || 'unknown';
+  const code = String(country || '').trim().toUpperCase();
+  const when = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const row = {
+    install_id: installId,
+    event_name: eventName,
+    shell,
+    app_version: version,
+    country: /^[A-Z]{2}$/.test(code) ? code : null,
+    day: when.toISOString().slice(0, 10),
+  };
+  const extra = Object.keys(row).filter((key) => !USAGE_COLUMNS.includes(key));
+  if (extra.length > 0) {
+    throw new TelemetryRequestError('Telemetry row has unexpected fields.', 400);
+  }
+  return row;
+}
+
+export async function persistTelemetryEvent(event, config = buildTelemetryConfig(), meta = {}) {
+  const supabase = supabaseConfig(config);
+  if (process.env.NODE_ENV === 'production' && !hasRedis(config) && !supabase) {
     return { ok: true, mode: 'disabled' };
   }
 
-  const mode = hasRedis(config) ? 'redis' : (config.consoleFallback ? 'console' : 'noop');
+  let mode = hasRedis(config) ? 'redis' : (config.consoleFallback ? 'console' : 'noop');
   // The shared event list never holds the contact email (AN-07).
   const { contactEmail: _omitContactEmail, ...listedEvent } = event;
   const payload = JSON.stringify(listedEvent);
@@ -261,8 +318,17 @@ export async function persistTelemetryEvent(event, config = buildTelemetryConfig
     ]);
     await redisCommand(config, 'ltrim', [eventListKey, -config.eventListLimit, -1]);
     await redisCommand(config, 'expire', [eventListKey, ttl]);
-  } else if (config.consoleFallback) {
+  } else if (config.consoleFallback && !supabase) {
     console.log('[promptlab.telemetry]', payload);
+  }
+
+  if (supabase) {
+    await insertUsageRow(supabase, telemetryUsageRow(event, {
+      country: meta?.country,
+      now: event?.occurredAt ? new Date(event.occurredAt) : new Date(),
+    }), config);
+    await purgeExpiredUsageRows(supabase, config).catch(() => {});
+    mode = hasRedis(config) ? 'redis+supabase' : 'supabase';
   }
 
   return { ok: true, mode };
@@ -278,8 +344,13 @@ export async function deleteTelemetryRecords({ deviceId, contactEmail } = {}, co
   if (!normalizedDeviceId) {
     throw new TelemetryRequestError('A device id is required to delete telemetry records.', 400);
   }
-  if (!hasRedis(config)) {
+  const supabase = supabaseConfig(config);
+  if (!hasRedis(config) && !supabase) {
     return { ok: true, mode: 'noop', deleted: { profile: false, contact: false, events: 0 } };
+  }
+  if (!hasRedis(config)) {
+    const events = await deleteUsageRows(supabase, normalizedDeviceId, config);
+    return { ok: true, mode: 'supabase', deleted: { profile: false, contact: false, events } };
   }
 
   const prefix = `${config.prefix}:telemetry`;
@@ -313,11 +384,78 @@ export async function deleteTelemetryRecords({ deviceId, contactEmail } = {}, co
     eventsDeleted += Number(await redisCommand(config, 'lrem', [eventListKey, 0], entry)) || 0;
   }
 
+  if (supabase && INSTALL_ID.test(normalizedDeviceId)) {
+    await deleteUsageRows(supabase, normalizedDeviceId, config);
+  }
+
   return {
     ok: true,
     mode: 'redis',
     deleted: { profile: profileDeleted, contact: contactDeleted, events: eventsDeleted },
   };
+}
+
+function supabaseConfig(config) {
+  if (!config?.supabase?.url || !config?.supabase?.serviceKey) return null;
+  return config.supabase;
+}
+
+function supabaseHeaders(supabase, extra = {}) {
+  return {
+    apikey: supabase.serviceKey,
+    Authorization: `Bearer ${supabase.serviceKey}`,
+    ...extra,
+  };
+}
+
+async function insertUsageRow(supabase, row, config) {
+  const response = await fetchWithTimeout(`${supabase.url}/rest/v1/telemetry_events`, {
+    method: 'POST',
+    headers: supabaseHeaders(supabase, {
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    }),
+    body: JSON.stringify(row),
+  }, {
+    service: 'Supabase',
+    timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS,
+  });
+  if (!response.ok) {
+    throw new TelemetryRequestError('Telemetry storage write failed.', 503);
+  }
+}
+
+async function purgeExpiredUsageRows(supabase, config) {
+  const days = Number(config.retentionDays) || TELEMETRY_RETENTION_DAYS;
+  const cutoff = new Date();
+  cutoff.setUTCDate(cutoff.getUTCDate() - days);
+  const day = cutoff.toISOString().slice(0, 10);
+  const response = await fetchWithTimeout(
+    `${supabase.url}/rest/v1/telemetry_events?day=lt.${day}`,
+    {
+      method: 'DELETE',
+      headers: supabaseHeaders(supabase, { Prefer: 'return=minimal' }),
+    },
+    { service: 'Supabase', timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS },
+  );
+  if (!response.ok) throw new Error('Telemetry retention purge failed.');
+}
+
+async function deleteUsageRows(supabase, installId, config) {
+  if (!INSTALL_ID.test(installId)) return 0;
+  const response = await fetchWithTimeout(
+    `${supabase.url}/rest/v1/telemetry_events?install_id=eq.${encodeURIComponent(installId)}`,
+    {
+      method: 'DELETE',
+      headers: supabaseHeaders(supabase, { Prefer: 'count=exact' }),
+    },
+    { service: 'Supabase', timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS },
+  );
+  if (!response.ok) {
+    throw new TelemetryRequestError('Telemetry storage delete failed.', 503);
+  }
+  const count = Number(String(response.headers.get('content-range') || '').split('/')[1]);
+  return Number.isSafeInteger(count) && count >= 0 ? count : 0;
 }
 
 function parseJsonOrNull(value) {
