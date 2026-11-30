@@ -72,6 +72,13 @@ const LANDING_BASE_FIELDS = Object.freeze({
 
 export const TELEMETRY_EVENT_SCHEMAS = Object.freeze({
   'app.opened': schema({ section: SECTION, surface: SURFACE, libraryCount: integerField(100_000), plan: PLAN }),
+  // Once per install per UTC day. The usage report counts this with app.opened.
+  'daily_active': schema({ plan: PLAN }),
+  // The follow-up model request itself. followups.loaded_into_editor stays the
+  // "opened a suggestion" event.
+  'follow_up_run': schema({ plan: PLAN }),
+  'signup_started': schema({}),
+  'upgrade_clicked': schema({ source: enumField('landing-pricing') }),
   // AN-01: the return from Stripe Checkout (?billing=success|cancelled).
   // entitlement is 'pro' once the license check confirms Pro and 'pending'
   // when the webhook has not landed yet. Stripe sessions stay the source of

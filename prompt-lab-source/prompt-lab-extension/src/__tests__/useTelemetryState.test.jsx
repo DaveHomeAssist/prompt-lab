@@ -80,12 +80,32 @@ describe('useTelemetryState', () => {
       await result.current.track('app.opened', { section: 'create' });
     });
 
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toMatchObject({
       event: 'app.opened',
       telemetryEnabled: true,
       context: { section: 'create' },
     });
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toMatchObject({
+      event: 'daily_active',
+      telemetryEnabled: true,
+    });
+    expect(global.fetch.mock.calls[1][1].body).not.toContain('section');
+  });
+
+  it('records daily_active once per UTC day', async () => {
+    const { result } = renderHook(() => useTelemetryState({ notify: vi.fn() }));
+    act(() => { result.current.grantConsent(); });
+    await waitFor(() => expect(result.current.consentGiven).toBe('granted'));
+
+    await act(async () => {
+      await result.current.track('app.opened', { section: 'create' });
+      await result.current.track('app.opened', { section: 'library' });
+    });
+
+    const events = global.fetch.mock.calls.map(([, init]) => JSON.parse(init.body).event);
+    expect(events.filter((event) => event === 'app.opened')).toHaveLength(2);
+    expect(events.filter((event) => event === 'daily_active')).toHaveLength(1);
   });
 
   it('omits an optional contact email from content-free landing events', async () => {
@@ -122,6 +142,12 @@ describe('useTelemetryState', () => {
     });
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).not.toHaveProperty('contactEmail');
     expect(global.fetch.mock.calls[0][1].body).not.toContain('private@example.com');
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toMatchObject({
+      event: 'upgrade_clicked',
+      telemetryEnabled: true,
+      context: { source: 'landing-pricing' },
+    });
+    expect(global.fetch.mock.calls[1][1].body).not.toContain('private@example.com');
   });
 
   it('does not send future events after consent is denied', async () => {
