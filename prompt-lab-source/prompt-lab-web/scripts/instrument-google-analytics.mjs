@@ -25,11 +25,16 @@ async function findHtmlFiles(directory) {
   return files.flat();
 }
 
+// companion/ pages set their own policy. prototypes/ pages keep the owner's
+// API keys in localStorage, so no third-party script is loaded there.
+const UNINSTRUMENTED_DIRS = ['companion', 'prototypes'];
+
 export async function instrumentGoogleAnalytics(directory) {
   const root = resolve(directory);
   const files = await findHtmlFiles(root);
   await Promise.all(files.map(async (file) => {
-    if (relative(root, file).split(sep).includes('companion')) return;
+    const parts = relative(root, file).split(sep);
+    if (UNINSTRUMENTED_DIRS.some((dir) => parts.includes(dir))) return;
     const html = await readFile(file, 'utf8');
     const instrumented = instrumentHtml(html);
     if (instrumented !== html) await writeFile(file, instrumented, 'utf8');
