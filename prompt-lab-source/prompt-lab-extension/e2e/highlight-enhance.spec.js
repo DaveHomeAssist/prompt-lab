@@ -16,6 +16,10 @@ async function undoField(page, selector) {
   await page.locator(selector).focus();
   await page.keyboard.press(undoKey);
 }
+
+function acceptHighlight(page) {
+  return page.evaluate(() => window.__highlight.accept());
+}
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 function startServer() {
@@ -54,7 +58,7 @@ test.describe('highlight to enhance on a local page', () => {
     await page.evaluate(() => window.__highlight.run('plain', 'light'));
     await expect.poll(() => page.evaluate(() => window.__card?.query('.status')?.textContent || '')).toContain('Enter accepts');
     await page.screenshot({ path: `${shots}/highlight-card-light.png` });
-    await page.evaluate(() => window.__highlight.accept());
+    await acceptHighlight(page);
     await expect.poll(() => page.locator('#plain').inputValue()).toBe('Enhanced hello world');
     await page.screenshot({ path: `${shots}/highlight-after-accept.png` });
     await undoField(page, '#plain');
@@ -63,25 +67,25 @@ test.describe('highlight to enhance on a local page', () => {
     await page.evaluate(() => window.__highlight.run('field', 'dark'));
     await expect.poll(() => page.evaluate(() => window.__card?.query('style')?.textContent || '')).toContain('#101018');
     await page.screenshot({ path: `${shots}/highlight-card-dark.png` });
-    await page.evaluate(() => window.__highlight.accept());
+    await acceptHighlight(page);
     await expect.poll(() => page.locator('#field').inputValue()).toBe('Enhanced hello world');
     await undoField(page, '#field');
     await expect.poll(() => page.locator('#field').inputValue()).toBe('hello world');
 
     await page.evaluate(() => window.__highlight.run('editable', 'light'));
-    await page.evaluate(() => window.__highlight.accept());
+    await acceptHighlight(page);
     await expect.poll(() => page.locator('#editable').innerText()).toBe('Enhanced hello world');
     await undoField(page, '#editable');
     await expect.poll(() => page.locator('#editable').innerText()).toBe('hello world');
 
     await page.evaluate(() => window.__highlight.run('rich', 'light'));
-    await page.evaluate(() => window.__highlight.accept());
+    await acceptHighlight(page);
     await expect.poll(() => page.locator('#rich').innerText()).toBe('Enhanced hello world');
 
     await page.evaluate(() => window.__highlight.run('locked', 'light'));
-    await page.evaluate(() => window.__highlight.accept());
-    await expect.poll(() => page.evaluate(() => window.__lastOutcome?.message || '')).toBe('Copied, paste to replace');
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Enhanced hello');
+    const locked = await acceptHighlight(page);
+    expect(locked).toMatchObject({ ok: true, fallback: true, message: 'Copied, paste to replace' });
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Enhanced hello');
     await expect(page.locator('#locked')).toHaveText('hello world');
     await page.screenshot({ path: `${shots}/highlight-fallback.png` });
 

@@ -39,34 +39,44 @@ window.__highlight = {
     const captured = captureSelection(document);
     if (!captured || captured.blocked) return captured || { ok: false };
     const enhanced = `Enhanced ${captured.text}`;
+    // This accept settles its own promise. confirmReplace waits 30ms after a
+    // successful edit, so a shared outcome can be overwritten by the previous
+    // field after this one has already fallen back.
+    let settleAccepted = () => {};
+    const accepted = new Promise((resolve) => { settleAccepted = resolve; });
+    const finish = (outcome) => {
+      settleAccepted(outcome);
+      return outcome;
+    };
     const card = mountAcceptCard(document, {
       theme,
       anchor: captured.rect,
       onAccept: async (value) => {
-        const result = await confirmReplace(captured.replace, value);
-        if (result?.ok) {
-          const outcome = { ok: true, message: 'Replaced the selection.' };
-          window.__lastOutcome = outcome;
-          return outcome;
-        }
         try {
-          await navigator.clipboard.writeText(value);
-          const outcome = { ok: true, fallback: true, message: 'Copied, paste to replace' };
-          window.__lastOutcome = outcome;
-          return outcome;
+          const result = await confirmReplace(captured.replace, value);
+          if (result?.ok) return finish({ ok: true, message: 'Replaced the selection.' });
+          try {
+            await navigator.clipboard.writeText(value);
+            return finish({ ok: true, fallback: true, message: 'Copied, paste to replace' });
+          } catch (error) {
+            return finish({ ok: false, message: error?.message || 'Could not copy the enhanced text.' });
+          }
         } catch (error) {
-          const outcome = { ok: false, message: error?.message || 'Could not copy the enhanced text.' };
-          window.__lastOutcome = outcome;
-          return outcome;
+          return finish({ ok: false, message: error?.message || 'Could not apply the enhanced text.' });
         }
       },
     });
+    card.accepted = accepted;
     card.showResult({ originalText: captured.text, enhancedText: enhanced });
     window.__card = card;
     return { kind: captured.kind, text: captured.text };
   },
   accept() {
-    window.__card?.query('button.primary')?.click();
+    const card = window.__card;
+    const button = card?.query('button.primary');
+    if (!button || !card.accepted) return { ok: false, message: 'Accept is not available.' };
+    button.click();
+    return card.accepted;
   },
   status() {
     return window.__card?.query('.status')?.textContent || '';
