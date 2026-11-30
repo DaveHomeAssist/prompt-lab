@@ -39,7 +39,7 @@ Click the Prompt Lab toolbar icon to open the side panel. Choose a provider in S
 
 ### Privacy
 
-Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are off until you choose Allow analytics. Page capture runs only when you click Capture Page. Full policy: `https://promptlab.tools/privacy`
+Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are off until you choose Allow analytics. If you allow them, the extension sends event names and a random device id to promptlab.tools. Prompt text is not included. Page capture runs only when you click Capture Page. Full policy: `https://promptlab.tools/privacy`
 
 Prompt Lab also has a hosted web app at `https://promptlab.tools/app/`.
 
