@@ -146,7 +146,7 @@ test('/privacy serves the full policy; /privacy/ stays the refresh stub (R-41)',
   assert.deepEqual(privacy, { via: 'rewrite', file: '/privacy.html' });
   const policy = stub(privacy.file);
   assert.match(policy, /<h1>Privacy Policy<\/h1>/);
-  assert.match(policy, /Local-First Architecture/);
+  assert.match(policy, /Chrome Web Store Limited Use/);
   assert.match(policy, /Prompt Lab pages do not load Vercel Web Analytics or Vercel Speed Insights\./);
   assert.doesNotMatch(policy, /http-equiv="refresh"/);
 

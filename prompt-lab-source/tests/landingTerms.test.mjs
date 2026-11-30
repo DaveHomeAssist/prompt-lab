@@ -77,11 +77,16 @@ test('terms state the same prices as checkout', () => {
 });
 
 test('terms match the billing policy: refunds, disputes and device checks', () => {
-  assert.match(policyDoc, /within 14 days of your first/);
-  assert.match(text, /within 14 days of your first Prompt Lab Pro payment/);
-  assert.match(text, /within 14 days of an annual renewal payment/);
-  assert.match(text, /A full refund ends Pro\./);
-  assert.match(text, /Monthly renewals are not refundable/);
+  for (const doc of [text, policyDoc.replace(/<[^>]+>/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ')]) {
+    assert.match(doc, /Refunds follow the law that applies to the purchase/);
+    assert.match(doc, /Subscriptions bought in the 2026 Black Friday promotion renew at USD 79 per year/);
+    assert.match(doc, /Annual subscriptions bought at the earlier price of USD 99 per year keep renewing at that price/);
+    assert.match(doc, /A full refund ends Pro\./);
+    assert.match(doc, /Monthly renewals are not refundable/);
+    assert.doesNotMatch(doc, /14 days/);
+    assert.doesNotMatch(doc, /30 days/);
+  }
+  assert.match(text, /Nothing in these terms limits a refund, withdrawal, or cancellation right you have under the law where you live/);
   assert.match(text, /we cancel your subscription immediately/);
   assert.match(text, new RegExp(`after ${BILLING_REVALIDATE_AFTER_HOURS} hours since its last check`));
   assert.match(text, /not a guaranteed maximum delay/);
