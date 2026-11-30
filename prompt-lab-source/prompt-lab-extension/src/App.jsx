@@ -938,6 +938,7 @@ export default function App({
     setRaw(suggestion.prompt);
     setSaveTitle(suggestion.title);
     openCreateView('editor');
+    setEditorFocusPending(true);
     notify('Follow-up opened as a new draft. The source prompt is unchanged.');
   };
   const handleSaveFollowUp = async (suggestion) => {

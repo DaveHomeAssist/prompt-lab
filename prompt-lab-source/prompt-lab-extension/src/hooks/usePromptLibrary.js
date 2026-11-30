@@ -366,7 +366,9 @@ export default function usePromptLibrary(notify) {
 
   useEffect(() => {
     if (!libReady) return undefined;
-    const timeoutId = window.setTimeout(() => persistRecords(storageKeys.trash, trash), 120);
+    // Import persists trash and updates trashRef before React commits this
+    // state. The timer from the previous empty snapshot must not replace that write.
+    const timeoutId = window.setTimeout(() => persistRecords(storageKeys.trash, trashRef.current), 120);
     return () => window.clearTimeout(timeoutId);
   }, [trash, libReady]);
 

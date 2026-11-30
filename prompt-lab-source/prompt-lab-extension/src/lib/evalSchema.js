@@ -67,9 +67,14 @@ export function normalizeEvalRunRecord(record) {
 
 export function normalizeTestCaseRecord(record) {
   const now = new Date().toISOString();
+  // The library contract fixture names a workspace case with `name`. The editor
+  // stores `title`. Keep the contract name and use it when title is absent.
+  const name = String(record.name || '').trim();
+  const title = String(record.title || name || 'Untitled case').trim() || 'Untitled case';
   return {
     id: record.id || crypto.randomUUID(), promptId: normalizeEntityId(record.promptId),
-    title: String(record.title || 'Untitled case').trim() || 'Untitled case', input: String(record.input || '').slice(0, 12000),
+    title, ...(name ? { name } : {}),
+    input: String(record.input || '').slice(0, 12000),
     expectedTraits: Array.isArray(record.expectedTraits)
       ? record.expectedTraits.map(item => String(item || '').trim()).filter(Boolean).slice(0, 12) : [],
     expectedExclusions: Array.isArray(record.expectedExclusions)

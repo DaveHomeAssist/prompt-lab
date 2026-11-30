@@ -34,6 +34,7 @@ describe('PostEnhanceResults', () => {
     const changeSummary = 'Clearer structure. '.repeat(15).trim();
     render(<Harness initialMeta={{ ...structuredMeta, changeSummary }} />);
     const title = document.getElementById('result-verdict-title');
+    expect(title).toHaveAttribute('tabindex', '-1');
     expect(title).toHaveClass('is-clamped');
     expect(title.textContent.endsWith('…')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Show full summary' }));
