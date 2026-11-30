@@ -69,6 +69,7 @@ import TemplateVariablesModal from './modals/TemplateVariablesModal';
 import SettingsModal from './modals/SettingsModal';
 import CommandPaletteModal from './modals/CommandPaletteModal';
 import ShortcutsModal from './modals/ShortcutsModal';
+import { BugReportHost } from './modals/BugReportModal.jsx';
 import PiiWarningModal from './modals/PiiWarningModal';
 import WorkspaceImportModal from './modals/WorkspaceImportModal.jsx';
 import BillingModal from './modals/BillingModal.jsx';
@@ -1280,6 +1281,7 @@ export default function App({
     openSettings: () => { setShowSettings(true); closePalette(); },
     openOptions: () => { openOptions(); closePalette(); },
     showShortcuts: () => { setShowShortcuts(true); closePalette(); },
+    reportBug: () => { closePalette(); window.dispatchEvent(new Event('promptlab:report-bug')); },
     openProfiles: () => { projectProfiles.togglePicker(); closePalette(); },
     manageAccount: clerkUser && clerkAccountActions?.manageAccount ? () => { closePalette(); clerkAccountActions.manageAccount(); } : undefined,
     signOut: clerkUser && clerkAccountActions?.signOut ? () => { closePalette(); clerkAccountActions.signOut(); } : undefined,
@@ -1905,6 +1907,18 @@ export default function App({
       {showShortcuts && (
         <ShortcutsModal m={m} primaryModKey={primaryModKey} saveLabel={primarySaveLabel} onClose={() => setShowShortcuts(false)} />
       )}
+
+      <BugReportHost
+        m={m}
+        notify={notify}
+        prompt={raw}
+        enhanced={enhanced}
+        libraryItem={currentEntry ? {
+          title: currentEntry.title || '',
+          original: currentEntry.original || '',
+          enhanced: currentEntry.enhanced || '',
+        } : null}
+      />
 
       {billingUiEnabled && !desktopPlanLink && showBillingModal && (
         <BillingModal
