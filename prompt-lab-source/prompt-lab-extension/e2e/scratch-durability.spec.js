@@ -2,6 +2,45 @@ import { chromium, expect, test } from '@playwright/test';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { proveScratchRichText } from './scratchRichText.js';
+
+test('Scratch toolbar formats a selection and a caret inside the extension shell', async ({}, testInfo) => {
+  test.setTimeout(120_000);
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'scratch-rich-text-'));
+  const extension = path.resolve('dist');
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium', headless: true,
+    viewport: { width: 1440, height: 900 },
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('pl_telemetry_consent', 'denied'));
+    await page.route('**/api/**', route => route.abort());
+    await page.goto(`chrome-extension://${new URL(worker.url()).host}/panel.html`);
+    await page.getByTestId('nav-scratch').click();
+    const editor = page.getByRole('textbox', { name: 'Scratchpad', exact: true });
+    await expect(editor).toBeVisible();
+    await proveScratchRichText(page, expect, {
+      shot: async (name) => {
+        const file = `/opt/cursor/artifacts/scratchpad-extension-${name}.png`;
+        await page.locator('.pl-scratch-workspace').screenshot({ path: file });
+        await testInfo.attach(name, { path: file, contentType: 'image/png' });
+      },
+      reopen: async () => {
+        await page.reload();
+        await page.getByTestId('nav-scratch').click();
+        const restored = page.getByRole('textbox', { name: 'Scratchpad', exact: true });
+        if (await restored.isHidden()) await page.getByRole('complementary', { name: 'Scratch note index' }).getByRole('button', { name: /Field notes/ }).click();
+        await expect(restored).toBeVisible();
+      },
+    });
+  } finally {
+    await context.close();
+    await fs.rm(profile, { recursive: true, force: true });
+  }
+});
 
 // Fast shared-UI coverage. Installed Windows acceptance owns WebView2 and installer proof.
 test('Scratch strict save failure, retry and three browser restarts', async ({}, testInfo) => {

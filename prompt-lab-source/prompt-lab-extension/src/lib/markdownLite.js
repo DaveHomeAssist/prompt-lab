@@ -1,6 +1,6 @@
 /**
  * Lightweight markdown-to-HTML renderer for prompt preview.
- * Supports: headings, bold, italic, inline code, code blocks, lists, blockquotes, links, paragraphs.
+ * Supports: headings, bold, italic, strikethrough, inline code, code blocks, lists, blockquotes, links, paragraphs.
  * No external dependencies.
  */
 
@@ -14,6 +14,7 @@ function escapeHtml(str) {
 
 function emphasize(text) {
   return text
+    .replace(/~~(.+?)~~/g, (_match, body) => `<del>${body}</del>`)
     .replace(/\*\*(.+?)\*\*/g, (_match, body) => `<strong>${body}</strong>`)
     .replace(/__(.+?)__/g, (_match, body) => `<strong>${body}</strong>`)
     .replace(/\*(.+?)\*/g, (_match, body) => `<em>${body}</em>`)
