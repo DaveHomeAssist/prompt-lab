@@ -1,10 +1,9 @@
-import { redactText } from '../prompt-lab-extension/src/lib/piiEngine.js';
-
-// Reports are redacted with the shared piiEngine detectors. Those detectors are
-// the implementation of prompt-lab-source/shared/pii-patterns.json (the catalog
-// lives on the iOS redaction branch until that file is on main). Calling
-// redactText runs every detector in the catalog, including the ones that are
-// not a single regular expression.
+// Field limits and the GitHub issue text. Redaction is injected by the caller:
+// the browser passes piiEngine.redactText (which compiles shared/pii-patterns.json),
+// and the API passes the same catalog through api/_lib/patternCatalogRedaction.js.
+// This module must not import piiEngine.js. That file's JSON import uses
+// `with { type: 'json' }`, which the Vercel edge compiler cannot parse, and
+// importing it here would pull that syntax into /api/bug-report.
 
 export const BUG_REPORT_LIMITS = Object.freeze({
   summary: 160,
@@ -12,7 +11,9 @@ export const BUG_REPORT_LIMITS = Object.freeze({
   email: 160,
   field: 8000,
   context: 300,
-  bodyBytes: 32_000,
+  // Four 8,000-character attachment fields, plus summary, steps, and JSON
+  // overhead, fit under this cap. A smaller cap rejects a report the form allows.
+  bodyBytes: 80_000,
   issueBody: 20_000,
   issueUrlBody: 1_500,
 });
@@ -26,12 +27,6 @@ export function clampText(value, max) {
   const trimmed = value.trim();
   if (!trimmed) return '';
   return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
-}
-
-export function redactReportText(value, { keepEmail = false } = {}) {
-  const text = typeof value === 'string' ? value : '';
-  if (!text) return '';
-  return redactText(text, keepEmail ? { patterns: { email: false } } : undefined);
 }
 
 export function reportRoute(hash = '', pathname = '') {
@@ -49,34 +44,35 @@ function firstString(...values) {
   return '';
 }
 
-function attachmentFrom(source) {
+function attachmentFrom(source, redact) {
   const attached = source.attachment && typeof source.attachment === 'object' ? source.attachment : {};
   const library = source.libraryItem && typeof source.libraryItem === 'object' ? source.libraryItem : {};
   return {
-    prompt: redactReportText(clampText(firstString(source.prompt, attached.prompt), BUG_REPORT_LIMITS.field)),
-    enhanced: redactReportText(clampText(firstString(source.enhanced, attached.enhanced), BUG_REPORT_LIMITS.field)),
-    libraryTitle: redactReportText(clampText(firstString(library.title, attached.libraryTitle), 200)),
-    libraryOriginal: redactReportText(clampText(firstString(library.original, attached.libraryOriginal), BUG_REPORT_LIMITS.field)),
-    libraryEnhanced: redactReportText(clampText(firstString(library.enhanced, attached.libraryEnhanced), BUG_REPORT_LIMITS.field)),
+    prompt: redact(clampText(firstString(source.prompt, attached.prompt), BUG_REPORT_LIMITS.field)),
+    enhanced: redact(clampText(firstString(source.enhanced, attached.enhanced), BUG_REPORT_LIMITS.field)),
+    libraryTitle: redact(clampText(firstString(library.title, attached.libraryTitle), 200)),
+    libraryOriginal: redact(clampText(firstString(library.original, attached.libraryOriginal), BUG_REPORT_LIMITS.field)),
+    libraryEnhanced: redact(clampText(firstString(library.enhanced, attached.libraryEnhanced), BUG_REPORT_LIMITS.field)),
   };
 }
 
-export function prepareBugReport(input = {}) {
+export function prepareBugReport(input = {}, redact = (value) => (typeof value === 'string' ? value : '')) {
+  const clean = (value, options) => redact(value, options);
   const source = input && typeof input === 'object' ? input : {};
   const contextIn = source.context && typeof source.context === 'object' ? source.context : {};
   const context = {};
   for (const key of CONTEXT_KEYS) {
-    context[key] = redactReportText(clampText(contextIn[key], key === 'browser' ? BUG_REPORT_LIMITS.context : 120));
+    context[key] = clean(clampText(contextIn[key], key === 'browser' ? BUG_REPORT_LIMITS.context : 120));
   }
   const includeSensitive = source.includeSensitive === true;
   return {
-    summary: redactReportText(clampText(source.summary ?? source.title, BUG_REPORT_LIMITS.summary)),
-    steps: redactReportText(clampText(source.steps, BUG_REPORT_LIMITS.steps)),
-    email: redactReportText(clampText(source.email ?? source.contact, BUG_REPORT_LIMITS.email), { keepEmail: true }),
+    summary: clean(clampText(source.summary ?? source.title, BUG_REPORT_LIMITS.summary)),
+    steps: clean(clampText(source.steps, BUG_REPORT_LIMITS.steps)),
+    email: clean(clampText(source.email ?? source.contact, BUG_REPORT_LIMITS.email), { keepEmail: true }),
     website: clampText(source.website, 200),
     context,
     includeSensitive,
-    attachment: includeSensitive ? attachmentFrom(source) : null,
+    attachment: includeSensitive ? attachmentFrom(source, (value) => clean(value)) : null,
   };
 }
 

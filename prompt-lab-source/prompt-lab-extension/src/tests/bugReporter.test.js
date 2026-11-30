@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  redactReportField,
   resolveBugReportEndpoint,
   submitBugReport,
 } from '../lib/bugReporter.js';
@@ -86,14 +87,14 @@ describe('bugReporter', () => {
       steps: 'Open it.',
       libraryItem: { title: 'Secret title', original: 'library-body', enhanced: 'enhanced-body' },
       includeSensitive: false,
-    });
+    }, redactReportField);
     expect(hidden.attachment).toBeNull();
     const shown = prepareBugReport({
       summary: 'Library',
       steps: 'Open it.',
       libraryItem: { title: 'Secret title', original: `library-body ${FAKE_KEY}`, enhanced: '' },
       includeSensitive: true,
-    });
+    }, redactReportField);
     expect(shown.attachment.libraryTitle).toBe('Secret title');
     expect(shown.attachment.libraryOriginal.includes(FAKE_KEY)).toBe(false);
     expect(shown.attachment.libraryOriginal.includes('library-body')).toBe(true);

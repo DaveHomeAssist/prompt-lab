@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { prepareBugReport, buildGithubIssueUrl } from '../shared/bugReportText.js';
+import { prepareBugReport, buildGithubIssueUrl, BUG_REPORT_LIMITS } from '../shared/bugReportText.js';
+import { redactWithPatternCatalog } from '../api/_lib/patternCatalogRedaction.js';
 
 const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const routeUrl = pathToFileURL(path.join(sourceDir, 'api', 'bug-report.js')).href;
@@ -60,7 +61,7 @@ test('redacts secrets in the report and keeps a contact email', () => {
     prompt: `Use ${FAKE_KEY} in the draft`,
     libraryItem: { title: 'Notes', original: 'library-secret-body', enhanced: '' },
     context: { appVersion: '1.9.0', shell: 'web', browser: 'Browser', route: '#/create' },
-  });
+  }, redactWithPatternCatalog);
   assert.equal(report.summary.includes(FAKE_KEY), false);
   assert.equal(report.steps.includes('steps-user@example.com'), false);
   assert.equal(report.steps.includes(FAKE_KEY), false);
@@ -68,7 +69,7 @@ test('redacts secrets in the report and keeps a contact email', () => {
   assert.equal(report.email, 'reply-to@example.com');
   assert.equal(report.attachment.prompt.includes(FAKE_KEY), false);
   assert.equal(report.attachment.libraryOriginal, 'library-secret-body');
-  assert.equal(prepareBugReport({ ...report, includeSensitive: false, prompt: 'hidden-prompt' }).attachment, null);
+  assert.equal(prepareBugReport({ ...report, includeSensitive: false, prompt: 'hidden-prompt' }, redactWithPatternCatalog).attachment, null);
 });
 
 test('fallback issue URL omits prompt text unless the reporter opted in', () => {
@@ -79,7 +80,7 @@ test('fallback issue URL omits prompt text unless the reporter opted in', () => 
     libraryItem: { title: 'Secret title', original: 'library-body', enhanced: '' },
     includeSensitive: false,
     context: { appVersion: '1.9.0', shell: 'extension', browser: 'Browser', route: '#/library' },
-  }));
+  }, redactWithPatternCatalog));
   assert.match(hidden, /^https:\/\/github\.com\/DaveHomeAssist\/prompt-lab\/issues\/new\?/);
   assert.equal(hidden.includes('private-prompt-body'), false);
   assert.equal(hidden.includes('library-body'), false);
@@ -90,7 +91,7 @@ test('fallback issue URL omits prompt text unless the reporter opted in', () => 
     prompt: 'private-prompt-body',
     includeSensitive: true,
     context: { appVersion: '1.9.0', shell: 'web', browser: 'Browser', route: '#/' },
-  }));
+  }, redactWithPatternCatalog));
   assert.match(shown, /private-prompt-body/);
 });
 
@@ -108,7 +109,7 @@ test('rejects a missing summary, a bad email, a foreign origin, and a huge body'
     assert.equal(origin.status, 403);
     assert.equal(origin.headers.get('Access-Control-Allow-Origin'), null);
 
-    const huge = await handler(request(JSON.stringify({ summary: 'x'.repeat(40_000) })));
+    const huge = await handler(request(JSON.stringify({ summary: 'x'.repeat(90_000) })));
     assert.equal(huge.status, 413);
 
     const method = await handler(request(validBody(), { method: 'GET' }));
@@ -193,6 +194,36 @@ test('rate limits repeated reports from one address', async () => {
     const other = await handler(request(validBody(), { ip: '203.0.113.51' }));
     assert.equal(other.status, 201);
   });
+});
+
+test('a full attachment still fits under the body cap', async () => {
+  const previous = process.env.GITHUB_BUG_REPORT_TOKEN;
+  delete process.env.GITHUB_BUG_REPORT_TOKEN;
+  resetBugReportLimiter();
+  try {
+    const body = validBody({
+      steps: 'Step. '.repeat(500),
+      includeSensitive: true,
+      prompt: 'p'.repeat(BUG_REPORT_LIMITS.field),
+      enhanced: 'e'.repeat(BUG_REPORT_LIMITS.field),
+      libraryItem: {
+        title: 't'.repeat(200),
+        original: 'o'.repeat(BUG_REPORT_LIMITS.field),
+        enhanced: 'n'.repeat(BUG_REPORT_LIMITS.field),
+      },
+    });
+    const raw = JSON.stringify(body);
+    assert.ok(raw.length > 32_000, `expected a large report, got ${raw.length}`);
+    assert.ok(raw.length <= BUG_REPORT_LIMITS.bodyBytes);
+    const response = await handler(request(body, { ip: '203.0.113.80' }));
+    assert.notEqual(response.status, 413);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).fallback, true);
+  } finally {
+    if (typeof previous === 'undefined') delete process.env.GITHUB_BUG_REPORT_TOKEN;
+    else process.env.GITHUB_BUG_REPORT_TOKEN = previous;
+    resetBugReportLimiter();
+  }
 });
 
 test('allows the desktop webview origin and answers preflight', async () => {

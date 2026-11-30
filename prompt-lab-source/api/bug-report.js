@@ -1,4 +1,5 @@
-export const config = { runtime: 'edge' };
+// Node, not Edge. The Edge compiler rejects `import ... with { type: 'json' }`
+// in piiEngine.js. This route reads shared/pii-patterns.json itself.
 
 // POST /api/bug-report
 //
@@ -7,9 +8,9 @@ export const config = { runtime: 'edge' };
 // token is absent the route returns 503 with fallback: true and the client
 // opens a prefilled GitHub issue form instead.
 //
-// Text is redacted with the shared piiEngine detectors before it is sent to
-// GitHub. Prompt text and library contents are dropped unless includeSensitive
-// is true. The Privacy page does not yet describe this form.
+// Text is redacted from shared/pii-patterns.json before it is sent to GitHub.
+// Prompt text and library contents are dropped unless includeSensitive is true.
+// The Privacy page does not yet describe this form.
 
 import { fetchWithTimeout } from './_lib/runtimeSafety.js';
 import {
@@ -23,6 +24,7 @@ import {
   prepareBugReport,
   validatePreparedBugReport,
 } from '../shared/bugReportText.js';
+import { redactWithPatternCatalog } from './_lib/patternCatalogRedaction.js';
 
 export const GITHUB_REPO = 'DaveHomeAssist/prompt-lab';
 export const GITHUB_BUG_LABEL = 'bug-report';
@@ -160,7 +162,7 @@ export default async function handler(request) {
     return json(request, { ok: true, ignored: true }, 200);
   }
 
-  const report = prepareBugReport(payload);
+  const report = prepareBugReport(payload, redactWithPatternCatalog);
   const problem = validatePreparedBugReport(report);
   if (problem) return json(request, { error: problem }, 400);
 

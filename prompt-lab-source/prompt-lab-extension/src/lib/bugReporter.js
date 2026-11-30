@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../constants.js';
+import { redactText } from './piiEngine.js';
 import { isExtension } from './platform.js';
 import {
   buildGithubIssueUrl,
@@ -8,6 +9,14 @@ import {
 } from '../../../shared/bugReportText.js';
 
 export const HOSTED_BUG_REPORT_ENDPOINT = 'https://promptlab.tools/api/bug-report';
+
+// piiEngine compiles shared/pii-patterns.json. The browser uses that compiler;
+// the API applies the same catalog without importing this module.
+export function redactReportField(value, { keepEmail = false } = {}) {
+  const text = typeof value === 'string' ? value : '';
+  if (!text) return '';
+  return redactText(text, keepEmail ? { patterns: { email: false } } : undefined);
+}
 export const BUG_REPORT_EVENT = 'promptlab:report-bug';
 
 export function openBugReport() {
@@ -45,7 +54,7 @@ export class BugReportRejected extends Error {
 }
 
 export async function submitBugReport(input, options = {}) {
-  const report = prepareBugReport({ ...input, context: input.context || collectBugContext() });
+  const report = prepareBugReport({ ...input, context: input.context || collectBugContext() }, redactReportField);
   const problem = validatePreparedBugReport(report);
   if (problem) throw new BugReportRejected(problem);
   const endpoint = resolveBugReportEndpoint(options);

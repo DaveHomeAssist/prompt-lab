@@ -4,6 +4,7 @@ import {
   BUG_REPORT_EVENT,
   collectBugContext,
   detectBugReportShell,
+  redactReportField,
   submitBugReport,
 } from '../lib/bugReporter.js';
 import { prepareBugReport } from '../../../shared/bugReportText.js';
@@ -51,7 +52,7 @@ export default function BugReportModal({
     enhanced,
     libraryItem,
     context: context || {},
-  }), [context, enhanced, form, libraryItem, prompt]);
+  }, redactReportField), [context, enhanced, form, libraryItem, prompt]);
 
   if (!show) return null;
 
