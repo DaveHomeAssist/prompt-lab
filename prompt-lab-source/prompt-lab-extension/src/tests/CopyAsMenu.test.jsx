@@ -25,4 +25,11 @@ describe('CopyAsMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: /Copy as/ }));
     expect(screen.getByRole('menu', { name: 'Copy as' })).toHaveClass('top-full');
   });
+
+  it('names JSON messages on the closed control, which a page-wide JSON query matches', () => {
+    render(<CopyAsMenu text="Hello" onCopy={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: /Copy as/ });
+    expect(trigger).toHaveAccessibleName(/JSON messages/);
+    expect(screen.getAllByRole('button', { name: /JSON/i })).toEqual([trigger]);
+  });
 });
