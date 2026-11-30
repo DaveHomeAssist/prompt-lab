@@ -51,7 +51,7 @@
 - D-001: PromptLab nav strategy — RECOMMENDATION: hash mode — PENDING
 - D-003: DaveLLM LAN IPs (GP66, Katana x2, Duncan) — PENDING
 - D-006: Trailkeeper store schema — DEFERRED
-- D-010: PromptLab feature gating (free / $9 / $100) — PENDING
+- D-010: PromptLab feature gating (Pro is $9/mo or $79/yr; legacy $99/yr subscribers keep their price; Diff viewer is Free; Pro is Compare, Batch runs, Collections) — PENDING
 - ShieldBox URL + brand spelling — PENDING
 
 ### Workflows
