@@ -136,7 +136,7 @@ export default function SettingsModal({
               <div>
                 <p className={`text-xs font-semibold uppercase tracking-wider ${m.textSub}`}>Insights</p>
                 <p className={`mt-1 text-xs leading-relaxed ${m.textMuted}`}>
-                  Share lightweight usage events and an optional contact email so Prompt Lab can understand activation, upgrade, and retention patterns.
+                  Usage analytics are off until you turn them on. Events are event names and a random id, plus an optional contact email. Prompt text is not included.
                 </p>
               </div>
               <label className="flex min-h-11 min-w-11 items-center justify-center">
