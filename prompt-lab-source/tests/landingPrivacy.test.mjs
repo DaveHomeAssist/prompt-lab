@@ -19,7 +19,11 @@ test('privacy discloses consent-gated, content-free landing attribution', () => 
   assert.match(privacy, /Google Analytics 4/);
   assert.match(privacy, /Google Analytics may set its own cookies after you allow analytics/);
   assert.match(privacy, /same-origin session storage/);
-  assert.match(privacy, /Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are never included/);
+  assert.match(privacy, /Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are not included/);
+  assert.match(privacy, /random device id/);
+  assert.match(privacy, /event name/);
+  assert.match(privacy, /David Robertson, an individual/);
+  assert.doesNotMatch(privacy, /\bnever\b/i);
 });
 
 // M-4: the Data Export section promised "library, experiments, and settings"
@@ -61,8 +65,9 @@ test('privacy discloses Free account billing validation and separates local and 
   assert.doesNotMatch(privacy, /Prompt Lab is open source/);
 });
 
-// PRIV-02: the retention and deletion promises must match the shipped code.
-test('privacy states the 180-day retention and the deletion routes the code ships', async () => {
+// PRIV-02: public copy states the deletion route the code ships, without a
+// retention-period promise. The server TTL stays an implementation detail.
+test('privacy states neutral retention and the deletion routes the code ships', async () => {
   const store = await readFile(new URL('../api/_lib/telemetryStore.js', import.meta.url), 'utf8');
   const api = await readFile(new URL('../api/telemetry.js', import.meta.url), 'utf8');
   const hook = await readFile(new URL('../prompt-lab-extension/src/hooks/useTelemetryState.js', import.meta.url), 'utf8');
@@ -74,10 +79,13 @@ test('privacy states the 180-day retention and the deletion routes the code ship
   assert.match(hook, /telemetry\?action=withdraw/);
 
   for (const doc of [privacy, extensionPolicy]) {
-    assert.match(doc, /expire 180 days after the last event/);
-    assert.match(doc, /2,000 most recent events/);
-    assert.match(doc, /asks its server to delete the device profile, the contact record created from that device/);
+    assert.match(doc, /as needed to operate the service/);
+    assert.doesNotMatch(doc, /180 days/);
+    assert.doesNotMatch(doc, /2,000 most recent events/);
+    assert.match(doc, /asks its server to delete the device\s+profile, the contact record created from that device/);
+    assert.match(doc, /Limited Use/);
     assert.match(doc, /avbydave@gmail\.com/);
+    assert.match(doc, /David Robertson, an individual/);
     // The public contact address is the only email address the policy names.
     const emails = new Set(doc.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []);
     assert.deepEqual([...emails], ['avbydave@gmail.com']);
