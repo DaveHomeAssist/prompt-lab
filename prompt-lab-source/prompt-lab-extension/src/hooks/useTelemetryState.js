@@ -13,6 +13,18 @@ import {
 import { isLandingTelemetryEvent } from '../../../shared/telemetrySchema.js';
 
 const TELEMETRY_CONSENT_KEY = 'pl_telemetry_consent';
+const DAILY_ACTIVE_KEY = 'pl_telemetry_active_day';
+
+function claimDailyActive(storage = globalThis.localStorage) {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    if (storage?.getItem?.(DAILY_ACTIVE_KEY) === day) return false;
+    storage?.setItem?.(DAILY_ACTIVE_KEY, day);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function loadConsentState() {
   try {
@@ -159,7 +171,7 @@ export default function useTelemetryState({ notify }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestDeletion, state.deletionPending, telemetryAllowed]);
 
-  const track = useCallback(async (event, context = {}, { includeContactEmail = true } = {}) => {
+  const trackEvent = useCallback(async (event, context = {}, { includeContactEmail = true } = {}) => {
     if (!telemetryAllowed || !state.telemetryEnabled) return false;
 
     const envelopeState = includeContactEmail ? state : { ...state, contactEmail: '' };
@@ -184,6 +196,28 @@ export default function useTelemetryState({ notify }) {
       return false;
     }
   }, [sendPayload, sessionId, state, telemetryAllowed]);
+
+  const track = useCallback(async (event, context = {}, options = {}) => {
+    const sent = await trackEvent(event, context, options);
+    if (!telemetryAllowed || !state.telemetryEnabled) return sent;
+    if (event === 'app.opened' && claimDailyActive()) {
+      await trackEvent('daily_active', { plan: context?.plan });
+    }
+    if (event === 'landing.cta_clicked' && context?.intent === 'upgrade') {
+      await trackEvent('upgrade_clicked', { source: 'landing-pricing' });
+    }
+    return sent;
+  }, [state.telemetryEnabled, telemetryAllowed, trackEvent]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onUsage = (domEvent) => {
+      if (domEvent?.detail?.event !== 'follow_up_run') return;
+      void trackEvent('follow_up_run', { plan: domEvent.detail.plan });
+    };
+    window.addEventListener('promptlab:usage-event', onUsage);
+    return () => window.removeEventListener('promptlab:usage-event', onUsage);
+  }, [trackEvent]);
 
   const updatePreferences = useCallback(async ({ telemetryEnabled, contactEmail }) => {
     const nextConsent = telemetryEnabled ? 'granted' : 'denied';

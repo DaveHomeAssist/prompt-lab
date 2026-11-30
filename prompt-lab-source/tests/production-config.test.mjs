@@ -29,6 +29,8 @@ const ENV_KEYS = [
   'HOSTED_SHARED_KEY_ENABLED',
   'PROMPTLAB_TELEMETRY_ENABLED',
   'BILLING_ENABLED',
+  'SUPABASE_URL',
+  'SUPABASE_SECRET_KEY',
 ];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 const ORIGINAL_FETCH = globalThis.fetch;
@@ -58,6 +60,8 @@ function setProductionEnvWithoutStorage() {
   delete process.env.KV_REST_API_TOKEN;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SECRET_KEY;
 }
 
 test.afterEach(() => {
@@ -108,6 +112,8 @@ test('Vercel gives the provider proxy enough time while keeping other API durati
   assert.equal(config.functions?.['api/proxy.js']?.maxDuration, 60);
   assert.equal(config.functions?.['api/telemetry.js']?.maxDuration, 10);
   assert.equal(config.functions?.['api/billing/*.js']?.maxDuration, 10);
+  assert.equal(config.functions?.['api/bug-report.js']?.maxDuration, 10);
+  assert.equal(config.functions?.['api/bug-report.js']?.includeFiles, 'shared/pii-patterns.json');
 });
 
 test('production billing webhook persistence throws instead of using console fallback', async () => {

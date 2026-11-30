@@ -12,33 +12,39 @@ in step; `tests/landingTerms.test.mjs` checks the shared wording.
 ### Plans and renewal
 
 Prompt Lab Pro is sold as a subscription through Stripe Checkout: USD 9 per
-month or USD 79 per year (USD 99 per year before the 2026-10 price change). A
-subscription renews automatically at the end of each period at the price it
-was bought at until you cancel; existing USD 99 annual subscriptions keep that
-price. Stripe processes payments;
-Prompt Lab does not store card details.
+month or USD 79 per year. A subscription renews automatically at the end of
+each period, at the price disclosed at checkout, until you cancel. Subscriptions
+bought in the 2026 Black Friday promotion renew at USD 79 per year. Annual
+subscriptions bought at the earlier price of USD 99 per year keep renewing at
+that price. Stripe processes payments. Card numbers are collected by Stripe.
+Prompt Lab receives billing metadata, not the full card number.
 
 ### Cancelling
 
 You can cancel at any time from Settings → Manage Billing → Manage Purchases,
-which opens the Stripe customer portal. Cancellation takes effect at the end of
-the period you have already paid for. Pro stays available until then and you
-are not charged again. Cancelling does not by itself refund the current period.
+which opens the Stripe customer portal, or by emailing
+[avbydave@gmail.com](mailto:avbydave@gmail.com) to request cancellation.
+Cancellation takes effect at the end of the period you have already paid for.
+Pro stays available until then and you are not charged again. Cancelling does
+not by itself refund the current period.
 
 ### Refunds
 
-- **14-day refund.** You can ask for a full refund within 14 days of your first
-  Prompt Lab Pro payment (monthly or annual) or within 14 days of an annual
-  renewal payment. Email [avbydave@gmail.com](mailto:avbydave@gmail.com) from the address on your account.
-- **A full refund ends Pro.** When we refund a payment in full, we cancel the
-  subscription at the same time and Pro ends on your devices at their next
-  billing check (see "Pro status on your devices").
-- **Monthly renewals** are not refundable, except for billing errors or where
-  the law requires a refund.
-- **Billing errors** such as duplicate charges, a charge after a cancellation
-  took effect, or a charge at the wrong price are refunded in full.
-- **Partial refunds or credits** that we offer as a goodwill gesture do not
-  change your access.
+- **The law that applies.** Refunds follow the law that applies to the purchase,
+  including a consumer's right to withdraw from or cancel an online purchase
+  where that right exists. Email
+  [avbydave@gmail.com](mailto:avbydave@gmail.com) from the address on your account.
+- **A full refund ends Pro.** When a payment is refunded in full, the
+  subscription is canceled at the same time and Pro ends on your devices at
+  their next billing check (see "Pro status on your devices").
+- **Monthly renewals** are not refundable, except where the law requires a
+  refund or a billing error is corrected.
+- **Billing errors**, such as a duplicate charge, a charge after a cancellation
+  took effect, or a charge at the wrong price, are corrected.
+- **A partial refund or credit**, if one is issued, does not change your access.
+
+Nothing in this policy limits a refund, withdrawal, or cancellation right you
+have under the law where you live.
 
 ### Failed payments
 
@@ -50,9 +56,9 @@ Purchases restores a past-due subscription.
 ### Disputes and chargebacks
 
 If you dispute a Prompt Lab charge with your bank, we cancel your subscription
-immediately so you are not charged again, and Pro ends. Please contact us first:
-we refund billing errors directly. A dispute outcome does not restore the
-canceled subscription; you can subscribe again at any time.
+immediately so you are not charged again, and Pro ends. Contact us before
+opening a dispute. A dispute outcome does not restore the canceled subscription;
+you can subscribe again.
 
 ### Pro status on your devices
 
@@ -86,14 +92,14 @@ Offline grace: `7 days`
 Customers cannot refund themselves in the portal; every refund is issued by the
 operator in the Stripe Dashboard.
 
-- **14-day refund or full billing-error refund:** open the subscription and
-  cancel it **immediately** with a refund of the last payment, so the refund and
-  the end of access happen together. A refund issued from the payment page
+- **Refund required by law, or a billing-error refund:** open the subscription
+  and cancel it **immediately** with a refund of the last payment, so the refund
+  and the end of access happen together. A refund issued from the payment page
   alone leaves the subscription active, and Pro continues until the period
   ends: the license lookup reads subscription status only and the webhook does
   not cancel on refunds.
-- **Goodwill partial refund:** refund from the payment page; leave the
-  subscription alone.
+- **Partial refund:** refund from the payment page; leave the subscription
+  alone. Access does not change.
 
 ### Disputes are automated
 

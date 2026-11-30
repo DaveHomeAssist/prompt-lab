@@ -69,6 +69,7 @@ import TemplateVariablesModal from './modals/TemplateVariablesModal';
 import SettingsModal from './modals/SettingsModal';
 import CommandPaletteModal from './modals/CommandPaletteModal';
 import ShortcutsModal from './modals/ShortcutsModal';
+import { BugReportHost } from './modals/BugReportModal.jsx';
 import PiiWarningModal from './modals/PiiWarningModal';
 import WorkspaceImportModal from './modals/WorkspaceImportModal.jsx';
 import BillingModal from './modals/BillingModal.jsx';
@@ -937,6 +938,7 @@ export default function App({
     setRaw(suggestion.prompt);
     setSaveTitle(suggestion.title);
     openCreateView('editor');
+    setEditorFocusPending(true);
     notify('Follow-up opened as a new draft. The source prompt is unchanged.');
   };
   const handleSaveFollowUp = async (suggestion) => {
@@ -1280,6 +1282,7 @@ export default function App({
     openSettings: () => { setShowSettings(true); closePalette(); },
     openOptions: () => { openOptions(); closePalette(); },
     showShortcuts: () => { setShowShortcuts(true); closePalette(); },
+    reportBug: () => { closePalette(); window.dispatchEvent(new Event('promptlab:report-bug')); },
     openProfiles: () => { projectProfiles.togglePicker(); closePalette(); },
     manageAccount: clerkUser && clerkAccountActions?.manageAccount ? () => { closePalette(); clerkAccountActions.manageAccount(); } : undefined,
     signOut: clerkUser && clerkAccountActions?.signOut ? () => { closePalette(); clerkAccountActions.signOut(); } : undefined,
@@ -1370,7 +1373,7 @@ export default function App({
         <div className={`pl-consent-bar ${m.surface} ${m.border} border-b px-4 py-3`} data-telemetry-consent role="region" aria-label="Usage analytics">
           <div className="pl-consent-inner mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className={`pl-consent-copy text-sm ${m.text}`}>
-              <span className="pl-consent-long">Help improve Prompt Lab with lightweight usage analytics.</span>
+              <span className="pl-consent-long">Usage analytics are off until you allow them. Allowing them sends event names and a random id, not prompt text.</span>
               <span className="pl-consent-short">Allow usage analytics?</span>
             </p>
             <div className="pl-consent-actions flex flex-wrap gap-2">
@@ -1905,6 +1908,18 @@ export default function App({
       {showShortcuts && (
         <ShortcutsModal m={m} primaryModKey={primaryModKey} saveLabel={primarySaveLabel} onClose={() => setShowShortcuts(false)} />
       )}
+
+      <BugReportHost
+        m={m}
+        notify={notify}
+        prompt={raw}
+        enhanced={enhanced}
+        libraryItem={currentEntry ? {
+          title: currentEntry.title || '',
+          original: currentEntry.original || '',
+          enhanced: currentEntry.enhanced || '',
+        } : null}
+      />
 
       {billingUiEnabled && !desktopPlanLink && showBillingModal && (
         <BillingModal

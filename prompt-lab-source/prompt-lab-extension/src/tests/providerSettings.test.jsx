@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { loadHostedModels } = vi.hoisted(() => ({ loadHostedModels: vi.fn() }));
-vi.mock('../lib/hostedModels.js', () => ({ loadHostedModels }));
+const { loadHostedCatalogue } = vi.hoisted(() => ({ loadHostedCatalogue: vi.fn() }));
+vi.mock('../lib/hostedModels.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, loadHostedCatalogue };
+});
 
 import { LEGACY_OPENROUTER_MODEL } from '../lib/providerRegistry.js';
 
@@ -83,7 +86,14 @@ async function openRouterModelField() {
 describe('DesktopSettingsModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    loadHostedModels.mockResolvedValue([{ id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', input: 3, output: 15 }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', input: 2, output: 10 }]);
+    const hostedModels = [{ id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', input: 3, output: 15 }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', input: 2, output: 10 }];
+    loadHostedCatalogue.mockResolvedValue({
+      models: hostedModels,
+      providers: [{
+        id: 'anthropic', label: 'Anthropic', live: true, default: true,
+        defaultModel: 'claude-sonnet-4-6', models: hostedModels,
+      }],
+    });
     loadProviderSettings.mockResolvedValue({
       provider: 'anthropic',
       apiKey: 'sk-ant',
@@ -242,9 +252,11 @@ describe('DesktopSettingsModal', () => {
 
     await renderModal();
 
-    expect(screen.queryByRole('combobox', { name: 'Provider' })).not.toBeInTheDocument();
     expect(await screen.findByText('Hosted access')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Anthropic (hosted default)')).toBeDisabled();
+    const provider = await screen.findByRole('combobox', { name: 'Provider' });
+    await waitFor(() => expect(provider).toHaveValue('anthropic'));
+    expect(screen.getByRole('option', { name: 'Anthropic (hosted default)' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'OpenAI' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Personal API Key (optional)')).toHaveValue('');
     const selector = await screen.findByRole('combobox', { name: 'Model' });
     await waitFor(() => expect(selector).toBeEnabled());
@@ -261,9 +273,47 @@ describe('DesktopSettingsModal', () => {
   });
 
 
+  it('hosted picker lists only live providers and keeps Anthropic as the default', async () => {
+    vi.stubEnv('VITE_WEB_MODE', 'true');
+    const anthropicModels = [{ id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', input: 3, output: 15 }];
+    const openaiModels = [{ id: 'gpt-4o-mini', label: 'GPT-4o mini', input: 0.15, output: 0.6 }];
+    loadHostedCatalogue.mockResolvedValueOnce({
+      models: anthropicModels,
+      providers: [
+        { id: 'anthropic', label: 'Anthropic', live: true, default: true, defaultModel: 'claude-sonnet-4-6', models: anthropicModels },
+        { id: 'openai', label: 'OpenAI', live: true, default: false, defaultModel: 'gpt-4o-mini', models: openaiModels },
+        { id: 'gemini', label: 'Google Gemini', live: false, reason: 'Hosted Google Gemini is not configured.' },
+        { id: 'openrouter', label: 'OpenRouter', live: false, reason: 'Hosted OpenRouter is not configured.' },
+      ],
+    });
+
+    await renderModal();
+
+    const provider = await screen.findByRole('combobox', { name: 'Provider' });
+    await waitFor(() => expect(provider).toBeEnabled());
+    expect(provider).toHaveValue('anthropic');
+    expect(screen.getByRole('option', { name: 'Anthropic (hosted default)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'OpenAI' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Google Gemini' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'OpenRouter' })).not.toBeInTheDocument();
+    expect(screen.getByText('Hosted Google Gemini is not configured.')).toBeInTheDocument();
+    expect(screen.getByText('Hosted OpenRouter is not configured.')).toBeInTheDocument();
+
+    fireEvent.change(provider, { target: { value: 'openai' } });
+    const model = screen.getByRole('combobox', { name: 'Model' });
+    await waitFor(() => expect(model).toHaveValue('gpt-4o-mini'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(saveProviderSettings).toHaveBeenCalledWith(expect.objectContaining({
+        provider: 'openai',
+        openaiModel: 'gpt-4o-mini',
+      }));
+    });
+  });
+
   it('does not save or test when the hosted catalogue is unavailable', async () => {
     vi.stubEnv('VITE_WEB_MODE', 'true');
-    loadHostedModels.mockRejectedValueOnce(new Error('Catalogue unavailable'));
+    loadHostedCatalogue.mockRejectedValueOnce(new Error('Catalogue unavailable'));
     await renderModal();
     expect(await screen.findByRole('alert')).toHaveTextContent('Catalogue unavailable');
     expect(screen.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
@@ -389,14 +439,28 @@ describe('DesktopSettingsModal', () => {
     await desktopApi.callModelDirect(payload);
 
     expect(callProvider).toHaveBeenCalledWith(expect.objectContaining({
-      provider: 'anthropic',
+      provider: 'openai',
       payload,
+      settings: expect.objectContaining({
+        provider: 'openai',
+        openaiModel: 'gpt-4o',
+        openaiApiKey: '__plb_hosted_shared_key__',
+      }),
+      fetchImpl: expect.any(Function),
+    }));
+
+    localStorage.setItem('pl2-provider-settings', JSON.stringify({
+      provider: 'anthropic',
+      anthropicModel: 'claude-sonnet-4-6',
+    }));
+    await desktopApi.callModelDirect(payload);
+    expect(callProvider).toHaveBeenLastCalledWith(expect.objectContaining({
+      provider: 'anthropic',
       settings: expect.objectContaining({
         provider: 'anthropic',
         anthropicModel: 'claude-sonnet-4-6',
-        apiKey: expect.any(String),
+        apiKey: '__plb_hosted_shared_key__',
       }),
-      fetchImpl: expect.any(Function),
     }));
   });
 });

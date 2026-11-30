@@ -272,8 +272,22 @@ export default function LibraryWorkspace({
   });
   const [desktopDrawerOpen, setDesktopDrawerOpen] = usePersistedState('pl2-library-drawer', true, { validate: value => typeof value === 'boolean' ? value : true });
   const [mobileDrawerOpen, setMobileDrawerOpen] = usePersistedState('pl2-library-mobile-drawer', false, { validate: value => typeof value === 'boolean' ? value : false });
-  const drawerOpen = compact ? mobileDrawerOpen : desktopDrawerOpen;
-  const setDrawerOpen = compact ? setMobileDrawerOpen : setDesktopDrawerOpen;
+  // The rail becomes a covering sheet at the same 700px query as the CSS.
+  // `compact` is viewportWidth < 720 and only updates on resize, so a WebView2
+  // window that snaps back to the 480px default can leave the desktop drawer
+  // open while the sheet covers Library search.
+  const [overlayDrawer, setOverlayDrawer] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia('(max-width: 700px)');
+    const apply = () => setOverlayDrawer(query.matches);
+    apply();
+    query.addEventListener?.('change', apply);
+    return () => query.removeEventListener?.('change', apply);
+  }, []);
+  const useMobileDrawer = compact || overlayDrawer;
+  const drawerOpen = useMobileDrawer ? mobileDrawerOpen : desktopDrawerOpen;
+  const setDrawerOpen = useMobileDrawer ? setMobileDrawerOpen : setDesktopDrawerOpen;
   const [inspectorWidth, setInspectorWidth] = usePersistedState('pl2-inspector-width', INSPECTOR_WIDTH.default, { validate: value => Number.isFinite(value) ? clampWidth(value, INSPECTOR_WIDTH.min, INSPECTOR_WIDTH.max) : INSPECTOR_WIDTH.default });
   // Null keeps the drawer at the width the layout gives it at each breakpoint;
   // dragging stores a width, and double-click on the handle clears it again.
