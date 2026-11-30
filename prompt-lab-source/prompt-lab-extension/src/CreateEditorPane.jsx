@@ -196,6 +196,7 @@ export default function CreateEditorPane({
 }) {
   // ── Scoring strip (inline) ──
   const rawInputRef = useRef(null);
+  const resultFocusArmed = useRef(false);
   useEffect(() => {
     if (!focusPending) return undefined;
     // Runs after the reset dialog's own focus restoration, which is queued
@@ -249,6 +250,17 @@ export default function CreateEditorPane({
   const hasActivationDraft = hasDraftInput || Boolean(currentEntry);
   // An existing candidate can be temporarily empty while the user edits it.
   const hasResultEditor = Boolean(enhanced || resultMeta?.candidates?.length);
+  useEffect(() => {
+    if (loading) {
+      resultFocusArmed.current = true;
+      return undefined;
+    }
+    if (!resultFocusArmed.current) return undefined;
+    resultFocusArmed.current = false;
+    if (!hasResultEditor) return undefined;
+    document.getElementById('result-verdict-title')?.focus();
+    return undefined;
+  }, [loading, hasResultEditor]);
   const showWorkbenchEmptyState = !loading && !hasResultEditor && !error;
   const [onboardingDismissed, setOnboardingDismissed] = usePersistedState(ONBOARDING_DISMISS_KEY, false, {
     validate: (value) => value === true,
@@ -749,8 +761,9 @@ export default function CreateEditorPane({
                   type="button"
                   data-testid="suggest-follow-ups"
                   onClick={fetchFollowUps}
-                  disabled={followUpsLoading}
-                  className={`ui-control rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt} disabled:opacity-40`}
+                  aria-busy={followUpsLoading}
+                  aria-disabled={followUpsLoading || undefined}
+                  className={`ui-control rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt} ${followUpsLoading ? 'opacity-40' : ''}`}
                 >
                   {followUpsLoading ? 'Suggesting…' : followUps.length > 0 ? 'Refresh' : 'Suggest Follow-ups'}
                 </button>
