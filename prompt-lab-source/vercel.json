@@ -12,6 +12,10 @@
     },
     "api/billing/*.js": {
       "maxDuration": 10
+    },
+    "api/bug-report.js": {
+      "maxDuration": 10,
+      "includeFiles": "shared/pii-patterns.json"
     }
   },
   "redirects": [

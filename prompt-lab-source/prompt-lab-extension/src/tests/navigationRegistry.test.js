@@ -186,7 +186,8 @@ describe('navigationRegistry', () => {
       showShortcuts: () => {},
     });
 
-    expect(actions.length).toBe(16);
+    expect(actions.length).toBe(17);
+    expect(actions.some((entry) => entry.label === 'Report a bug')).toBe(true);
 
     // Filter by query
     const filtered = filterCommands(actions, 'scratch');
@@ -208,8 +209,7 @@ describe('navigationRegistry', () => {
       enhance: () => {},
       // everything else undefined
     });
-    expect(actions).toHaveLength(1);
-    expect(actions[0].label).toBe('Enhance Prompt');
+    expect(actions.map((entry) => entry.label)).toEqual(['Enhance Prompt', 'Report a bug']);
   });
 
   it('SHORTCUTS have unique ids', () => {

@@ -167,12 +167,16 @@ export function matchShortcut(event) {
  * Accepts a handlers object with named callbacks.
  * Returns an array of { label, hint, action } entries.
  */
-export function buildCommandActions(handlers) {
+function openBugReport() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('promptlab:report-bug'));
+}
+
+export function buildCommandActions(handlers = {}) {
   const {
     enhance, save, saveLabel, clear, newPrompt,
     goEditor, goLibrary, goBuild, goSplit, goRuns, goCompare, goNotebook,
     toggleTheme, exportLib, openSettings, openOptions, showShortcuts,
-    manageAccount, signOut, openProfiles,
+    manageAccount, signOut, openProfiles, reportBug,
   } = handlers;
 
   return [
@@ -193,6 +197,7 @@ export function buildCommandActions(handlers) {
     { label: 'Extension Options (API Key)', hint: '', action: openOptions },
     { label: 'Open project profiles', hint: 'Alt+P', action: openProfiles },
     { label: 'Show Keyboard Shortcuts', hint: '?', action: showShortcuts },
+    { label: 'Report a bug', hint: '', action: typeof reportBug === 'function' ? reportBug : openBugReport },
     { label: 'Manage Account', hint: '', action: manageAccount },
     { label: 'Sign Out', hint: '', action: signOut },
   ].filter((entry) => typeof entry.action === 'function');

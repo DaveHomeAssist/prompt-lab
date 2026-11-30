@@ -112,6 +112,8 @@ test('Vercel gives the provider proxy enough time while keeping other API durati
   assert.equal(config.functions?.['api/proxy.js']?.maxDuration, 60);
   assert.equal(config.functions?.['api/telemetry.js']?.maxDuration, 10);
   assert.equal(config.functions?.['api/billing/*.js']?.maxDuration, 10);
+  assert.equal(config.functions?.['api/bug-report.js']?.maxDuration, 10);
+  assert.equal(config.functions?.['api/bug-report.js']?.includeFiles, 'shared/pii-patterns.json');
 });
 
 test('production billing webhook persistence throws instead of using console fallback', async () => {
