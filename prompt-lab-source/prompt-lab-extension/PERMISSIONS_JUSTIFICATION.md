@@ -25,7 +25,7 @@ and saving AI prompts with the AI provider the user chooses.
 
 | Host | Justification | Used in |
 |---|---|---|
-| `https://promptlab.tools/*` | Prompt Lab's own API. Receives usage analytics events only after the user chooses Allow analytics. The extension build has no billing UI and sends no billing requests. Never receives prompt text, responses, or API keys. | `src/hooks/useTelemetryState.js` (`/api/telemetry`), base URL in `src/lib/telemetry.js` |
+| `https://promptlab.tools/*` | Prompt Lab's own API. Receives usage analytics events only after the user chooses Allow analytics. The extension build has no billing UI and sends no billing requests. Those analytics requests do not include prompt text, responses, or API keys. | `src/hooks/useTelemetryState.js` (`/api/telemetry`), base URL in `src/lib/telemetry.js` |
 | `https://api.anthropic.com/*` | Sends the user's prompt to the Anthropic Messages API (`/v1/messages`) with the user's own key when Anthropic is the selected provider. | `extension/lib/providers.js` |
 | `https://api.openai.com/*` | Sends the user's prompt to the OpenAI Chat Completions API (`/v1/chat/completions`) when OpenAI is selected. | `extension/lib/providers.js` |
 | `https://generativelanguage.googleapis.com/*` | Sends the user's prompt to the Google Gemini `generateContent` endpoint when Gemini is selected. | `extension/lib/providers.js` |
