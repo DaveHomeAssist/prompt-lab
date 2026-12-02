@@ -96,6 +96,28 @@ describe('system prompt authoring', () => {
     expect(structureSystemPrompt(result.template)).toMatchObject({ changed: false, reason: 'already-structured', template: result.template });
   });
 
+  it('keeps list continuations and fenced examples with the instruction that introduces them', () => {
+    const source = [
+      'Do not perform any of these actions:',
+      '- delete production files',
+      '- drop the database',
+      '',
+      'Return this JSON:',
+      '```json',
+      '{',
+      '  "required": true',
+      '}',
+      '```',
+    ].join('\n');
+    const result = structureSystemPrompt(source);
+    const constraints = result.template.split(SYSTEM_PROMPT_HEADINGS.tools)[0];
+    const tools = result.template.split(SYSTEM_PROMPT_HEADINGS.tools)[1];
+    expect(constraints).toContain('Do not perform any of these actions:\n- delete production files\n- drop the database');
+    expect(constraints).not.toContain('"required"');
+    expect(tools).toContain('Return this JSON:\n```json\n{\n  "required": true\n}\n```');
+    expect(result.template.split(SYSTEM_PROMPT_HEADINGS.role)[1].split(SYSTEM_PROMPT_HEADINGS.constraints)[0]).not.toContain('delete production files');
+  });
+
   it('preserves an unspecified section instead of filling it in', () => {
     const result = structureSystemPrompt('You are a careful editor.');
     expect(result.template).toContain('## Role\nYou are a careful editor.');

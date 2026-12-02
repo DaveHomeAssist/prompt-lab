@@ -19,7 +19,8 @@ describe('extract a reusable template', () => {
     expect(result.template).toContain('{{jane_doe|Jane Doe}}');
     expect(result.template).toContain('{{trailkeeper|Trailkeeper}}');
     expect(result.template).toContain('{{email}}');
-    expect(result.template).toContain('{{date|2026-04-01}}');
+    expect(result.template).toContain('{{date_2|2026-04-01}}');
+    expect(result.template).not.toMatch(/\{\{date(\||\}\})/);
     expect(result.template).toContain('{{api_key}}');
     expect(result.template).toContain('{{url}}');
     expect(result.template).toContain('{{path|src/lib/launch.js}}');
@@ -36,6 +37,16 @@ describe('extract a reusable template', () => {
     const plain = extractGenericTemplate('Explain the current repository in two paragraphs.');
     expect(plain).toMatchObject({ ok: true, changed: false, template: 'Explain the current repository in two paragraphs.' });
     expect(extractGenericTemplate('  ')).toMatchObject({ ok: false, reason: 'empty', template: '' });
+  });
+
+  it('does not allocate ghost variable names and keeps ones the user already wrote', () => {
+    const generated = extractGenericTemplate('Schedule the release for 2027-04-01 and copy the "clipboard".');
+    expect(generated.template).toContain('{{date_2|2027-04-01}}');
+    expect(generated.template).toContain('{{clipboard_2|clipboard}}');
+    expect(generated.template).not.toMatch(/\{\{(date|clipboard)(\||\}\})/);
+    const existing = extractGenericTemplate('Keep {{date}} and also mention 2027-04-01.');
+    expect(existing.template).toContain('{{date}}');
+    expect(existing.template).toContain('{{date_2|2027-04-01}}');
   });
 
   it('keeps an already parameterized template stable', () => {

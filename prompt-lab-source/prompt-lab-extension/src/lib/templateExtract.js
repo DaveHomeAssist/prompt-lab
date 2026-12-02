@@ -4,6 +4,7 @@
 
 import { scanForPII } from './piiEngine.js';
 import { parsePromptVariables } from './promptVariables.js';
+import { isGhostVar } from '../promptUtils.js';
 
 const EXISTING_PLACEHOLDER = /\{\{[^{}]+\}\}/g;
 const STOP_WORDS = new Set([
@@ -30,14 +31,18 @@ function slugName(value, fallback) {
   return name.slice(0, 28) || fallback;
 }
 
+function nameIsReserved(name, taken) {
+  return taken.has(name) || isGhostVar(name);
+}
+
 function uniqueName(base, taken) {
   let name = slugName(base, 'detail');
-  if (!taken.has(name)) {
+  if (!nameIsReserved(name, taken)) {
     taken.add(name);
     return name;
   }
   let index = 2;
-  while (taken.has(`${name}_${index}`)) index += 1;
+  while (nameIsReserved(`${name}_${index}`, taken)) index += 1;
   const next = `${name}_${index}`.slice(0, 32);
   taken.add(next);
   return next;
