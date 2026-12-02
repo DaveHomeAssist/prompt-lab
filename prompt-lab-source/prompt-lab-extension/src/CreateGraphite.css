@@ -31,6 +31,75 @@
   border-radius: var(--create-radius);
   background: var(--create-surface);
 }
+/* Empty Result pane: same card as the source column, filling the pane so the
+   graphite grid is not a blank half before the first Enhance. */
+.pl-create-graphite .pl-create-result-frame:has(.pl-split-result-empty) {
+  border: 1px solid var(--create-line);
+  border-top: 2px solid var(--pl-brand-ember);
+  border-radius: var(--create-radius);
+  background: var(--create-surface);
+  padding: 0.85rem 0.9rem;
+}
+.pl-create-graphite .pl-split-result-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 100%;
+  color: var(--create-text);
+}
+.pl-create-graphite .pl-split-result-empty h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.pl-create-graphite .pl-split-result-empty-copy p:last-child {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+  color: var(--create-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.pl-create-graphite .pl-split-result-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-create-graphite .pl-split-result-modes li {
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--create-line);
+  border-radius: var(--create-radius);
+  background: var(--create-raised);
+}
+.pl-create-graphite .pl-split-result-modes strong {
+  display: block;
+  color: var(--pl-brand-ember-bright);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pl-create-graphite .pl-split-result-modes span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--create-muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+.pl-create-graphite .pl-split-result-empty .pl-split-recent {
+  margin-top: auto;
+  background: var(--create-raised);
+  border-color: var(--create-line);
+  color: var(--create-text);
+}
+@container create-split (max-width: 24rem) {
+  .pl-create-graphite .pl-split-result-modes { grid-template-columns: 1fr; }
+}
 .pl-create-split.pl-create-graphite .pl-results-shell {
   --result-line: var(--create-line);
   border-color: var(--create-line);

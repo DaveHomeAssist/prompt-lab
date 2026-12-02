@@ -242,6 +242,55 @@ describe('CreateEditorPane', () => {
       expect(source).toContainElement(screen.getByRole('button', { name: 'Save new version' }));
       expect(screen.getByTestId('refine-action')).toHaveTextContent('Refine Prompt');
     });
+
+    it('fills the result pane with a compact empty state before any enhance result', () => {
+      renderPane({
+        splitLayout: true, error: null, enhanced: '', currentEntry: null, editingId: null,
+        libraryCount: 0, raw: '', wc: 0,
+      });
+      const result = screen.getByRole('region', { name: 'Enhanced result' });
+      const empty = screen.getByTestId('split-result-empty');
+      expect(result).toContainElement(empty);
+      expect(empty).toHaveTextContent('Enhanced results land here');
+      expect(empty).toHaveTextContent('Expanded, Refined, and Rebuilt show up in this pane after you click Refine Prompt or press Ctrl+Enter.');
+      expect(empty).toHaveTextContent('Expanded');
+      expect(empty).toHaveTextContent('Refined');
+      expect(empty).toHaveTextContent('Rebuilt');
+      expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('result-run-history')).not.toBeInTheDocument();
+    });
+
+    it('keeps Recent Runs collapsed inside the empty result pane', () => {
+      const setShowEvalHistory = vi.fn();
+      const run = {
+        id: 'run-1', variantLabel: 'Expanded', promptTitle: 'Launch brief',
+        createdAt: '2026-12-01T15:04:00.000Z', mode: 'enhance', provider: 'anthropic',
+        model: 'claude', latencyMs: 120, output: 'A tighter brief with an owner.',
+      };
+      const view = renderPane({
+        splitLayout: true, error: null, enhanced: '', currentEntry: null, editingId: null,
+        libraryCount: 1, evalRuns: [run], showEvalHistory: false, setShowEvalHistory,
+      });
+      const empty = screen.getByTestId('split-result-empty');
+      const history = screen.getByTestId('result-run-history');
+      expect(empty).toContainElement(history);
+      expect(history).toHaveTextContent('Recent Runs (1)');
+      expect(history).not.toHaveTextContent('A tighter brief with an owner.');
+      fireEvent.click(screen.getByRole('button', { name: /Recent Runs/ }));
+      expect(setShowEvalHistory).toHaveBeenCalled();
+      view.unmount();
+      renderPane({
+        splitLayout: true, error: null, enhanced: '', currentEntry: null, editingId: null,
+        libraryCount: 1, evalRuns: [run], showEvalHistory: true, setShowEvalHistory,
+      });
+      expect(screen.getByTestId('result-run-history')).toHaveTextContent('A tighter brief with an owner.');
+    });
+
+    it('hides the empty result state once an enhance result exists', () => {
+      renderPane({ splitLayout: true, error: null, enhanced: 'Refined prompt output' });
+      expect(screen.queryByTestId('split-result-empty')).not.toBeInTheDocument();
+      expect(screen.getByTestId('output-panel')).toBeInTheDocument();
+    });
   });
 
   it('offers dictation on the prompt composer and explains when the browser cannot do it', () => {
