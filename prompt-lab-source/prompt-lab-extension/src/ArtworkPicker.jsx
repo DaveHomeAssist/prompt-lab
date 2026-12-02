@@ -114,10 +114,10 @@ export function ArtworkControls({ value, onChange, disabled = false, label = 'Ar
     </div>
     <div className="pl-artwork-section">
       <strong>Emoji</strong>
-      <div className="pl-emoji-categories" role="tablist" aria-label={`${label} emoji categories`}>
+      <div className="pl-emoji-categories" role="tablist" aria-label="Emoji categories">
         {EMOJI_CATEGORIES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={item.id === category.id} onClick={() => setCategoryId(item.id)}>{item.label}</button>)}
       </div>
-      <div className="pl-emoji-grid" role="group" aria-label={`${label} emoji choices`} data-testid="artwork-emoji-grid" onKeyDown={moveEmojiFocus}>
+      <div className="pl-emoji-grid" role="group" aria-label="Emoji choices" data-testid="artwork-emoji-grid" onKeyDown={moveEmojiFocus}>
         {category.emoji.map((emoji) => <button key={emoji} type="button" data-emoji-choice aria-label={`Use emoji ${emoji}`} aria-pressed={artwork.emoji === emoji} onClick={() => chooseEmoji(emoji)}>{emoji}</button>)}
       </div>
       {/* Emoji pick and clear commit immediately. Icon, image, and color stay a draft until Apply or Save details, so Escape can still discard them. */}
