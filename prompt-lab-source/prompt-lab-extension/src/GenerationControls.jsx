@@ -1,7 +1,11 @@
 import useGenerationOptions from './hooks/useGenerationOptions.js';
 import { STRATEGIES, TASKS, TARGETS, OUTPUT_BUDGETS, resolveGenerationOptions } from './lib/generationOptions.js';
+import AuthoringModeControls from './AuthoringModeControls.jsx';
 
-export default function GenerationControls({ m, mode, onModeChange, onTransform, disabled = false }) {
+export default function GenerationControls({
+  m, mode, onModeChange, onTransform, disabled = false,
+  draftText = '', enhancedText = '', onLoadTemplate, onSaveTemplate,
+}) {
   const { options, update, error } = useGenerationOptions();
   const effective = resolveGenerationOptions(mode, options);
   const selectClass = `ui-control ${m.input} border rounded-lg px-2 py-1.5 text-xs ${m.text} min-w-0 w-full`;
@@ -11,6 +15,15 @@ export default function GenerationControls({ m, mode, onModeChange, onTransform,
   };
   return (
     <div className="w-full min-w-0 space-y-2" aria-label="Generation settings">
+      <AuthoringModeControls
+        m={m}
+        disabled={disabled}
+        draftText={draftText}
+        enhancedText={enhancedText}
+        onLoadTemplate={onLoadTemplate}
+        onSaveTemplate={onSaveTemplate}
+        onStrategyReset={() => onModeChange(options.strategy)}
+      />
       <div className="flex flex-wrap items-end gap-2">
         <label className={`min-w-0 flex-1 text-xs ${m.textSub}`}>Task type
           <select aria-label="Task type" className={selectClass} value={effective.task} disabled={disabled}
