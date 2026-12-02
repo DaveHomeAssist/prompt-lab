@@ -67,6 +67,10 @@ import Ic from './icons.jsx';
 import SavePanel from './SavePanel';
 import TemplateVariablesModal from './modals/TemplateVariablesModal';
 import SettingsModal from './modals/SettingsModal';
+import { WorkspacePreferencesPortal } from './preferences/WorkspacePreferences.jsx';
+import useAppearance from './hooks/useAppearance.js';
+import useLongRunNotice from './hooks/useLongRunNotice.js';
+import './appearance.css';
 import CommandPaletteModal from './modals/CommandPaletteModal';
 import ShortcutsModal from './modals/ShortcutsModal';
 import { BugReportHost } from './modals/BugReportModal.jsx';
@@ -357,6 +361,13 @@ export default function App({
     loadEntry, deleteEntry, restoreEntryVersion, sendEntryToABTest, addToComposer,
     hasSavablePrompt, currentTestCases,
   } = ed;
+  useAppearance();
+  useLongRunNotice([
+    { id: 'enhance', active: Boolean(loading), label: 'Enhance' },
+    { id: 'batch', active: Boolean(runningCases), label: 'Batch run', toastMode: 'when-away' },
+    { id: 'compare', active: (abTest.variants || []).some((variant) => variant.loading), label: 'Compare' },
+    { id: 'chat', active: Boolean(chat.loading), label: 'Chat' },
+  ], { notify });
   const variableGate = usePromptVariableGate({ promptId: editingId });
   const preparePromptText = variableGate.prepare;
   const copy = async (text, message, options) => {
@@ -1330,6 +1341,7 @@ export default function App({
     settings: [
       { label: 'Setting: Show enhancement notes', keywords: 'settings notes appearance', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Density', keywords: 'settings compact comfortable spacious density', action: () => { setShowSettings(true); closePalette(); } },
+      { label: 'Setting: Fonts, text size, and run notices', keywords: 'settings font text size scratch notification chime dictation', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Provider and model', keywords: 'settings api model provider options', action: () => { openOptions(); closePalette(); } },
       { label: 'Setting: Keyboard shortcuts', keywords: 'settings shortcuts help', action: () => { setShowShortcuts(true); closePalette(); } },
       { label: 'Setting: Light and dark theme', keywords: 'settings theme appearance color mode', action: () => { setColorMode(p => p === 'dark' ? 'light' : 'dark'); closePalette(); } },
@@ -1344,7 +1356,7 @@ export default function App({
         ref={appShellRef}
         data-theme={colorMode}
         className={`pl-app-shell relative ${compact ? 'is-compact' : ''} ${isExtension ? 'h-screen overflow-y-auto' : contained ? 'pl-shell-contained' : 'min-h-screen'} ${m.bg} ${m.text} flex flex-col pl-density-${density}`}
-        style={{ fontFamily: 'system-ui,sans-serif' }}
+        style={{ fontFamily: 'var(--pl-app-font, system-ui, sans-serif)' }}
       >
       <h1 className="sr-only">Prompt Lab</h1>
       <a className="pl-skip-link" href="#prompt-lab-main">Skip to workspace</a>
@@ -1936,6 +1948,7 @@ export default function App({
           returnFocusRef={settingsButtonRef}
         />
       )}
+      {showSettings && !lib.importPreview && <WorkspacePreferencesPortal />}
 
       {showCmdPalette && (
         <CommandPaletteModal

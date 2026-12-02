@@ -27,4 +27,23 @@ describe('markdown lite inline emphasis', () => {
     expect(renderMarkdown('~~struck~~ and **bold**')).toBe('<p><del>struck</del> and <strong>bold</strong></p>');
     expect(renderMarkdown('`~~not struck~~`')).toBe('<p><code>~~not struck~~</code></p>');
   });
+
+  it('renders underline, a heading, and leaves those markers inside code', () => {
+    expect(renderMarkdown('++underlined++')).toBe('<p><u>underlined</u></p>');
+    expect(renderMarkdown('# Title')).toBe('<h1>Title</h1>');
+    expect(renderMarkdown('`++not underlined++`')).toBe('<p><code>++not underlined++</code></p>');
+  });
+
+  it('renders an allowed text color and ignores an unknown color marker', () => {
+    expect(renderMarkdown('{blue}sky{/blue}')).toBe('<p><span class="md-color md-color-blue">sky</span></p>');
+    expect(renderMarkdown('{blue}**sky**{/blue}')).toBe('<p><span class="md-color md-color-blue"><strong>sky</strong></span></p>');
+    expect(renderMarkdown('{nope}sky{/nope}')).toBe('<p>{nope}sky{/nope}</p>');
+    expect(renderMarkdown('`{blue}sky{/blue}`')).toBe('<p><code>{blue}sky{/blue}</code></p>');
+  });
+
+  it('renders a toggle block and keeps the body as markdown', () => {
+    expect(renderMarkdown(':::toggle Packed list\n++hidden++\n:::')).toBe(
+      '<details class="md-toggle"><summary>Packed list</summary><p><u>hidden</u></p></details>',
+    );
+  });
 });

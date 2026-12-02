@@ -74,6 +74,27 @@ export async function proveScratchRichText(page, expect, { shot, reopen }) {
       preview: (root, selected) => expect(root.locator('del')).toHaveText(selected ? 'beta' : 'struck text'),
     },
     {
+      name: 'Underline',
+      selected: 'alpha ++beta++ gamma',
+      plain: 'alpha ++underlined text++',
+      preview: (root, selected) => expect(root.locator('u')).toHaveText(selected ? 'beta' : 'underlined text'),
+    },
+    {
+      name: 'Toggle list',
+      selected: 'alpha \n:::toggle Toggle title\nbeta\n:::\n gamma',
+      plain: 'alpha \n:::toggle Toggle title\nDetails\n:::\n',
+      preview: async (root, selected) => {
+        await expect(root.locator('summary')).toHaveText('Toggle title');
+        await expect(root.locator('details')).toContainText(selected ? 'beta' : 'Details');
+      },
+    },
+    {
+      name: 'Text color Orange',
+      selected: 'alpha {orange}beta{/orange} gamma',
+      plain: 'alpha {orange}colored text{/orange}',
+      preview: (root, selected) => expect(root.locator('.md-color-orange')).toHaveText(selected ? 'beta' : 'colored text'),
+    },
+    {
       name: 'Inline code',
       selected: 'alpha `beta` gamma',
       plain: 'alpha `code`',
@@ -110,6 +131,14 @@ export async function proveScratchRichText(page, expect, { shot, reopen }) {
   }
 
   const lines = [
+    {
+      name: 'Heading 1',
+      selected: 'keep\n# target\n# tail',
+      plain: 'keep\n# target\ntail',
+      preview: async (root, selected) => {
+        await expect(root.locator('h1')).toHaveText(selected ? ['target', 'tail'] : 'target');
+      },
+    },
     {
       name: 'Heading',
       selected: 'keep\n## target\n## tail',
@@ -232,6 +261,12 @@ export async function proveScratchRichText(page, expect, { shot, reopen }) {
   await expect(preview.locator('blockquote')).toHaveText('Quote this');
   await expect(preview.locator('li')).toContainText('Task this');
   await shot('preview');
+
+  await page.getByTestId('scratch-note-title').dblclick();
+  const titleDialog = page.getByRole('dialog', { name: 'Rename scratch note' });
+  await expect(titleDialog).toBeVisible();
+  await titleDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(titleDialog).toBeHidden();
 
   await page.getByRole('button', { name: 'Rename', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Rename scratch note' });

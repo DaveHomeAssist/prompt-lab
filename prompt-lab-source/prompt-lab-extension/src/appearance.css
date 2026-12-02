@@ -1,0 +1,178 @@
+html {
+  font-size: var(--pl-text-size, 16px);
+}
+
+.pl-app-shell {
+  font-family: var(--pl-app-font, system-ui, sans-serif);
+}
+
+.pl-scratch-workspace {
+  font-family: var(--pl-scratch-font, inherit);
+}
+
+.pl-app-shell textarea,
+.pl-app-shell input,
+.pl-app-shell select,
+.pl-scratch-workspace textarea {
+  font-family: inherit;
+}
+
+.pl-app-shell pre,
+.pl-app-shell code,
+.pl-app-shell kbd,
+.pl-app-shell .font-mono,
+.pl-scratch-workspace pre,
+.pl-scratch-workspace code,
+.pl-scratch-workspace .font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.pl-dictation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.pl-dictation-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2rem;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pl-dictation-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pl-dictation-fallback,
+.pl-dictation-status {
+  font-size: 0.65rem;
+  line-height: 1.3;
+  max-width: 14rem;
+}
+
+.pl-dictation-dot[data-recording='true'] {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #ef4444;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  animation: pl-dictation-pulse 1.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-dictation-dot[data-recording='true'] {
+    animation: none;
+  }
+}
+
+@keyframes pl-dictation-pulse {
+  70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.md-toggle {
+  margin: 0.35rem 0;
+}
+
+.md-toggle summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.md-color-orange { color: #fb7a55; }
+.md-color-red { color: #fb7185; }
+.md-color-amber { color: #fbbf24; }
+.md-color-green { color: #4ade80; }
+.md-color-blue { color: #60a5fa; }
+.md-color-violet { color: #c4b5fd; }
+.md-color-slate { color: #cbd5e1; }
+
+[data-theme='light'] .md-color-orange { color: #c2410c; }
+[data-theme='light'] .md-color-red { color: #be123c; }
+[data-theme='light'] .md-color-amber { color: #b45309; }
+[data-theme='light'] .md-color-green { color: #15803d; }
+[data-theme='light'] .md-color-blue { color: #1d4ed8; }
+[data-theme='light'] .md-color-violet { color: #6d28d9; }
+[data-theme='light'] .md-color-slate { color: #475569; }
+
+.pl-color-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.pl-color-swatch[data-color='orange'] { background: #fb7a55; }
+.pl-color-swatch[data-color='red'] { background: #fb7185; }
+.pl-color-swatch[data-color='amber'] { background: #fbbf24; }
+.pl-color-swatch[data-color='green'] { background: #4ade80; }
+.pl-color-swatch[data-color='blue'] { background: #60a5fa; }
+.pl-color-swatch[data-color='violet'] { background: #c4b5fd; }
+.pl-color-swatch[data-color='slate'] { background: #cbd5e1; }
+
+.pl-workspace-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.pl-workspace-preferences fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pl-workspace-preferences legend {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.15rem;
+}
+
+.pl-workspace-preferences label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pl-workspace-preferences select {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  background: transparent;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.pl-workspace-preferences-check {
+  flex-direction: row;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.pl-workspace-preferences p {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.45;
+  opacity: 0.8;
+}
