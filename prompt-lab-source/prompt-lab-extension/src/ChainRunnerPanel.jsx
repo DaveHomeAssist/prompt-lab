@@ -9,6 +9,7 @@ import { scanSensitiveData } from './piiScanner.js';
 import { listRunsByTrace } from './experimentStore.js';
 import { buildGraphDataset } from './runs/buildGraphDataset.js';
 import { applyProfilePreamble } from './lib/projectProfiles.js';
+import ProviderModelControl from './ProviderModelControl.jsx';
 import useLongRunNotice from './hooks/useLongRunNotice.js';
 
 /** The request Chain Lab actually sends, including the active profile preamble. */
@@ -141,6 +142,7 @@ export default function ChainRunnerPanel({ m, library, notify, copy, onSendToEdi
         </p>
         <button type="button" onClick={onClose} aria-label="Close chain lab" className={`ui-control px-2 py-1 rounded-lg text-xs ${m.btn} ${m.textAlt} transition-colors`}>Close</button>
       </div>
+      <ProviderModelControl m={m} disabled={running} />
 
       {chains.length === 0 ? (
         <p className={`text-xs ${m.textMuted}`}>
