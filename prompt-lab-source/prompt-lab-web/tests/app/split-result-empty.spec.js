@@ -49,6 +49,7 @@ test('default Split Pane shows the result empty state at 1440 and 375', async ({
   const resultPane = await page.locator('#create-result-pane').boundingBox();
   const frameBox = await page.locator('.pl-create-result-frame').boundingBox();
   expect(emptyBox.x).toBeGreaterThan(inputBox.x + inputBox.width - 8);
+  expect(await page.locator('#create-result-pane').evaluate(el => getComputedStyle(el).display)).toBe('flex');
   expect(Math.abs(sourcePane.height - resultPane.height)).toBeLessThan(2);
   expect(frameBox.height).toBeGreaterThan(resultPane.height - 4);
   const overflow = await page.evaluate(() => ({
@@ -63,6 +64,16 @@ test('default Split Pane shows the result empty state at 1440 and 375', async ({
   const workspace = await surfacePaint(page, '#prompt-lab-main');
   expect(workspace.opacity).toBe('1');
   await page.screenshot({ path: testInfo.outputPath('split-result-empty-1440.png'), animations: 'disabled' });
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.getByRole('group', { name: 'Workspace pane' }).getByRole('button', { name: 'Source', exact: true }).click();
+  await expect(input).toBeVisible();
+  await expect(empty).toBeHidden();
+  expect(await page.locator('#create-result-pane').evaluate(el => getComputedStyle(el).display)).toBe('none');
+  await page.getByRole('group', { name: 'Workspace pane' }).getByRole('button', { name: 'Result', exact: true }).click();
+  await expect(empty).toBeVisible();
+  await expect(input).toBeHidden();
+  expect(await page.locator('#create-result-pane').evaluate(el => getComputedStyle(el).display)).toBe('flex');
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole('group', { name: 'Workspace pane' }).getByRole('button', { name: 'Result', exact: true }).click();

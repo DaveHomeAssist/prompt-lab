@@ -1234,6 +1234,10 @@ textarea:disabled {
   }
   /* Same specificity as the hide rule above and later in source order, so it wins. */
   .pl-create-split[data-active-pane] .pl-create-split-pane[data-pane] { display: block; }
+  .pl-create-split:not(.is-flow) .pl-create-split-pane[data-pane='result'] {
+    display: flex;
+    flex-direction: column;
+  }
   .pl-create-split-pane[data-pane='source'] { padding-right: 0.25rem; }
 }
 
@@ -1528,10 +1532,14 @@ html[data-palette='ember'] .pl-app-shell[data-theme='light'] .pl-modal-panel,
 .pl-result-save-slot { --result-line: color-mix(in srgb, currentColor 13%, transparent); flex: 0 0 auto; }
 .pl-result-save-slot .pl-result-commit-bar { position: static; border: 1px solid var(--result-line); border-radius: 0.7rem; }
 .pl-create-result-frame { min-width: 0; min-height: 0; }
-.pl-create-split:not(.is-flow) .pl-create-split-pane[data-pane='result'] {
+/* Do not set display here. It shares specificity with the Source/Result hide
+   rule and would unhide Result while Source is selected below the 60rem
+   two-column breakpoint. Flex applies only for the selected Result pane, and
+   again inside the wide container query where both panes show. */
+.pl-create-split:not(.is-flow) .pl-create-split-pane[data-pane='result'] { overflow: hidden; }
+.pl-create-split:not(.is-flow)[data-active-pane='result'] .pl-create-split-pane[data-pane='result'] {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 .pl-create-split:not(.is-flow) .pl-create-result-frame {
   display: flex;
