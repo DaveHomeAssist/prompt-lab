@@ -80,10 +80,8 @@ export function ArtworkControls({ value, onChange, disabled = false, label = 'Ar
   const previewName = artwork.emoji || (artwork.image ? 'Image' : artwork.icon || 'No artwork yet');
   return <fieldset ref={pickerRef} className="pl-artwork-picker pl-artwork-picker-v2" disabled={disabled || reading}>
     <legend>{label}</legend>
-    <div className="pl-artwork-picker-preview">
-      <Artwork value={artwork} />
-      <div><strong>{previewName}</strong><small>Pick an icon, an emoji, or an image, then a color.</small></div>
-    </div>
+    <Artwork value={artwork} />
+    <div className="pl-artwork-picker-preview"><strong>{previewName}</strong><small>Pick an icon, an emoji, or an image, then a color.</small></div>
     {recent.entries.length > 0 && <div className="pl-artwork-recents">
       <div className="pl-artwork-recents-heading"><strong>Recently used</strong>{recent.entries.some(item => !item.pinned) && <button type="button" onClick={() => { if (recent.clear()) focusRecentChoice(); }}>Clear recently used</button>}</div>
       {recent.entries.some(item => item.pinned) && <small>Pinned choices stay when history is cleared.</small>}
