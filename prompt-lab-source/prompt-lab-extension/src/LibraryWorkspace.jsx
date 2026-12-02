@@ -4,8 +4,19 @@ import Ic from './icons';
 import { rememberArtwork } from './lib/recentArtwork.js';
 import ArtworkPopover from './ArtworkPopover.jsx';
 import ArtworkPicker, { Artwork } from './ArtworkPicker.jsx';
+import LibraryAutoSortDialog from './LibraryAutoSortDialog.jsx';
+import LibraryBulkEditDialog from './LibraryBulkEditDialog.jsx';
+import CustomLabelsPanel from './CustomLabelsPanel.jsx';
 import { suggestArtwork } from './lib/artworkSuggestions.js';
 import { LIBRARY_LAYOUTS, safeArtwork } from './lib/libraryPresentation.js';
+import { applyAutoSortRow } from './lib/libraryAutoSort.js';
+import { applyBulkPatch, freshestEntries, staleSelectionIds } from './lib/bulkLibraryEdit.js';
+import {
+  createLabel, entryMatchesLabel, labelColorFor, labelsFromEntries, readLabels, recolorLabel,
+  renameLabel, renameLabelOnEntry, stampLabelCatalog, writeLabels,
+} from './lib/customLabels.js';
+import { suggestTags } from './lib/tagSuggestions.js';
+import { useModelSuggestions } from './hooks/useModelSuggestions.js';
 import FollowUpOrigin from './FollowUpOrigin.jsx';
 import { matchesLibrarySearch } from './lib/libraryMatching.js';
 import { entryTimestamp as timestamp, filterSmartView, orderSmartView } from './lib/librarySmartViews.js';
@@ -161,6 +172,9 @@ const GOLDEN_RESPONSE_HINT = 'Pin a golden response from a Create run, or promot
 
 function InspectorContent({ m, selected, smartView, inspectorTab, detailsDraft, setDetailsDraft, detailsDirty, saveDetails, discardDetails, lib, canUseCollections, openBilling, copy, testCasesByPrompt, testCaseControls, profileSuggestion, onUseProfile, onArtworkChange }) {
   const content = entryText(selected);
+  const selectedTags = stringList(detailsDraft.tags);
+  const tagSource = `${detailsDraft.title}\n${content}`;
+  const tagAssist = useModelSuggestions('tags', tagSource, suggestTags(tagSource, { libraryTags: lib.allLibTags, selected: selectedTags }), { selected: selectedTags, limit: 6 });
   const variableNames = uniqueStrings([
     ...extractVars(selected.original || ''), ...extractVars(selected.enhanced || ''),
     ...(selected.inputs || []).map((input) => input.key),
@@ -179,6 +193,7 @@ function InspectorContent({ m, selected, smartView, inspectorTab, detailsDraft, 
       </div>
       <label>Compatibility<input value={detailsDraft.compatibility} onChange={(event) => setDetailsDraft((current) => ({ ...current, compatibility: event.target.value }))} placeholder="Claude, GPT, Gemini" disabled={smartView === 'trash'} /></label>
       <label>Tags<input value={detailsDraft.tags} onChange={(event) => setDetailsDraft((current) => ({ ...current, tags: event.target.value }))} placeholder="research, template" disabled={smartView === 'trash'} /></label>
+      {smartView !== 'trash' && tagAssist.ideas.length > 0 && <div role="group" aria-label="Suggested tags for this prompt">{tagAssist.ideas.map((idea) => <button key={`${idea.source}-${idea.text}`} type="button" onClick={() => setDetailsDraft((current) => ({ ...current, tags: uniqueStrings([current.tags, idea.text]).join(', ') }))}>{idea.source === 'model' ? `Model tag ${idea.text}` : `Suggest ${idea.text}`}</button>)}</div>}
       {profileSuggestion && smartView !== 'trash' && (
         <p className="pl-profile-suggestion">
           <span>Suggested profile: {profileSuggestion.name}{profileSuggestion.example ? ' (example)' : ''}</span>
@@ -338,6 +353,10 @@ export default function LibraryWorkspace({
   const resizeInspector = width => setInspectorWidth(clampWidth(width, INSPECTOR_WIDTH.min, layoutSize.inspectorMax));
   const [selectedId, setSelectedId] = useState(null);
   const [checkedIds, setCheckedIds] = useState([]);
+  const [labels, setLabels] = useState(() => readLabels());
+  const [labelFilter, setLabelFilter] = useState('');
+  const [showAutoSort, setShowAutoSort] = useState(false);
+  const [showBulkEdit, setShowBulkEdit] = useState(false);
   const [searchDraft, setSearchDraft] = useState(lib.search || '');
   const [localStatusFilter, setLocalStatusFilter] = useState('');
   const [profileFilter, setProfileFilter] = useState('');
@@ -510,16 +529,17 @@ export default function LibraryWorkspace({
     source = filterSmartView(source, smartView);
     if (smartView === 'collection') source = source.filter((entry) => folderMatches(entry.collection));
     if (smartView === 'tag') source = source.filter((entry) => (entry.tags || []).includes(lib.activeTag));
+    if (labelFilter) source = source.filter((entry) => entryMatchesLabel(entry, labelFilter));
     if (smartView === 'trash') return source.sort((left, right) => timestamp(right.deletedAt) - timestamp(left.deletedAt));
     return orderSmartView(source, smartView, lib.sortBy);
-  }, [lib.activeCollection, lib.activeTag, lib.library, lib.sortBy, lib.trash, searchDraft, smartView, statusFilter, profileFilter, folderRecords]);
+  }, [lib.activeCollection, lib.activeTag, lib.library, lib.sortBy, lib.trash, searchDraft, smartView, statusFilter, profileFilter, folderRecords, labelFilter]);
 
   const checkedEntries = useMemo(() => {
     const ids = new Set(checkedIds);
     return entries.filter((entry) => ids.has(entry.id));
   }, [checkedIds, entries]);
   const allVisibleChecked = entries.length > 0 && entries.every((entry) => checkedIds.includes(entry.id));
-  const hasFilters = smartView !== 'all' || Boolean(searchDraft.trim() || statusFilter || profileFilter || lib.activeCollection || lib.activeTag);
+  const hasFilters = smartView !== 'all' || Boolean(searchDraft.trim() || statusFilter || profileFilter || lib.activeCollection || lib.activeTag || labelFilter);
 
   const closeInspector = () => setSelectedId(null);
   const chooseView = (nextView) => {
@@ -534,10 +554,72 @@ export default function LibraryWorkspace({
   // valid and is kept. A Recently Deleted selection does not exist in All
   // prompts and is dropped.
   const clearFilters = () => {
-    setSmartView('all'); setSearchDraft(''); setStatusFilter(''); setProfileFilter(''); lib.setSearch('');
+    setSmartView('all'); setSearchDraft(''); setStatusFilter(''); setProfileFilter(''); setLabelFilter(''); lib.setSearch('');
     lib.setActiveTag(null); lib.setActiveCollection(null);
     if (smartView === 'trash') setCheckedIds([]);
   };
+  const saveLibraryEntry = async (id, updater) => {
+    if (typeof lib.saveEntryDetails === 'function') return (await lib.saveEntryDetails(id, updater)) === true;
+    const changed = lib.updateEntries?.([id], updater);
+    return changed > 0;
+  };
+  const freshLibrary = () => freshestEntries(lib.library, globalThis.localStorage?.getItem('pl2-library') || '');
+  const applyAutoSort = async (rows) => {
+    const fresh = freshLibrary();
+    if (staleSelectionIds(rows.map((row) => ({ id: row.id, revision: row.revision })), fresh).length) return { ok: false, reason: 'stale' };
+    for (const row of rows) {
+      const ok = await saveLibraryEntry(row.id, (entry) => applyAutoSortRow(entry, row));
+      if (!ok) return { ok: false, reason: 'write' };
+    }
+    setAnnouncement(`Organized ${rows.length} ${rows.length === 1 ? 'prompt' : 'prompts'}.`);
+    return { ok: true };
+  };
+  const applyBulkEdit = async ({ patch, snapshots }) => {
+    if (staleSelectionIds(snapshots, freshLibrary()).length) return { ok: false, reason: 'stale' };
+    for (const snapshot of snapshots) {
+      const ok = await saveLibraryEntry(snapshot.id, (entry) => applyBulkPatch(entry, patch));
+      if (!ok) return { ok: false, reason: 'write' };
+    }
+    setAnnouncement(`Updated ${snapshots.length} ${snapshots.length === 1 ? 'prompt' : 'prompts'}.`);
+    setCheckedIds([]);
+    return { ok: true };
+  };
+  const persistLabelCatalog = async (next) => {
+    if (!writeLabels(next)) return { ok: false, error: 'Labels could not be saved on this device.' };
+    setLabels(next);
+    const carrier = (lib.library || []).find((entry) => Array.isArray(entry.metadata?.labelCatalog)) || lib.library?.[0];
+    if (carrier) {
+      const ok = await saveLibraryEntry(carrier.id, (entry) => stampLabelCatalog(entry, next));
+      if (!ok) return { ok: false, error: 'Labels are saved on this device, but the library copy was not updated. Try again.' };
+    }
+    return { ok: true };
+  };
+  const createCustomLabel = async (input) => {
+    const result = createLabel(labels, input);
+    if (!result.ok) return result;
+    return persistLabelCatalog(result.labels);
+  };
+  const renameCustomLabel = async (id, name) => {
+    const result = renameLabel(labels, id, name);
+    if (!result.ok) return result;
+    const affected = (lib.library || []).filter((entry) => entryMatchesLabel(entry, result.previousName));
+    for (const entry of affected) {
+      const ok = await saveLibraryEntry(entry.id, (row) => renameLabelOnEntry(row, result.previousName, result.label.name));
+      if (!ok) return { ok: false, error: 'The rename stopped before every prompt was saved. Run it again to finish.' };
+    }
+    return persistLabelCatalog(result.labels);
+  };
+  const recolorCustomLabel = async (id, color) => {
+    const result = recolorLabel(labels, id, color);
+    if (!result.ok) return result;
+    return persistLabelCatalog(result.labels);
+  };
+  useEffect(() => {
+    const adopted = labelsFromEntries(lib.library, readLabels());
+    const current = readLabels();
+    if (JSON.stringify(adopted) === JSON.stringify(current)) return;
+    if (writeLabels(adopted)) setLabels(adopted);
+  }, [lib.library]);
   const saveDetails = async () => {
     if (!selected || smartView === 'trash' || renameSavingRef.current || !detailsDraft.title.trim()) return;
     const update = (entry) => ({
@@ -666,6 +748,7 @@ export default function LibraryWorkspace({
       <section><p className="pl-eyebrow">Tags</p><div className="pl-library-tag-cloud">
         {lib.allLibTags.map((tag) => <button key={tag} type="button" aria-pressed={smartView === 'tag' && lib.activeTag === tag} onClick={() => { setSmartView('tag'); setCheckedIds([]); setSelectedId(null); lib.setActiveCollection(null); lib.setActiveTag(tag); if (compact) setDrawerOpen(false); }}>#{tag}</button>)}
       </div></section>
+      <CustomLabelsPanel labels={labels} active={labelFilter} onCreate={createCustomLabel} onRename={renameCustomLabel} onRecolor={recolorCustomLabel} onFilter={setLabelFilter} />
       <button type="button" className="pl-trash-link" aria-current={smartView === 'trash' ? 'page' : undefined} onClick={() => chooseView('trash')}><Ic n="Trash2" size={14} /><span>Recently Deleted</span><small>{lib.trash.length}</small></button>
       <small className="pl-trash-retention-note">Items are permanently removed after 30 days.</small>
     </aside>
@@ -687,6 +770,7 @@ export default function LibraryWorkspace({
       <header className="pl-library-toolbar">
         <button type="button" className="pl-secondary-button" aria-label={drawerOpen ? 'Hide Library drawer' : 'Show Library drawer'} aria-expanded={drawerOpen} aria-controls="library-drawer" onClick={() => setDrawerOpen(value => !value)}><Ic n="FolderOpen" size={14} /> Views</button>
         <label className="pl-library-search"><span className="sr-only">Search prompts</span><Ic n="Search" size={14} /><input data-testid="library-search" value={searchDraft} onChange={(event) => { setSearchDraft(event.target.value); lib.setSearch(event.target.value); }} placeholder="Search title, text, tags, metadata…" /></label>
+        <button type="button" className="pl-primary-button pl-auto-sort-button" onClick={() => setShowAutoSort(true)} disabled={smartView === 'trash' || entries.length === 0}>Auto-sort</button>
         <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="deprecated">Deprecated</option><option value={STATUS_NOT_SET}>Not set</option></select>
         <select aria-label="Filter by project profile" value={profileFilter} onChange={(event) => setProfileFilter(event.target.value)}>
           <option value="">All profiles</option>
@@ -714,6 +798,7 @@ export default function LibraryWorkspace({
         {profileFilter && <FilterChip label={`Profile: ${profileFilter === PROFILE_NONE ? 'none' : (projectProfiles.find((profile) => profile.id === profileFilter)?.name || 'Removed profile')}`} onRemove={() => setProfileFilter('')} />}
         {lib.activeCollection && <FilterChip label={`Collection: ${lib.activeCollection}`} onRemove={() => { lib.setActiveCollection(null); setSmartView('all'); }} />}
         {lib.activeTag && <FilterChip label={`Tag: ${lib.activeTag}`} onRemove={() => { lib.setActiveTag(null); setSmartView('all'); }} />}
+        {labelFilter && <FilterChip label={`Label: ${labelFilter}`} onRemove={() => setLabelFilter('')} />}
         <button type="button" className="pl-library-clear-filters" onClick={clearFilters}>Clear all</button>
       </div>}
 
@@ -725,6 +810,7 @@ export default function LibraryWorkspace({
         </> : <>
           {canUseCollections ? <label>Move to<select aria-label="Move selected prompts to collection" value={bulkCollection} onChange={(event) => { const value = event.target.value; setBulkCollection(value); if (value) runBulk(() => lib.moveEntriesToCollection(checkedIds, value), `Moved ${checkedIds.length} prompts to ${value}.`); }}><option value="">Choose…</option>{lib.collections.map((item) => <option key={item}>{item}</option>)}</select></label> : <button type="button" onClick={() => openBilling?.('collections')}>Collections<ProBadge /></button>}
           <label>Add tag<input value={bulkTag} onChange={(event) => setBulkTag(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && bulkTag.trim()) { const tag = bulkTag.trim(); runBulk(() => lib.addTagToEntries(checkedIds, tag), `Added #${tag} to ${checkedIds.length} prompts.`); setBulkTag(''); } }} placeholder="Type + Enter" /></label>
+          <button type="button" onClick={() => setShowBulkEdit(true)}>Edit selected</button>
           <button type="button" onClick={() => runBulk(() => lib.updateEntries(checkedIds, (entry) => ({ ...entry, favorite: true })), `Favorited ${checkedIds.length} prompts.`)}><Ic n="Star" size={13} /> Favorite</button>
           <button type="button" onClick={() => runBulk(() => lib.updateEntries(checkedIds, (entry) => ({ ...entry, favorite: false })), `Unfavorited ${checkedIds.length} prompts.`)}>Unfavorite</button>
           <button type="button" onClick={() => runBulk(() => checkedEntries.forEach((entry) => lib.duplicateEntry(entry.id)), `Duplicated ${checkedIds.length} prompts.`)}><Ic n="CopyPlus" size={13} /> Duplicate</button>
@@ -735,6 +821,8 @@ export default function LibraryWorkspace({
         <button type="button" onClick={() => setCheckedIds([])}>Clear selection</button>
       </div>}
 
+      {showAutoSort && smartView !== 'trash' && <LibraryAutoSortDialog entries={entries} onClose={() => setShowAutoSort(false)} onApply={applyAutoSort} />}
+      {showBulkEdit && smartView !== 'trash' && <LibraryBulkEditDialog entries={checkedEntries} labels={labels} onClose={() => setShowBulkEdit(false)} onApply={applyBulkEdit} />}
       {artworkTarget && smartView !== 'trash' && lib.library.some(entry => entry.id === artworkTarget.id) && <ArtworkPopover key={artworkTarget.id} entry={lib.library.find(entry => entry.id === artworkTarget.id)} trigger={artworkTarget.trigger} onSave={saveCardArtwork} onClose={() => setArtworkTarget(null)} />}
       {artworkHistoryError && <p role="status" className="pl-artwork-history-error">{artworkHistoryError}</p>}
       {renameError && !selected && <p role="alert" className="pl-artwork-history-error">{renameError}</p>}
@@ -779,7 +867,10 @@ export default function LibraryWorkspace({
                 onDoubleClick={editingTitle || smartView === 'trash' ? undefined : event => {
                   event.stopPropagation();
                   beginRename(entry, 'card', event.currentTarget.closest('article'));
-                }}><span aria-hidden={editingTitle || undefined}>{entry.title}</span>{editingTitle && titleInput()}</strong>{entry.favorite && <Ic n="Star" size={12} className="text-amber-400" />}{entry.metadata?.suite?.verdict && <span className={entry.metadata.suite.verdict === 'pass' ? 'pl-suite-pass' : 'pl-suite-fail'}>{entry.metadata.suite.verdict === 'pass' ? '✓ suite' : '✗ suite'}</span>}</span><span className="pl-library-card-excerpt">{entryText(entry).slice(0, layout === 'tiles' ? 180 : 260)}</span><span className="pl-library-card-labels">{entry.collection && <span>{entry.collection}</span>}{(entry.tags || []).slice(0, 4).map((tag) => <span key={tag}>#{tag}</span>)}</span></span>
+                }}><span aria-hidden={editingTitle || undefined}>{entry.title}</span>{editingTitle && titleInput()}</strong>{entry.favorite && <Ic n="Star" size={12} className="text-amber-400" />}{entry.metadata?.suite?.verdict && <span className={entry.metadata.suite.verdict === 'pass' ? 'pl-suite-pass' : 'pl-suite-fail'}>{entry.metadata.suite.verdict === 'pass' ? '✓ suite' : '✗ suite'}</span>}</span><span className="pl-library-card-excerpt">{entryText(entry).slice(0, layout === 'tiles' ? 180 : 260)}</span><span className="pl-library-card-labels">{entry.collection && <span>{entry.collection}</span>}{(entry.tags || []).slice(0, 4).map((tag) => {
+                const color = labelColorFor(tag, labels);
+                return <span key={tag} className={color ? 'pl-label-chip' : undefined} data-label-color={color || undefined}>{color ? <span className="pl-label-dot" aria-hidden="true" /> : null}#{tag}</span>;
+              })}</span></span>
               <span className="pl-library-card-meta"><span title={`${getVersionCount(entry)} version${getVersionCount(entry) === 1 ? '' : 's'}, including the current one`}>{getVersionCount(entry)} ver</span><span>{entry.useCount || 0} uses</span><time>{smartView === 'trash' ? trashExpiryLabel(entry) : formatEntryDate(entry)}</time></span>
             </CardBody>
             <div className="pl-library-card-actions">

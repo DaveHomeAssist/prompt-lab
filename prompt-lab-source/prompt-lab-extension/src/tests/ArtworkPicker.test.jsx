@@ -87,3 +87,18 @@ it('pins and removes individual recent choices without selecting or clearing ass
   expect(document.querySelector('output')).toHaveTextContent('Star');
   await waitFor(() => expect(screen.getByLabelText('Prompt artwork emoji')).toHaveFocus());
 });
+
+it('picks an emoji from the built-in grid and keeps a color on the artwork', () => {
+  render(<Picker />);
+  fireEvent.click(document.querySelector('summary'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Use emoji 🧪' }));
+  expect(document.querySelector('output').textContent).toContain('🧪');
+  fireEvent.click(screen.getByRole('button', { name: 'Prompt artwork color: Leaf' }));
+  const saved = JSON.parse(document.querySelector('output').textContent);
+  expect(saved.emoji).toBe('🧪');
+  expect(saved.color).toBe('leaf');
+  expect(document.querySelector('.pl-artwork')).toHaveAttribute('data-artwork-color', 'leaf');
+  fireEvent.click(screen.getByRole('button', { name: 'Prompt artwork color: None' }));
+  expect(JSON.parse(document.querySelector('output').textContent).color).toBeUndefined();
+});
