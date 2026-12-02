@@ -200,4 +200,35 @@ describe('ScratchSidePanel', () => {
     expect(screen.getByLabelText('Note name')).toHaveValue('Pinned plan');
     expect(screen.getByRole('button', { name: 'Dictate into scratch' })).toBeInTheDocument();
   });
+
+  it('ends dictation before switching notes so speech stays on the note that was open', () => {
+    class Recognition {
+      constructor() { Recognition.latest = this; }
+      start() {}
+      stop() { this.stopped = true; this.onend?.(); }
+      abort() { this.onend?.(); }
+    }
+    window.SpeechRecognition = Recognition;
+    try {
+      renderPanel();
+      const field = editor();
+      field.setSelectionRange(field.value.length, field.value.length);
+      fireEvent.click(screen.getByRole('button', { name: 'Dictate into scratch' }));
+      act(() => {
+        Recognition.latest.onresult({ results: [{ isFinal: true, 0: { transcript: ' extra' } }] });
+      });
+      expect(field).toHaveValue('First idea extra');
+      const recognition = Recognition.latest;
+      fireEvent.click(within(list()).getByRole('button', { name: /Pinned plan/ }));
+      expect(field).toHaveValue('Plan text');
+      act(() => {
+        recognition.onresult({ results: [{ isFinal: false, 0: { transcript: ' leaked' } }] });
+      });
+      expect(field).toHaveValue('Plan text');
+      expect(storedPad('a').content).toBe('First idea extra');
+      expect(storedPad('b').content).toBe('Plan text');
+    } finally {
+      delete window.SpeechRecognition;
+    }
+  });
 });

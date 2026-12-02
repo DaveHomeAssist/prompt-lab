@@ -79,6 +79,61 @@ describe('DictationControl', () => {
     expect(FakeRecognition.latest.aborted).toBe(true);
   });
 
+  it('appends the next utterance after the recognizer restarts', () => {
+    window.SpeechRecognition = FakeRecognition;
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate prompt' }));
+    act(() => {
+      FakeRecognition.latest.onresult({ results: [{ isFinal: true, 0: { transcript: 'world ' } }] });
+    });
+    act(() => { FakeRecognition.latest.onend(); });
+    act(() => {
+      FakeRecognition.latest.onresult({ results: [{ isFinal: false, 0: { transcript: 'again' } }] });
+    });
+    expect(screen.getByRole('textbox', { name: 'Draft' })).toHaveValue('Hello world again');
+  });
+
+  it('stops a live session before the caller changes documents', () => {
+    window.SpeechRecognition = FakeRecognition;
+    const stops = [];
+    function SwitchingHarness() {
+      const [text, setText] = useState('Alpha');
+      const [note, setNote] = useState('alpha');
+      return (
+        <>
+          <textarea aria-label="Draft" value={text} onChange={(event) => setText(event.target.value)} />
+          <button type="button" onClick={() => {
+            stops.at(-1)?.();
+            setNote('beta');
+            setText('Beta');
+          }}>Switch note</button>
+          <DictationControl
+            key={note}
+            label="Dictate prompt"
+            bindStop={(stop) => { stops.push(stop); }}
+            getText={() => text}
+            getSelection={() => ({ start: text.length, end: text.length })}
+            applyText={(next) => setText(next)}
+          />
+          <span>{note}</span>
+        </>
+      );
+    }
+    render(<SwitchingHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate prompt' }));
+    act(() => {
+      FakeRecognition.latest.onresult({ results: [{ isFinal: true, 0: { transcript: ' spoken' } }] });
+    });
+    expect(screen.getByRole('textbox', { name: 'Draft' })).toHaveValue('Alpha spoken');
+    const recognition = FakeRecognition.latest;
+    fireEvent.click(screen.getByRole('button', { name: 'Switch note' }));
+    expect(screen.getByRole('textbox', { name: 'Draft' })).toHaveValue('Beta');
+    act(() => {
+      recognition.onresult({ results: [{ isFinal: false, 0: { transcript: ' leaked' } }] });
+    });
+    expect(screen.getByRole('textbox', { name: 'Draft' })).toHaveValue('Beta');
+  });
+
   it('uses the prefixed recognizer and explains a denied microphone', () => {
     window.webkitSpeechRecognition = FakeRecognition;
     FakeRecognition.errorOnStart = 'not-allowed';

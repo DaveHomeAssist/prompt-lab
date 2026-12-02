@@ -65,10 +65,21 @@ export function startDictationSession({
   let stopped = false;
   let cancelled = false;
   let active = false;
+  // Chrome ends a continuous session on a pause and starts a new result list.
+  // Speech from the ended session has to travel with the next one, or the
+  // field is rewritten from the original caret and the earlier words vanish.
+  let carried = '';
+  let sessionSpoken = '';
 
   recognition.onresult = (event) => {
     if (cancelled || stopped) return;
-    onUpdate?.(transcriptFromResults(event?.results));
+    const transcript = transcriptFromResults(event?.results);
+    sessionSpoken = transcript.text;
+    onUpdate?.({
+      committed: carried + transcript.committed,
+      interim: transcript.interim,
+      text: carried + transcript.text,
+    });
   };
   recognition.onerror = (event) => {
     const kind = describeDictationError(event?.error);
@@ -81,6 +92,8 @@ export function startDictationSession({
       onState?.('idle');
       return;
     }
+    carried += sessionSpoken;
+    sessionSpoken = '';
     try {
       recognition.start();
     } catch {

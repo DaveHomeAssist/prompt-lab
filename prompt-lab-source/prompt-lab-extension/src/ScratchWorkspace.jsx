@@ -208,6 +208,7 @@ export default function ScratchWorkspace({
   const sidebarRef = useRef(null);
 
   const textareaRef = useRef(null);
+  const stopDictationRef = useRef(() => {});
   const noteSearchRef = useRef(null);
   const timerRef = useRef(null);
   const savedStateTimerRef = useRef(null);
@@ -551,11 +552,14 @@ export default function ScratchWorkspace({
 
   const updatePadMetadata = (patch) => updatePadMetadataById(activePad?.id, patch);
 
+  const endDictation = () => stopDictationRef.current();
+
   const selectPad = (padId) => {
     if (padId === padsStateRef.current.activePadId) {
       if (isCompact) setCompactPane('editor');
       return;
     }
+    endDictation();
     const flushed = flushActivePad({ silent: true });
     if (!flushed.ok) {
       notify?.('This note could not be saved. Free storage or copy it before switching.');
@@ -590,6 +594,7 @@ export default function ScratchWorkspace({
     const name = nameDialog.value.trim();
     if (!name) return;
     if (nameDialog.mode === 'create') {
+      endDictation();
       if (!flushActivePad({ silent: true }).ok) return;
       const now = Date.now();
       const pad = normalizeScratchPad({ id: buildPadId(), name, content: '', createdAt: now, updatedAt: now });
@@ -613,6 +618,7 @@ export default function ScratchWorkspace({
   };
 
   const duplicatePad = () => {
+    endDictation();
     if (!activePad || !flushActivePad({ silent: true }).ok) return;
     const source = padsStateRef.current.pads.find((pad) => pad.id === activePad.id) || activePad;
     const now = Date.now();
@@ -641,6 +647,7 @@ export default function ScratchWorkspace({
 
   const confirmDestructiveAction = () => {
     if (!confirmDialog || !activePad) return;
+    endDictation();
     if (confirmDialog.action === 'clear') {
       const now = Date.now();
       const nextState = {
@@ -946,6 +953,7 @@ export default function ScratchWorkspace({
               }} className={`ui-control rounded-lg px-2.5 py-2 text-xs ${m.btn || ''}`}>{noteFocused ? 'Exit focus' : 'Focus note'}</button>
               <DictationControl
                 label="Dictate into scratch"
+                bindStop={(stop) => { stopDictationRef.current = stop; }}
                 disabled={migrationReadFailedRef.current || durability.bootFailed}
                 getText={() => textRef.current || ''}
                 getSelection={() => {

@@ -47,6 +47,28 @@ describe('dictation helpers', () => {
     });
   });
 
+  it('keeps speech from an ended recognition session when the next one starts', () => {
+    const updates = [];
+    let recognition;
+    class Recognition {
+      constructor() { recognition = this; }
+      start() { this.starts = (this.starts || 0) + 1; }
+      stop() { this.onend?.(); }
+      abort() { this.onend?.(); }
+    }
+    const session = startDictationSession({
+      Recognition,
+      onUpdate: (transcript) => updates.push(transcript.text),
+      onState: () => {},
+    });
+    recognition.onresult({ results: [{ isFinal: true, 0: { transcript: 'hello ' } }] });
+    recognition.onend();
+    recognition.onresult({ results: [{ isFinal: false, 0: { transcript: 'world' } }] });
+    expect(updates).toEqual(['hello ', 'hello world']);
+    expect(recognition.starts).toBe(2);
+    session.stop();
+  });
+
   it('reports an unsupported session instead of throwing', () => {
     const states = [];
     const session = startDictationSession({ onState: (state) => states.push(state) });

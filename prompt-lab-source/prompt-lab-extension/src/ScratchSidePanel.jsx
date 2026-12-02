@@ -56,6 +56,7 @@ export default function ScratchSidePanel({
   const textRef = useRef('');
   const timerRef = useRef(null);
   const textareaRef = useRef(null);
+  const stopDictationRef = useRef(() => {});
 
   const activePad = padsState.pads.find((pad) => pad.id === padsState.activePadId) || padsState.pads[0];
   const orderedPads = useMemo(() => orderPads(padsState.pads), [padsState.pads]);
@@ -199,8 +200,11 @@ export default function ScratchSidePanel({
     timerRef.current = setTimeout(() => commit(value), AUTOSAVE_MS);
   };
 
+  const endDictation = () => stopDictationRef.current();
+
   const selectPad = (padId) => {
     if (padId === padsRef.current.activePadId) return;
+    endDictation();
     if (!flush()) return;
     const result = persist({ ...padsRef.current, activePadId: padId });
     if (!result.ok) { setSaveState('error'); return; }
@@ -235,6 +239,7 @@ export default function ScratchSidePanel({
   };
 
   const createPad = () => {
+    endDictation();
     if (!flush()) return;
     const now = Date.now();
     const current = padsRef.current;
@@ -320,6 +325,7 @@ export default function ScratchSidePanel({
         />
         <DictationControl
           label="Dictate into scratch"
+          bindStop={(stop) => { stopDictationRef.current = stop; }}
           disabled={readFailed}
           getText={() => textRef.current || ''}
           getSelection={() => {

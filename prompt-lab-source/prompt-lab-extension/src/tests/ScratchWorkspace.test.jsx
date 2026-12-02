@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ScratchWorkspace from '../ScratchWorkspace.jsx';
 import { SCRATCH_KEY, SCRATCH_SCHEMA_VERSION_KEY } from '../lib/scratchSchema.js';
@@ -142,4 +142,36 @@ it('renames a scratchpad from a double-click on the title and on a note row', ()
 it('shows dictation on the scratch editor', () => {
   render(<ScratchWorkspace m={{}} notify={vi.fn()} />);
   expect(screen.getByRole('button', { name: 'Dictate into scratch' })).toBeInTheDocument();
+});
+
+it('ends dictation before a note switch so later speech cannot replace the next note', () => {
+  class Recognition {
+    constructor() { Recognition.latest = this; }
+    start() {}
+    stop() { this.stopped = true; this.onend?.(); }
+    abort() { this.onend?.(); }
+  }
+  window.SpeechRecognition = Recognition;
+  seedTwoNotes();
+  try {
+    render(<ScratchWorkspace m={{}} notify={vi.fn()} />);
+    const editor = screen.getByRole('textbox', { name: 'Scratchpad' });
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate into scratch' }));
+    act(() => {
+      Recognition.latest.onresult({ results: [{ isFinal: true, 0: { transcript: ' extra' } }] });
+    });
+    expect(editor).toHaveValue('Alpha body text extra');
+    const recognition = Recognition.latest;
+    fireEvent.click(screen.getByRole('button', { name: /Beta note/ }));
+    expect(editor).toHaveValue('Beta body text');
+    act(() => {
+      recognition.onresult({ results: [{ isFinal: false, 0: { transcript: ' leaked' } }] });
+    });
+    expect(editor).toHaveValue('Beta body text');
+    expect(JSON.parse(localStorage.getItem(SCRATCH_KEY)).pads.find((pad) => pad.id === 'one').content).toBe('Alpha body text extra');
+    expect(JSON.parse(localStorage.getItem(SCRATCH_KEY)).pads.find((pad) => pad.id === 'two').content).toBe('Beta body text');
+  } finally {
+    delete window.SpeechRecognition;
+  }
 });

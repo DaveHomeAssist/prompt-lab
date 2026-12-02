@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import Ic from './icons.jsx';
 import useDictation from './hooks/useDictation.js';
 
@@ -15,10 +15,18 @@ export default function DictationControl({
   applyText,
   disabled = false,
   label = 'Dictate',
+  bindStop,
 }) {
   const dictation = useDictation({ getText, getSelection, applyText, disabled });
   const fallback = FALLBACK[dictation.status];
   const fallbackId = useId();
+  const stopRef = useRef(dictation.stop);
+  stopRef.current = dictation.stop;
+  useEffect(() => {
+    if (typeof bindStop !== 'function') return undefined;
+    bindStop(() => stopRef.current());
+    return () => bindStop(() => {});
+  }, [bindStop]);
 
   if (dictation.status === 'recording') {
     return (
