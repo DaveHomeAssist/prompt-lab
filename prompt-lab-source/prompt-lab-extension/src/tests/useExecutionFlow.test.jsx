@@ -190,6 +190,8 @@ describe('useExecutionFlow', () => {
   let idCounter;
 
   beforeEach(() => {
+    localStorage.removeItem('pl2-provider-settings');
+    localStorage.removeItem('pl2-generation-options-v1');
     vi.clearAllMocks();
     for (const key of Object.keys(testCasesByPrompt)) delete testCasesByPrompt[key];
     parseEnhancedPayload.mockImplementation((text) => ({
@@ -764,6 +766,55 @@ describe('useExecutionFlow', () => {
     act(() => result.current.setRaw('A different prompt'));
     await act(async () => send());
     expect(callModel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['openai', 'openaiModel', 'gpt-4o', 16384],
+    ['gemini', 'geminiModel', 'gemini-2.0-flash', 8192],
+    ['openrouter', 'openrouterModel', 'anthropic/claude-sonnet-4.6', 65536],
+    ['anthropic', 'anthropicModel', 'claude-sonnet-4-6', 65536],
+  ])('sizes enhance output for %s and sends that provider model', async (provider, field, model, budget) => {
+    localStorage.setItem('pl2-provider-settings', JSON.stringify({
+      provider,
+      [field]: model,
+      apiKey: 'sk-ant-present',
+      anthropicModel: 'claude-sonnet-4-6',
+    }));
+    callModel.mockResolvedValue({
+      text: 'A substantially different rewritten prompt with a concrete task, a required output, and an explicit constraint.',
+      provider,
+      model,
+    });
+    const { result } = renderExecutionFlow({ raw: 'x'.repeat(20000) });
+    await act(async () => { await result.current.enhanceWithMode('expanded'); });
+    expect(callModel.mock.calls[0][0]).toMatchObject({ provider, model, max_tokens: budget });
+    expect(callModel.mock.calls[0][0].max_tokens).toBeLessThanOrEqual(budget);
+  });
+
+  it('reclamps a prebuilt Claude payload to the selected OpenAI model', async () => {
+    localStorage.setItem('pl2-provider-settings', JSON.stringify({
+      provider: 'openai',
+      openaiModel: 'gpt-4o',
+      apiKey: 'sk-ant-present',
+      anthropicModel: 'claude-sonnet-4-6',
+    }));
+    callModel.mockResolvedValue({
+      text: 'A substantially different rewritten prompt with a concrete task and a required output format.',
+      provider: 'openai',
+      model: 'gpt-4o',
+    });
+    const { result } = renderExecutionFlow({ raw: 'Explain the design' });
+    await act(async () => {
+      await result.current.enhance({
+        model: 'claude-sonnet-4-6',
+        provider: 'anthropic',
+        max_tokens: 128000,
+        messages: [{ role: 'user', content: 'Explain the design in detail' }],
+      }, { modeId: 'expanded' });
+    });
+    expect(callModel.mock.calls[0][0].provider).toBe('openai');
+    expect(callModel.mock.calls[0][0].model).toBe('gpt-4o');
+    expect(callModel.mock.calls[0][0].max_tokens).toBe(16384);
   });
 
   it('sizes the output budget for the selected provider, not the first configured key', async () => {

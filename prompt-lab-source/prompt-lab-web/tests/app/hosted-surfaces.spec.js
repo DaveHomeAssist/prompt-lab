@@ -184,13 +184,19 @@ test('Reset Draft requires confirmation and restores the cleared desktop draft',
   const promptInput = page.getByTestId('prompt-input');
   await promptInput.fill('Keep this draft until I explicitly reset it.');
 
-  await page.getByRole('button', { name: 'Reset Draft' }).click();
+  const resetDraft = async () => {
+    const button = page.getByRole('button', { name: 'Reset Draft' });
+    if (!(await button.isVisible())) await page.getByTestId('editor-more-actions').locator('summary').click();
+    await button.click();
+  };
+
+  await resetDraft();
   const dialog = page.getByRole('dialog', { name: 'Reset this draft?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(promptInput).toHaveValue('Keep this draft until I explicitly reset it.');
 
-  await page.getByRole('button', { name: 'Reset Draft' }).click();
+  await resetDraft();
   await dialog.getByRole('button', { name: 'Reset draft' }).click();
   await expect(promptInput).toHaveValue('');
   await page.reload();

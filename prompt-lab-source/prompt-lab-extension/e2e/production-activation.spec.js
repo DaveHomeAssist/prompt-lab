@@ -102,12 +102,13 @@ for (const width of [375, 1440]) {
       const editingContext = page.getByRole('region', { name: 'Editing context' });
       await expect(editingContext).toContainText('New unsaved prompt');
       phase('verify restored generation defaults');
+      await expect(page.getByRole('radio', { name: 'Expanded' })).toBeChecked();
+      await expect(page.getByRole('radiogroup', { name: 'Preferred primary candidate' }).getByRole('radio')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
+      await expect(page.getByRole('radio', { name: 'Image' })).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'Code' })).toBeVisible();
       const generationOptions = page.locator('details').filter({ hasText: 'Generation options' });
       await generationOptions.locator('summary').click();
-      const strategies = generationOptions.getByLabel('Preferred primary candidate');
-      await expect(strategies).toHaveValue('expanded');
-      await expect(strategies.locator('option')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
-      await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).not.toBeChecked();
+      await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).toBeChecked();
       // The removed control was "Format source as JSON" inside this panel.
       // Copy as… is a separate Free control in the Write action row. Its
       // accessible name includes "JSON messages", so a page-wide /JSON/i

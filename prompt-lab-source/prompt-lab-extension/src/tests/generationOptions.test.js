@@ -12,16 +12,29 @@ import { LINT_FIXES } from '../promptLint.js';
 const reconstruct = (parts, excluded) => parts.filter(part => part.t !== excluded).map(part => part.v).join('');
 
 describe('generation recalibration', () => {
-  it('defaults to Expanded without compulsory compressed or JSON alternatives', () => {
+  it('defaults to Expanded, Refined, and Rebuilt without compulsory compressed or JSON alternatives', () => {
     const options = normalizeGenerationOptions(null);
     expect(options).toEqual(DEFAULT_GENERATION_OPTIONS);
+    expect(options.alternatives).toBe(true);
     const text = buildGenerationSystemPrompt(options, ['Code']);
     expect(text).toContain('"primary_id":"expanded"');
-    expect(text).toContain('"variants":[]');
+    expect(text).toContain('"id":"refined"');
+    expect(text).toContain('"id":"rebuilt"');
     expect(text).not.toContain('Strict JSON');
     expect(text).not.toContain('Tighter');
+    expect(text).toContain('There is no shortening objective');
+    expect(text).toContain('genuinely different organization');
     expect(text).toContain('Preserve the requested ANSWER length and format');
     expect(text).toContain('Do not invent an audience');
+    const optedOut = buildGenerationSystemPrompt({ ...options, alternatives: false }, ['Code']);
+    expect(optedOut).toContain('"variants":[]');
+  });
+  it('restores the three-result default and keeps an explicit alternatives opt-out', () => {
+    expect(normalizeGenerationOptions({
+      version: 1, strategy: 'expanded', task: 'general', target: 'general', alternatives: false, budget: 'auto',
+    }).alternatives).toBe(true);
+    expect(normalizeGenerationOptions({ version: 1, task: 'code', alternatives: false })).toMatchObject({ task: 'code', alternatives: false });
+    expect(normalizeGenerationOptions({ version: 2, strategy: 'rebuilt', alternatives: false })).toMatchObject({ strategy: 'rebuilt', alternatives: false });
   });
   it('combines strategy, task and destination independently', () => {
     const options = resolveGenerationOptions('expanded', { task: 'code', target: 'claude' });
@@ -54,12 +67,19 @@ describe('generation recalibration', () => {
     expect(normalizeGenerationOptions({ task: 'injected', budget: -1, alternatives: 'true' })).toEqual(DEFAULT_GENERATION_OPTIONS);
   });
   it('budgets for input size and candidate count while honoring explicit limits', () => {
-    expect(generationOutputBudget('Short source', DEFAULT_GENERATION_OPTIONS)).toBe(8192);
+    const single = { ...DEFAULT_GENERATION_OPTIONS, alternatives: false };
+    expect(generationOutputBudget('Short source', single)).toBe(8192);
+    expect(generationOutputBudget('Short source', DEFAULT_GENERATION_OPTIONS)).toBe(32768);
     expect(generationOutputBudget('Short source', { strategy: 'refined' })).toBe(4096);
     expect(generationOutputBudget('Short source', { alternatives: true })).toBe(32768);
-    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS)).toBe(32768);
+    expect(generationOutputBudget('x'.repeat(20000), single)).toBe(32768);
+    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS)).toBe(65536);
     expect(generationOutputBudget('x'.repeat(20000), { budget: 2048 })).toBe(2048);
     expect(generationOutputBudget('x'.repeat(20000), { budget: 128000 }, { provider: 'openai', model: 'gpt-4o' })).toBe(16384);
+    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS, { provider: 'openai', model: 'gpt-4o' })).toBe(16384);
+    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS, { provider: 'gemini', model: 'gemini-2.5-flash' })).toBe(65536);
+    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS, { provider: 'gemini', model: 'gemini-2.0-flash' })).toBe(8192);
+    expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS, { provider: 'openrouter', model: 'anthropic/claude-sonnet-4.6' })).toBe(65536);
     expect(generationOutputBudget('x'.repeat(20000), DEFAULT_GENERATION_OPTIONS, { provider: 'ollama', model: 'llama3.2' })).toBe(32768);
   });
   it('preserves literal JSON and embedded fences and rejects a bare unfinished fragment', () => {

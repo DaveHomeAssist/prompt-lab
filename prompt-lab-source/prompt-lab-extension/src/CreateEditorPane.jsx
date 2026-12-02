@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Ic from './icons';
 import { wordDiff } from './promptUtils';
 import MarkdownPreview from './MarkdownPreview';
@@ -199,8 +199,16 @@ export default function CreateEditorPane({
   // ── Scoring strip (inline) ──
   const rawInputRef = useRef(null);
   const resultFocusArmed = useRef(false);
+  const [activePane, setActivePane] = useState('source');
   useEffect(() => {
     if (!focusPending) return undefined;
+    // A refine leaves the narrow split on Result. The new draft lives in
+    // Source, which is display:none until that pane is showing, so focus
+    // cannot land until the switch happens.
+    if (splitLayout && !loading && activePane !== 'source') {
+      setActivePane('source');
+      return undefined;
+    }
     // Runs after the reset dialog's own focus restoration, which is queued
     // first in the same commit, so the prompt input ends up focused.
     const frame = requestAnimationFrame(() => {
@@ -208,14 +216,15 @@ export default function CreateEditorPane({
       onFocusHandled?.();
     });
     return () => cancelAnimationFrame(frame);
+    // onFocusHandled is the parent's setState closer; including it re-focuses
+    // on every parent render while the request is still pending.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPending]);
+  }, [activePane, focusPending, loading, splitLayout]);
   const lintScope = editingId || 'draft';
   const [dismissedHints, setDismissedHints] = useState(() => readDismissedLintHints(lintScope));
   useEffect(() => { setDismissedHints(readDismissedLintHints(lintScope)); }, [lintScope]);
   const visibleLint = visibleLintIssues(lintIssues, dismissedHints);
   const dismissHint = (id) => setDismissedHints(dismissLintHint(lintScope, id));
-  const [activePane, setActivePane] = useState('source');
   const [saveBarTarget, setSaveBarTarget] = useState(null);
   // A refine run lands in the result pane, so follow it there on narrow widths.
   useEffect(() => {
@@ -252,17 +261,25 @@ export default function CreateEditorPane({
   const hasActivationDraft = hasDraftInput || Boolean(currentEntry);
   // An existing candidate can be temporarily empty while the user edits it.
   const hasResultEditor = Boolean(enhanced || resultMeta?.candidates?.length);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loading) {
       resultFocusArmed.current = true;
       return undefined;
     }
-    if (!resultFocusArmed.current) return undefined;
+    if (!resultFocusArmed.current || !hasResultEditor) return undefined;
+    // The narrow split hides Result until this pane is selected. A synchronous
+    // provider can finish in the same turn as the request, before that switch
+    // paints, and focusing a display:none heading is a no-op.
+    if (splitLayout && activePane !== 'result') {
+      setActivePane('result');
+      return undefined;
+    }
+    const title = document.getElementById('result-verdict-title');
+    if (!title) return undefined;
     resultFocusArmed.current = false;
-    if (!hasResultEditor) return undefined;
-    document.getElementById('result-verdict-title')?.focus();
+    title.focus();
     return undefined;
-  }, [loading, hasResultEditor]);
+  }, [activePane, hasResultEditor, loading, splitLayout]);
   const showWorkbenchEmptyState = !loading && !hasResultEditor && !error;
   const [onboardingDismissed, setOnboardingDismissed] = usePersistedState(ONBOARDING_DISMISS_KEY, false, {
     validate: (value) => value === true,

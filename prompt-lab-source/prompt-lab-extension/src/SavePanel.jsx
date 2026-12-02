@@ -4,6 +4,7 @@ import SaveTagsField from './SaveTagsField.jsx';
 import useDialogA11y from './hooks/useDialogA11y.js';
 import { getPrimarySaveLabel, SAVE_LABELS } from './lib/promptLifecycle.js';
 import { suggestTitleAlternatives } from './lib/titleSuggestions.js';
+import { useModelSuggestions } from './hooks/useModelSuggestions.js';
 
 export default function SavePanel({
   m, primaryModKey, saveTargetId, saveTitle, setSaveTitle,
@@ -18,7 +19,9 @@ export default function SavePanel({
   const titleInputRef = useRef(null);
   const dialogRef = useDialogA11y({ onClose: closeSavePanel, initialFocusRef: titleInputRef });
   const primaryLabel = getPrimarySaveLabel(saveTargetId);
-  const titleIdeas = useMemo(() => suggestTitleAlternatives(titleSourceText, { current: saveTitle }), [titleSourceText, saveTitle]);
+  const localTitles = useMemo(() => suggestTitleAlternatives(titleSourceText, { current: saveTitle }), [titleSourceText, saveTitle]);
+  const titleAssist = useModelSuggestions('title', titleSourceText, localTitles, { limit: 5, selected: [saveTitle] });
+  const titleIdeas = titleAssist.ideas;
   return (
     <div
       className={`fixed inset-0 z-[90] ${m.modalBg}`}
@@ -73,16 +76,18 @@ export default function SavePanel({
                 <span className={`text-[11px] ${m.textMuted}`}>Suggestions</span>
                 {titleIdeas.map((idea) => (
                   <button
-                    key={idea}
+                    key={`${idea.source}-${idea.text}`}
                     type="button"
-                    onClick={() => { setSaveTitle(idea); titleInputRef.current?.focus(); }}
+                    onClick={() => { setSaveTitle(idea.text); titleInputRef.current?.focus(); }}
                     className={`ui-control max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] transition-colors ${m.border} ${m.btn} ${m.textAlt} hover:text-orange-400`}
-                    aria-label={`Use title: ${idea}`}
-                    title={idea}
+                    aria-label={idea.source === 'model' ? `Use model title: ${idea.text}` : `Use title: ${idea.text}`}
+                    title={idea.text}
                   >
-                    {idea}
+                    {idea.text}{idea.source === 'model' ? ' · model' : ''}
                   </button>
                 ))}
+                {titleAssist.status === 'asking' && <span role="status" className={`text-[11px] ${m.textMuted}`}>Checking your model…</span>}
+                {titleAssist.status === 'redacted' && <span role="status" className={`text-[11px] ${m.textMuted}`}>Sensitive text was redacted before the model saw it.</span>}
               </div>
             )}
           </div>

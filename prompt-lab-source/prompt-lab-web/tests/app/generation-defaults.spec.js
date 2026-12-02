@@ -26,12 +26,15 @@ for (const width of [375, 1440]) {
     await page.goto('/app/');
     await expect(page.getByTestId('prompt-input')).toBeVisible();
 
+    await expect(page.getByRole('radio', { name: 'General' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Image' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Code' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'API provider' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Expanded' })).toBeChecked();
+    await expect(page.getByRole('radiogroup', { name: 'Preferred primary candidate' }).getByRole('radio')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
     const generationOptions = page.locator('details').filter({ hasText: 'Generation options' });
     await generationOptions.locator('summary').click();
-    const strategies = generationOptions.getByLabel('Preferred primary candidate');
-    await expect(strategies).toHaveValue('expanded');
-    await expect(strategies.locator('option')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
-    await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).not.toBeChecked();
+    await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).toBeChecked();
     await expect(generationOptions.getByRole('button', { name: 'Shorten source' })).toBeVisible();
     await expect(generationOptions.getByRole('button', { name: /JSON/i })).toHaveCount(0);
 

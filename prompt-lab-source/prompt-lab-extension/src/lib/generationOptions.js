@@ -16,13 +16,15 @@ export const STRATEGIES = Object.freeze([
   { id: 'rebuilt', label: 'Rebuilt', description: 'Different structure, same goal' },
 ]);
 export const TASKS = Object.freeze([
-  { id: 'general', label: 'General' }, { id: 'code', label: 'Code' }, { id: 'image', label: 'Image' },
+  { id: 'general', label: 'General', description: 'Writing, analysis, and other instructions' },
+  { id: 'image', label: 'Image', description: 'Image prompts' },
+  { id: 'code', label: 'Code', description: 'Code prompts' },
 ]);
 export const TARGETS = Object.freeze([
   { id: 'general', label: 'General' }, { id: 'claude', label: 'Claude' }, { id: 'chatgpt', label: 'ChatGPT' },
 ]);
 export const DEFAULT_GENERATION_OPTIONS = Object.freeze({
-  version: 1, strategy: 'expanded', task: 'general', target: 'general', alternatives: false, budget: 'auto',
+  version: 2, strategy: 'expanded', task: 'general', target: 'general', alternatives: true, budget: 'auto',
   authoringMode: 'general', authoringInstruction: '', authoringName: '',
 });
 export const OUTPUT_BUDGETS = OUTPUT_BUDGET_STEPS;
@@ -30,16 +32,37 @@ export const COMPARE_BUDGET_KEY = 'pl2-compare-output-budget-v1';
 export const DEFAULT_COMPARE_BUDGET = 4096;
 
 const allowed = (list, value, fallback) => list.some(item => item.id === value) ? value : fallback;
+
+/**
+ * Version 1 stored the factory default with alternatives off. That was not a
+ * choice to hide Refined and Rebuilt. An explicit task, destination, strategy,
+ * or budget keeps a stored alternatives flag. Version 2 records a real choice.
+ */
+function hasExplicitGenerationChoice(source) {
+  if (Number(source.version) === 2) return true;
+  const strategyChosen = STRATEGIES.some(item => item.id === source.strategy) && source.strategy !== 'expanded';
+  const taskChosen = TASKS.some(item => item.id === source.task) && source.task !== 'general';
+  const targetChosen = TARGETS.some(item => item.id === source.target) && source.target !== 'general';
+  const budgetChosen = OUTPUT_BUDGETS.includes(Number(source.budget));
+  return strategyChosen || taskChosen || targetChosen || budgetChosen;
+}
+
+function wantsDefaultAlternatives(source) {
+  if (Number(source.version) === 2) return source.alternatives !== false;
+  if (!hasExplicitGenerationChoice(source)) return true;
+  return source.alternatives === true;
+}
+
 export function normalizeGenerationOptions(value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const authoringMode = normalizeAuthoringModeId(source.authoringMode);
   const custom = isCustomAuthoringModeId(authoringMode);
   return {
-    version: 1,
+    version: 2,
     strategy: allowed(STRATEGIES, source.strategy, 'expanded'),
     task: allowed(TASKS, source.task, 'general'),
     target: allowed(TARGETS, source.target, 'general'),
-    alternatives: source.alternatives === true,
+    alternatives: wantsDefaultAlternatives(source),
     budget: OUTPUT_BUDGETS.includes(Number(source.budget)) ? Number(source.budget) : 'auto',
     authoringMode,
     authoringInstruction: custom ? normalizeAuthoringInstruction(source.authoringInstruction) : '',
