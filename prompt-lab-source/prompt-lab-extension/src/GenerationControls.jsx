@@ -1,8 +1,12 @@
 import useGenerationOptions from './hooks/useGenerationOptions.js';
 import { STRATEGIES, TASKS, TARGETS, OUTPUT_BUDGETS, resolveGenerationOptions } from './lib/generationOptions.js';
+import AuthoringModeControls from './AuthoringModeControls.jsx';
 import ProviderModelControl from './ProviderModelControl.jsx';
 
-export default function GenerationControls({ m, mode, onModeChange, onTransform, disabled = false }) {
+export default function GenerationControls({
+  m, mode, onModeChange, onTransform, disabled = false,
+  draftText = '', enhancedText = '', onLoadTemplate, onSaveTemplate,
+}) {
   const { options, update, error } = useGenerationOptions();
   const effective = resolveGenerationOptions(mode, options);
   const selectClass = `ui-control ${m.input} border rounded-lg px-2 py-1.5 text-xs ${m.text} min-w-0 w-full`;
@@ -18,6 +22,15 @@ export default function GenerationControls({ m, mode, onModeChange, onTransform,
   return (
     <div className="pl-generation-controls w-full min-w-0 basis-full space-y-2" aria-label="Generation settings">
       <ProviderModelControl m={m} disabled={disabled} />
+      <AuthoringModeControls
+        m={m}
+        disabled={disabled}
+        draftText={draftText}
+        enhancedText={enhancedText}
+        onLoadTemplate={onLoadTemplate}
+        onSaveTemplate={onSaveTemplate}
+        onStrategyReset={() => onModeChange(options.strategy)}
+      />
       <div className="pl-choice-block">
         <p className="pl-eyebrow">Task</p>
         <div role="radiogroup" aria-label="Task type" className="pl-choice-bar" data-testid="task-choices">

@@ -955,6 +955,39 @@ export default function App({
     }
     return saved;
   };
+  const handleLoadExtractedTemplate = (text, title) => {
+    const next = String(text || '');
+    if (!next.trim()) return;
+    if (raw.trim() || enhanced.trim() || variants.length || notes.trim() || editingId) {
+      preserveDraftForUndo('template');
+    }
+    dismissSaveReceipt();
+    clearEditor();
+    setRaw(next);
+    setSaveTitle(title || suggestTitleFromText(next));
+    openCreateView('editor');
+    setEditorFocusPending(true);
+    notify('Template loaded as a new draft. Undo restores the previous prompt.');
+  };
+  const handleSaveExtractedTemplate = async ({ title, text, kind }) => {
+    const body = String(text || '');
+    if (!body.trim()) return null;
+    const saved = await lib.doSave({
+      raw: body,
+      enhanced: '',
+      variants: [],
+      notes: '',
+      tags: kind === 'system' ? ['System'] : [],
+      title: title || suggestTitleFromText(body),
+      collection: '',
+      editingId: null,
+      sourceEntry: null,
+      kind: 'template',
+      metadata: { purpose: kind === 'system' ? 'Authored system prompt' : 'Reusable template' },
+    });
+    if (saved?.id) notify('Saved the template to your library. The open prompt was not changed.');
+    return saved;
+  };
   const handleCaptureContext = async () => {
     try {
       const response = await captureContext();
@@ -1500,6 +1533,10 @@ export default function App({
               }}
               onSave={(payload) => saveDualDraft(payload, false)}
               onSaveVersion={editingId ? (payload) => saveDualDraft(payload, true) : undefined}
+              m={m}
+              enhancedText={enhanced}
+              onLoadTemplate={handleLoadExtractedTemplate}
+              onSaveTemplate={handleSaveExtractedTemplate}
               enhancing={loading}
               mobilePane={splitMobilePane}
               onMobilePaneChange={setSplitMobilePane}
@@ -1565,6 +1602,8 @@ export default function App({
               onUseFollowUp={handleUseFollowUp}
               onChainFollowUp={handleChainFollowUp}
               onSaveFollowUp={handleSaveFollowUp}
+              onLoadTemplate={handleLoadExtractedTemplate}
+              onSaveTemplate={handleSaveExtractedTemplate}
               splitLayout={splitCreate}
               contextControls={isWeb}
               saveCollection={saveCollection}

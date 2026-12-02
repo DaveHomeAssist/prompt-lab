@@ -102,6 +102,8 @@ export default function CreateEditorPane({
   enhMode,
   setEnhMode,
   enhance,
+  onLoadTemplate,
+  onSaveTemplate,
   runAllCases,
   clearEditor,
   cancelEnhance,
@@ -487,6 +489,10 @@ export default function CreateEditorPane({
           groupSecondary={splitLayout}
           showSave={!splitLayout || !enhanced}
           hasResult={Boolean(enhanced)}
+          draftText={raw}
+          enhancedText={enhanced}
+          onLoadTemplate={onLoadTemplate}
+          onSaveTemplate={onSaveTemplate}
         />
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
