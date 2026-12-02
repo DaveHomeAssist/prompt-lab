@@ -562,6 +562,63 @@ export default function CreateEditorPane({
         )}
       </div>
   );
+  const runHistory = (
+    <div className={`${m.surface} border ${m.border} rounded-lg pl-split-recent`} data-testid="result-run-history">
+      <button type="button" onClick={() => setShowEvalHistory(p => !p)}
+        className={`w-full flex justify-between items-center px-3 py-2 text-xs font-semibold ${m.textSub} uppercase tracking-wider`}>
+        <span>{editingId ? `Run History (${evalRuns.length})` : `Recent Runs (${evalRuns.length})`}</span>
+        <Ic n={showEvalHistory ? 'ChevronUp' : 'ChevronDown'} size={10} />
+      </button>
+      {showEvalHistory && evalRuns.length > 0 && (
+        <div className="px-3 pb-3 flex flex-col gap-2 max-h-56 overflow-y-auto">
+          {evalRuns.map((run) => (
+            <div key={run.id} className={`${m.codeBlock} border ${m.border} rounded-lg p-2.5 text-xs`}>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className={`font-semibold truncate ${accentTextClass}`}>{run.variantLabel || run.promptTitle}</span>
+                <span className={m.textMuted}>{new Date(run.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              </div>
+              <div className={`flex flex-wrap gap-2 mb-1 ${m.textMuted}`}>
+                <span className="uppercase">{run.mode}</span>
+                <span>{run.provider}</span>
+                <span>{run.model}</span>
+                <span>{run.latencyMs}ms</span>
+                {run.goldenScore != null && (
+                  <span className={`font-semibold ${run.goldenScore >= goldenThreshold ? 'text-emerald-400' : 'text-red-400'}`}>
+                    golden {Math.round(run.goldenScore * 100)}%
+                  </span>
+                )}
+              </div>
+              <p className={`${m.textBody} leading-relaxed whitespace-pre-wrap`}>{(run.output || '').slice(0, 220)}{run.output && run.output.length > 220 ? '…' : ''}</p>
+              {run.output && (
+                <div className="mt-1 flex flex-wrap gap-3">
+                  <button onClick={() => copy(run.output, 'Run output copied')}
+                    className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md font-semibold transition-colors ${copyBtn}`}>
+                    <Ic n="Copy" size={10} />Copy output
+                  </button>
+                  {editingId && (
+                    <button
+                      onClick={() => lib.pinGoldenResponse(editingId, {
+                        text: run.output,
+                        runId: run.id,
+                        provider: run.provider,
+                        model: run.model,
+                      })}
+                      className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 transition-colors font-semibold"
+                    >
+                      <Ic n="Save" size={10} />Pin as Golden
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {showEvalHistory && evalRuns.length === 0 && (
+        <div className={`ui-empty-state px-3 pb-3 text-xs ${m.textMuted}`}>No saved runs yet.</div>
+      )}
+    </div>
+  );
   const resultSections = (
     <>
       {/* Error (moved into scroll area so it doesn't eat fixed space) */}
@@ -631,7 +688,25 @@ export default function CreateEditorPane({
         </div>
       )}
 
-      {showOnboardingCards && (
+      {splitLayout && showWorkbenchEmptyState && (
+        <section className="pl-split-result-empty" data-testid="split-result-empty" aria-labelledby="split-result-empty-title">
+          <div className="pl-split-result-empty-copy">
+            <p className="pl-eyebrow">Result</p>
+            <h2 id="split-result-empty-title">Enhanced results land here</h2>
+            <p>
+              Expanded, Refined, and Rebuilt show up in this pane after you click Refine Prompt or press {primaryModKey}+Enter.
+            </p>
+          </div>
+          <ul className="pl-split-result-modes" aria-label="Result types">
+            <li><strong>Expanded</strong><span>Fuller instructions and relevant detail</span></li>
+            <li><strong>Refined</strong><span>Clearer wording, same approach</span></li>
+            <li><strong>Rebuilt</strong><span>Different structure, same goal</span></li>
+          </ul>
+          {evalRuns.length > 0 && runHistory}
+        </section>
+      )}
+
+      {showOnboardingCards && !splitLayout && (
         <div className={`${m.surface} border ${m.border} rounded-xl p-4`} data-testid="write-onboarding">
           <div className={`flex items-start justify-between gap-3 ${compact ? 'flex-col' : ''}`}>
             <div className="min-w-0">
@@ -847,62 +922,7 @@ export default function CreateEditorPane({
             </div>
           )}
 
-          {/* Run history (collapsible) */}
-          <div className={`${m.surface} border ${m.border} rounded-lg`}>
-            <button type="button" onClick={() => setShowEvalHistory(p => !p)}
-              className={`w-full flex justify-between items-center px-3 py-2 text-xs font-semibold ${m.textSub} uppercase tracking-wider`}>
-              <span>{editingId ? `Run History (${evalRuns.length})` : `Recent Runs (${evalRuns.length})`}</span>
-              <Ic n={showEvalHistory ? 'ChevronUp' : 'ChevronDown'} size={10} />
-            </button>
-            {showEvalHistory && evalRuns.length > 0 && (
-              <div className="px-3 pb-3 flex flex-col gap-2 max-h-56 overflow-y-auto">
-                {evalRuns.map((run) => (
-                  <div key={run.id} className={`${m.codeBlock} border ${m.border} rounded-lg p-2.5 text-xs`}>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className={`font-semibold truncate ${accentTextClass}`}>{run.variantLabel || run.promptTitle}</span>
-                      <span className={m.textMuted}>{new Date(run.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
-                    </div>
-                    <div className={`flex flex-wrap gap-2 mb-1 ${m.textMuted}`}>
-                      <span className="uppercase">{run.mode}</span>
-                      <span>{run.provider}</span>
-                      <span>{run.model}</span>
-                      <span>{run.latencyMs}ms</span>
-                      {run.goldenScore != null && (
-                        <span className={`font-semibold ${run.goldenScore >= goldenThreshold ? 'text-emerald-400' : 'text-red-400'}`}>
-                          golden {Math.round(run.goldenScore * 100)}%
-                        </span>
-                      )}
-                    </div>
-                    <p className={`${m.textBody} leading-relaxed whitespace-pre-wrap`}>{(run.output || '').slice(0, 220)}{run.output && run.output.length > 220 ? '…' : ''}</p>
-                    {run.output && (
-                      <div className="mt-1 flex flex-wrap gap-3">
-                        <button onClick={() => copy(run.output, 'Run output copied')}
-                          className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md font-semibold transition-colors ${copyBtn}`}>
-                          <Ic n="Copy" size={10} />Copy output
-                        </button>
-                        {editingId && (
-                          <button
-                            onClick={() => lib.pinGoldenResponse(editingId, {
-                              text: run.output,
-                              runId: run.id,
-                              provider: run.provider,
-                              model: run.model,
-                            })}
-                            className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 transition-colors font-semibold"
-                          >
-                            <Ic n="Save" size={10} />Pin as Golden
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {showEvalHistory && evalRuns.length === 0 && (
-              <div className={`ui-empty-state px-3 pb-3 text-xs ${m.textMuted}`}>No saved runs yet.</div>
-            )}
-          </div>
+          {runHistory}
 
           {/* Golden benchmark (collapsible) */}
           {editingId && goldenResponse && (
