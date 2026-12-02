@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import usePersistedState from '../usePersistedState.js';
+import { CREATE_LAYOUT_DEFAULT, CREATE_LAYOUT_STORAGE_KEY, resolveCreateLayout } from '../lib/createLayout.js';
 import { deriveTab, resolveTabState } from '../lib/navigationRegistry.js';
 
 export default function useUiState() {
@@ -11,10 +12,10 @@ export default function useUiState() {
   const [density, setDensity] = usePersistedState('pl2-density', 'comfortable', {
     validate: value => ['compact', 'comfortable', 'spacious'].includes(value) ? value : 'comfortable',
   });
-  // Opt-in two-pane Create workspace (docs/ENHANCE_WORKSPACE_REDESIGN_BRIEF.md,
-  // slice 1). Off by default; App only honours it on hosted web.
-  const [createLayout, setCreateLayout] = usePersistedState('pl2-create-layout', 'stacked', {
-    validate: value => (value === 'split' || value === 'stacked') ? value : 'stacked',
+  // Two-pane Create workspace. Split Pane is the factory default. App only
+  // honours it on hosted web. A stored "stacked" value is an explicit opt-out.
+  const [createLayout, setCreateLayout] = usePersistedState(CREATE_LAYOUT_STORAGE_KEY, CREATE_LAYOUT_DEFAULT, {
+    validate: resolveCreateLayout,
   });
   const [primaryView, setPrimaryView] = useState('create');
   const [workspaceView, setWorkspaceView] = useState('editor');

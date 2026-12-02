@@ -110,6 +110,8 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     });
 
     await page.goto('/app/');
+    const resultPane = page.getByRole('group', { name: 'Workspace pane' }).getByRole('button', { name: 'Result', exact: true });
+    if (await resultPane.isVisible()) await resultPane.click();
     const panel = page.getByTestId('follow-up-panel');
     await expect(panel).toBeVisible();
     await panel.getByRole('combobox', { name: 'Follow-up source' }).selectOption('source-run');
