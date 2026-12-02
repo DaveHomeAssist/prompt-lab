@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import ScratchNoteRow from './ScratchNoteRow.jsx';
+import DictationControl from './DictationControl.jsx';
 import useScratchDurability from './hooks/useScratchDurability.js';
 import { getScratchDurability, startScratchJournal } from './lib/scratchJournal.js';
 import {
@@ -45,6 +46,7 @@ export default function ScratchSidePanel({
   const durability = useScratchDurability();
   const [localSaveState, setSaveState] = useState('idle');
   const [readError, setReadFailed] = useState(false);
+  const [renameDraft, setRenameDraft] = useState(null);
   const readFailed = readError || durability.bootFailed;
   const saveState = durability.status === 'error' ? 'error'
     : durability.status === 'saving' && localSaveState !== 'dirty' ? 'saving' : localSaveState;
@@ -205,6 +207,33 @@ export default function ScratchSidePanel({
     showPad(result.state.pads.find((pad) => pad.id === padId));
   };
 
+  const beginRename = (pad) => {
+    if (!pad || readFailed) return;
+    if (pad.id !== padsRef.current.activePadId) {
+      selectPad(pad.id);
+      if (padsRef.current.activePadId !== pad.id) return;
+    }
+    setRenameDraft({ id: pad.id, value: pad.name || '' });
+  };
+
+  const commitRename = () => {
+    if (!renameDraft) return;
+    const name = renameDraft.value.trim();
+    if (!name || name === padsRef.current.pads.find((pad) => pad.id === renameDraft.id)?.name) {
+      setRenameDraft(null);
+      return;
+    }
+    const updatedAt = Date.now();
+    const result = persist({
+      ...padsRef.current,
+      pads: padsRef.current.pads.map((pad) => pad.id === renameDraft.id
+        ? normalizeScratchPad({ ...pad, name, updatedAt, timestamp: updatedAt })
+        : pad),
+    }, [renameDraft.id]);
+    if (!result.ok) setSaveState('error');
+    setRenameDraft(null);
+  };
+
   const createPad = () => {
     if (!flush()) return;
     const now = Date.now();
@@ -254,12 +283,19 @@ export default function ScratchSidePanel({
       <nav className="pl-write-scratch-list" aria-label="Scratch notes">
         {orderedPads.map((pad) => (
           <ScratchNoteRow key={pad.id} m={m} pad={pad} active={pad.id === activePad?.id} isDark={isDark}
-            density="compact" showDate={width >= 300} onSelect={selectPad} />
+            density="compact" showDate={width >= 300} onSelect={selectPad} onRename={beginRename} />
         ))}
       </nav>
       <div className="pl-write-scratch-note">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <p className="min-w-0 truncate text-xs font-semibold" title={activePad?.name}>{activePad?.name || 'Scratch note'}</p>
+          {renameDraft?.id === activePad?.id ? (
+            <form className="min-w-0 flex-1" onSubmit={(event) => { event.preventDefault(); commitRename(); }}>
+              <label className="sr-only" htmlFor="scratch-side-note-name">Note name</label>
+              <input id="scratch-side-note-name" value={renameDraft.value} autoFocus onChange={(event) => setRenameDraft({ ...renameDraft, value: event.target.value })} onBlur={commitRename} onKeyDown={(event) => { if (event.key === 'Escape') setRenameDraft(null); }} className={`min-h-9 w-full rounded-lg border px-2 text-xs ${m.input || ''}`} />
+            </form>
+          ) : (
+            <p className="min-w-0 truncate text-xs font-semibold" title="Double-click to rename" data-testid="scratch-side-title" onDoubleClick={() => beginRename(activePad)}>{activePad?.name || 'Scratch note'}</p>
+          )}
           <p role="status" data-testid="scratch-side-save-status" data-save-state={saveState} className={`shrink-0 text-[10px] ${saveState === 'error' || readFailed ? 'text-red-500' : m.textMuted || ''}`}>{status}</p>
         </div>
         {readFailed && <button type="button" className="pl-text-button self-start text-xs" onClick={async () => {
@@ -281,6 +317,29 @@ export default function ScratchSidePanel({
           spellCheck
           placeholder="Write a note. It saves automatically."
           className={`pl-write-scratch-editor ${m.input || ''}`}
+        />
+        <DictationControl
+          label="Dictate into scratch"
+          disabled={readFailed}
+          getText={() => textRef.current || ''}
+          getSelection={() => {
+            const field = textareaRef.current;
+            const value = textRef.current || '';
+            return { start: field?.selectionStart ?? value.length, end: field?.selectionEnd ?? value.length };
+          }}
+          applyText={(value, range) => {
+            if (readFailed) return;
+            textRef.current = value;
+            setText(value);
+            setSelection({ start: range.start, end: range.end });
+            setSaveState('dirty');
+            clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => commit(value), AUTOSAVE_MS);
+            setTimeout(() => {
+              textareaRef.current?.focus();
+              textareaRef.current?.setSelectionRange(range.start, range.end);
+            }, 0);
+          }}
         />
         <button type="button" className="ui-control pl-primary-button self-start" onClick={insert} disabled={readFailed || !(selectedText || text).trim()}>
           <Ic n="CopyPlus" size={12} /> {selectedText ? 'Insert selection into prompt' : 'Insert note into prompt'}

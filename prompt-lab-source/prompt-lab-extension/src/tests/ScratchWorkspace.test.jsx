@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ScratchWorkspace from '../ScratchWorkspace.jsx';
 import { SCRATCH_KEY, SCRATCH_SCHEMA_VERSION_KEY } from '../lib/scratchSchema.js';
@@ -92,4 +92,54 @@ it('opens a requested note without Focus by default', () => {
   seedTwoNotes();
   const { container } = render(<ScratchWorkspace m={{}} notify={vi.fn()} openNoteId="two" />);
   expect(container.querySelector('[data-note-focused]')).toHaveAttribute('data-note-focused', 'false');
+});
+
+it('adds underline, heading 1, a toggle list, and text color around the selection', () => {
+  render(<ScratchWorkspace m={{}} notify={vi.fn()} />);
+  const editor = screen.getByRole('textbox', { name: 'Scratchpad' });
+  fireEvent.change(editor, { target: { value: 'alpha beta gamma' } });
+  editor.setSelectionRange(6, 10);
+  fireEvent.select(editor);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Underline' }));
+  expect(editor).toHaveValue('alpha ++beta++ gamma');
+
+  fireEvent.change(editor, { target: { value: 'keep\ntarget\ntail' } });
+  editor.setSelectionRange('keep\n'.length, 'keep\ntarget'.length);
+  fireEvent.select(editor);
+  fireEvent.click(screen.getByRole('button', { name: 'Heading 1' }));
+  expect(editor).toHaveValue('keep\n# target\ntail');
+
+  fireEvent.change(editor, { target: { value: 'alpha beta gamma' } });
+  editor.setSelectionRange(6, 10);
+  fireEvent.select(editor);
+  fireEvent.click(screen.getByRole('button', { name: 'Toggle list' }));
+  expect(editor).toHaveValue('alpha \n:::toggle Toggle title\nbeta\n:::\n gamma');
+
+  fireEvent.change(editor, { target: { value: 'alpha beta gamma' } });
+  editor.setSelectionRange(6, 10);
+  fireEvent.select(editor);
+  fireEvent.click(screen.getByRole('button', { name: 'Text color Orange' }));
+  expect(editor).toHaveValue('alpha {orange}beta{/orange} gamma');
+});
+
+it('renames a scratchpad from a double-click on the title and on a note row', () => {
+  seedTwoNotes();
+  render(<ScratchWorkspace m={{}} notify={vi.fn()} />);
+  fireEvent.doubleClick(screen.getByTestId('scratch-note-title'));
+  const dialog = screen.getByRole('dialog', { name: 'Rename scratch note' });
+  expect(within(dialog).getByLabelText('Note name')).toHaveValue('Alpha note');
+  fireEvent.change(within(dialog).getByLabelText('Note name'), { target: { value: 'Field notes' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
+  expect(screen.queryByRole('dialog', { name: 'Rename scratch note' })).toBeNull();
+  expect(screen.getByTestId('scratch-note-title')).toHaveTextContent('Field notes');
+
+  fireEvent.doubleClick(screen.getByRole('button', { name: /Beta note/ }));
+  const rowDialog = screen.getByRole('dialog', { name: 'Rename scratch note' });
+  expect(within(rowDialog).getByLabelText('Note name')).toHaveValue('Beta note');
+});
+
+it('shows dictation on the scratch editor', () => {
+  render(<ScratchWorkspace m={{}} notify={vi.fn()} />);
+  expect(screen.getByRole('button', { name: 'Dictate into scratch' })).toBeInTheDocument();
 });

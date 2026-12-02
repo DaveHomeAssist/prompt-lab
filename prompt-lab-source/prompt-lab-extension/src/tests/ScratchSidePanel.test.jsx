@@ -187,4 +187,17 @@ describe('ScratchSidePanel', () => {
     expect(storedPad('a').content).toBe('Closed from the context bar');
     expect(storedPad('b').content).toBe('Plan text');
   });
+
+  it('renames a note on double-click and offers dictation', () => {
+    renderPanel();
+    fireEvent.doubleClick(screen.getByTestId('scratch-side-title'));
+    fireEvent.change(screen.getByLabelText('Note name'), { target: { value: 'Renamed idea' } });
+    fireEvent.blur(screen.getByLabelText('Note name'));
+    expect(storedPad('a').name).toBe('Renamed idea');
+    expect(screen.getByTestId('scratch-side-title')).toHaveTextContent('Renamed idea');
+
+    fireEvent.doubleClick(within(list()).getByRole('button', { name: /Pinned plan/ }));
+    expect(screen.getByLabelText('Note name')).toHaveValue('Pinned plan');
+    expect(screen.getByRole('button', { name: 'Dictate into scratch' })).toBeInTheDocument();
+  });
 });

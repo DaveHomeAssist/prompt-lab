@@ -243,4 +243,10 @@ describe('CreateEditorPane', () => {
       expect(screen.getByTestId('refine-action')).toHaveTextContent('Refine Prompt');
     });
   });
+
+  it('offers dictation on the prompt composer and explains when the browser cannot do it', () => {
+    renderPane({ error: null });
+    expect(screen.getByRole('button', { name: 'Dictate prompt' })).toBeDisabled();
+    expect(screen.getByText("Dictation isn't available in this browser.")).toBeInTheDocument();
+  });
 });

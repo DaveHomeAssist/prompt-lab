@@ -9,6 +9,7 @@ import { scanSensitiveData } from './piiScanner.js';
 import { listRunsByTrace } from './experimentStore.js';
 import { buildGraphDataset } from './runs/buildGraphDataset.js';
 import { applyProfilePreamble } from './lib/projectProfiles.js';
+import useLongRunNotice from './hooks/useLongRunNotice.js';
 
 /** The request Chain Lab actually sends, including the active profile preamble. */
 export function chainStepRequest({ prompt, provider, model, profile, disabled = false } = {}) {
@@ -49,6 +50,9 @@ export default function ChainRunnerPanel({ m, library, notify, copy, onSendToEdi
   const [runStatus, setRunStatus] = useState('');
   const [traceGraph, setTraceGraph] = useState(null);
   const abortRef = useRef(null);
+  useLongRunNotice([
+    { id: 'chain', active: running, label: 'Chain', toastMode: 'when-away' },
+  ], { notify });
 
   useEffect(() => { initRunPersistence(); }, []);
   useEffect(() => {

@@ -13,6 +13,7 @@ import HostedQuotaBadge from './HostedQuotaBadge.jsx';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import PromptShortcuts from './PromptShortcuts.jsx';
 import usePersistedState from './usePersistedState.js';
+import DictationControl from './DictationControl.jsx';
 import './CreateGraphite.css';
 
 // Short desktop windows (1366x768, 1024x768) clip Refine inside a nested
@@ -314,6 +315,16 @@ export default function CreateEditorPane({
     if (!target || typeof updateCursor !== 'function') return;
     updateCursor(target.selectionStart ?? 0, target.selectionEnd ?? target.selectionStart ?? 0);
   };
+  const applyDictation = (value, range) => {
+    setRaw(value);
+    if (typeof updateCursor === 'function') updateCursor(range.start, range.end);
+    requestAnimationFrame(() => {
+      const input = rawInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(range.start, range.end);
+    });
+  };
   const handleRawChange = (event) => {
     setRaw(event.target.value);
     syncRawCursor(event.target);
@@ -353,7 +364,20 @@ export default function CreateEditorPane({
                 className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Preview</button>
             </div>
           </div>
-          <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
+          <span className="flex flex-wrap items-center justify-end gap-2">
+            <DictationControl
+              label="Dictate prompt"
+              getText={() => raw}
+              getSelection={() => {
+                const input = rawInputRef.current;
+                const start = input?.selectionStart ?? raw.length;
+                const end = input?.selectionEnd ?? start;
+                return { start, end };
+              }}
+              applyText={applyDictation}
+            />
+            <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
+          </span>
         </div>
           {mdPreview ? (
           <div className={`${inp} overflow-y-auto`} style={{ minHeight: '12rem', maxHeight: '24rem' }}>

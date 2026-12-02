@@ -10,6 +10,8 @@ import PanelResizer from './PanelResizer.jsx';
 import useScratchDurability from './hooks/useScratchDurability.js';
 import { getScratchDurability, startScratchJournal } from './lib/scratchJournal.js';
 import ScratchNoteRow, { SCRATCH_COLOR_SWATCHES, SCRATCH_LIST_DENSITIES, formatRelativeTime } from './ScratchNoteRow.jsx';
+import DictationControl from './DictationControl.jsx';
+import { SCRATCH_TEXT_COLORS } from './lib/scratchFormatting.js';
 import { matchShortcutIn } from './lib/shortcutMap.js';
 import {
   SCRATCH_KEY,
@@ -469,6 +471,15 @@ export default function ScratchWorkspace({
     restoreSelection(lineStart, lineStart + replacement.length);
   };
 
+  const applyTextColor = (color) => {
+    if (!SCRATCH_TEXT_COLORS.some((item) => item.id === color)) return;
+    replaceSelection(`{${color}}`, `{/${color}}`, 'colored text');
+  };
+
+  const insertToggle = () => {
+    replaceSelection('\n:::toggle Toggle title\n', '\n:::\n', 'Details');
+  };
+
   const insertDate = () => {
     const value = new Date().toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
     replaceSelection(`\n---\n${value}\n\n`);
@@ -844,7 +855,11 @@ export default function ScratchWorkspace({
       <h2 id={`scratch-group-${label.toLowerCase()}`} className={`px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-[0.16em] ${m.textMuted || ''}`}>{label} <span className="font-mono">{pads.length}</span></h2>
       {pads.map((pad) => (
         <ScratchNoteRow key={pad.id} m={m} pad={pad} active={pad.id === padsState.activePadId} isDark={isDark}
-          density={listDensity} showDate={isCompact || indexWidth >= 220} onSelect={selectPad} />
+          density={listDensity} showDate={isCompact || indexWidth >= 220} onSelect={selectPad}
+          onRename={(padToRename) => {
+            selectPad(padToRename.id);
+            setNameDialog({ mode: 'rename', value: padToRename.name || '' });
+          }} />
       ))}
     </section>
   );
@@ -911,7 +926,15 @@ export default function ScratchWorkspace({
               }} className={`ui-control rounded-lg px-2 py-2 text-xs ${m.btn || ''}`} aria-label="Back to scratch notes">← Notes</button>}
               <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: COLOR_SWATCHES[activePad?.color] || COLOR_SWATCHES.orange }} />
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-semibold">{activePad?.name || 'Scratchpad'}</h2>
+                <h2
+                  className="truncate text-sm font-semibold"
+                  data-testid="scratch-note-title"
+                  title="Double-click to rename"
+                  onDoubleClick={() => {
+                    if (!activePad) return;
+                    setNameDialog({ mode: 'rename', value: activePad.name || '' });
+                  }}
+                >{activePad?.name || 'Scratchpad'}</h2>
                 {!noteFocused && <p className={`text-[10px] font-mono ${m.textMuted || ''}`}>{words} words · {text.length} chars · {readingMinutes || '<1'} min read</p>}
               </div>
               {!noteFocused && <span className="pl-scratch-status">{activePad?.status || 'idea'}</span>}
@@ -921,6 +944,20 @@ export default function ScratchWorkspace({
                 setCompactPane('editor');
                 setNoteFocused((current) => !current);
               }} className={`ui-control rounded-lg px-2.5 py-2 text-xs ${m.btn || ''}`}>{noteFocused ? 'Exit focus' : 'Focus note'}</button>
+              <DictationControl
+                label="Dictate into scratch"
+                disabled={migrationReadFailedRef.current || durability.bootFailed}
+                getText={() => textRef.current || ''}
+                getSelection={() => {
+                  const field = textareaRef.current;
+                  const value = textRef.current || '';
+                  return { start: field?.selectionStart ?? value.length, end: field?.selectionEnd ?? value.length };
+                }}
+                applyText={(value, range) => {
+                  scheduleSave(value);
+                  restoreSelection(range.start, range.end);
+                }}
+              />
               <div hidden={noteFocused} className="pl-scratch-note-actions flex flex-wrap items-center gap-1">
                 <button type="button" title="Rename note" onClick={() => setNameDialog({ mode: 'rename', value: activePad?.name || '' })} className={`ui-control rounded-lg px-2.5 py-2 text-xs ${m.btn || ''}`}>Rename</button>
                 <button type="button" onClick={duplicatePad} className={`ui-control rounded-lg px-2.5 py-2 text-xs ${m.btn || ''}`}>Duplicate</button>
@@ -936,13 +973,23 @@ export default function ScratchWorkspace({
             <button type="button" onClick={() => replaceSelection('**', '**', 'bold text')} className={`ui-control rounded px-2 py-1.5 text-xs font-bold ${m.btn || ''}`} title="Bold (Command or Control B)" aria-label="Bold">B</button>
             <button type="button" onClick={() => replaceSelection('_', '_', 'italic text')} className={`ui-control rounded px-2 py-1.5 text-xs italic ${m.btn || ''}`} title="Italic (Command or Control I)" aria-label="Italic">I</button>
             <button type="button" onClick={() => replaceSelection('~~', '~~', 'struck text')} className={`ui-control rounded px-2 py-1.5 text-xs line-through ${m.btn || ''}`} aria-label="Strikethrough">S</button>
+            <button type="button" onClick={() => replaceSelection('++', '++', 'underlined text')} className={`ui-control rounded px-2 py-1.5 text-xs underline ${m.btn || ''}`} aria-label="Underline">U</button>
             <button type="button" onClick={() => replaceSelection('`', '`', 'code')} className={`ui-control rounded px-2 py-1.5 text-xs font-mono ${m.btn || ''}`} aria-label="Inline code">&lt;/&gt;</button>
             <button type="button" onClick={() => replaceSelection('[', '](https://)', 'link text')} className={`ui-control rounded px-2 py-1.5 text-xs ${m.btn || ''}`} title="Link (Command or Control K)" aria-label="Link">Link</button>
             <span className="pl-scratch-toolbar-separator" role="separator" aria-orientation="vertical" />
+            <button type="button" onClick={() => prefixSelectedLines(() => '# ')} className={`ui-control rounded px-2 py-1.5 text-xs font-bold ${m.btn || ''}`} aria-label="Heading 1">H1</button>
             <button type="button" onClick={() => prefixSelectedLines(() => '## ')} className={`ui-control rounded px-2 py-1.5 text-xs font-bold ${m.btn || ''}`} aria-label="Heading">H2</button>
             <button type="button" onClick={() => prefixSelectedLines(() => '- ')} className={`ui-control rounded p-2 ${m.btn || ''}`} aria-label="Bullet list"><Ic n="List" size={12} /></button>
             <button type="button" onClick={() => prefixSelectedLines((index) => `${index + 1}. `)} className={`ui-control rounded px-2 py-1.5 text-xs font-mono ${m.btn || ''}`} aria-label="Numbered list">1.</button>
             <button type="button" onClick={() => prefixSelectedLines(() => '- [ ] ')} className={`ui-control rounded px-2 py-1.5 text-xs ${m.btn || ''}`} aria-label="Task list">☑</button>
+            <button type="button" onClick={insertToggle} className={`ui-control rounded px-2 py-1.5 text-xs ${m.btn || ''}`} aria-label="Toggle list">Toggle</button>
+            <span role="group" aria-label="Text color" className="inline-flex items-center gap-0.5">
+              {SCRATCH_TEXT_COLORS.map((color) => (
+                <button key={color.id} type="button" aria-label={`Text color ${color.label}`} title={color.label} onClick={() => applyTextColor(color.id)} className={`ui-control rounded px-1.5 py-1.5 ${m.btn || ''}`}>
+                  <span aria-hidden="true" className="pl-color-swatch" data-color={color.id} />
+                </button>
+              ))}
+            </span>
             <button type="button" onClick={() => prefixSelectedLines(() => '> ')} className={`ui-control rounded p-2 ${m.btn || ''}`} aria-label="Blockquote"><Ic n="Quote" size={12} /></button>
             <button type="button" onClick={() => replaceSelection('\n```\n', '\n```\n', 'code block')} className={`ui-control rounded px-2 py-1.5 text-xs font-mono ${m.btn || ''}`} aria-label="Code block">{'{}'}</button>
             <button type="button" onClick={insertDate} className={`ui-control rounded px-2 py-1.5 text-xs ${m.btn || ''}`} aria-label="Insert date">Date</button>

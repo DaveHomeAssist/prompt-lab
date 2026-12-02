@@ -1,8 +1,10 @@
 /**
  * Lightweight markdown-to-HTML renderer for prompt preview.
- * Supports: headings, bold, italic, strikethrough, inline code, code blocks, lists, blockquotes, links, paragraphs.
+ * Supports: headings, bold, italic, underline, strikethrough, text color,
+ * toggle blocks, inline code, code blocks, lists, blockquotes, links, paragraphs.
  * No external dependencies.
  */
+import { scratchColorClass, scratchColorPattern } from './scratchFormatting.js';
 
 function escapeHtml(str) {
   return str
@@ -12,13 +14,23 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function emphasize(text) {
+function emphasizeRest(text) {
   return text
+    .replace(/\+\+(.+?)\+\+/g, (_match, body) => `<u>${body}</u>`)
     .replace(/~~(.+?)~~/g, (_match, body) => `<del>${body}</del>`)
     .replace(/\*\*(.+?)\*\*/g, (_match, body) => `<strong>${body}</strong>`)
     .replace(/__(.+?)__/g, (_match, body) => `<strong>${body}</strong>`)
     .replace(/\*(.+?)\*/g, (_match, body) => `<em>${body}</em>`)
     .replace(/(^|\W)_(\S.*?\S|\S)_(?=\W|$)/g, (_match, prefix, body) => `${prefix}<em>${body}</em>`);
+}
+
+function emphasize(text) {
+  const colored = text.replace(scratchColorPattern(), (match, color, body) => {
+    const className = scratchColorClass(color);
+    if (!className) return match;
+    return `<span class="${className}">${emphasizeRest(body)}</span>`;
+  });
+  return emphasizeRest(colored);
 }
 
 // Code spans and links are held out of the emphasis pass. Otherwise `_` and
@@ -101,6 +113,21 @@ export function renderMarkdown(src) {
     // Blank line
     if (!line.trim()) {
       closeList();
+      continue;
+    }
+
+    const toggleMatch = line.match(/^:::toggle\s+(.+)\s*$/);
+    if (toggleMatch) {
+      closeList();
+      const body = [];
+      i += 1;
+      while (i < lines.length && lines[i].trim() !== ':::') {
+        body.push(lines[i]);
+        i += 1;
+      }
+      const inner = body.join('\n').trim();
+      const innerHtml = inner ? renderMarkdown(inner) : '';
+      out.push(`<details class="md-toggle"><summary>${renderInline(escapeHtml(toggleMatch[1].trim()))}</summary>${innerHtml}</details>`);
       continue;
     }
 
