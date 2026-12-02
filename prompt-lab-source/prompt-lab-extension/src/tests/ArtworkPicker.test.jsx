@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rememberArtwork } from '../lib/recentArtwork.js';
-import ArtworkPicker, { Artwork } from '../ArtworkPicker.jsx';
+import ArtworkPicker, { Artwork, ArtworkControls } from '../ArtworkPicker.jsx';
 import { safeArtwork, safeEmoji, ARTWORK_ICONS, MAX_ARTWORK_BYTES } from '../lib/libraryPresentation.js';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); });
@@ -86,4 +86,25 @@ it('pins and removes individual recent choices without selecting or clearing ass
   expect(screen.queryByRole('button', { name: 'Use recent 🧪' })).not.toBeInTheDocument();
   expect(document.querySelector('output')).toHaveTextContent('Star');
   await waitFor(() => expect(screen.getByLabelText('Prompt artwork emoji')).toHaveFocus());
+});
+
+it('picks an emoji from the built-in grid and keeps a color on the artwork', () => {
+  render(<Picker />);
+  fireEvent.click(document.querySelector('summary'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Use emoji 🧪' }));
+  expect(document.querySelector('output').textContent).toContain('🧪');
+  fireEvent.click(screen.getByRole('button', { name: 'Prompt artwork color: Leaf' }));
+  const saved = JSON.parse(document.querySelector('output').textContent);
+  expect(saved.emoji).toBe('🧪');
+  expect(saved.color).toBe('leaf');
+  expect(document.querySelector('.pl-artwork')).toHaveAttribute('data-artwork-color', 'leaf');
+  fireEvent.click(screen.getByRole('button', { name: 'Prompt artwork color: None' }));
+  expect(JSON.parse(document.querySelector('output').textContent).color).toBeUndefined();
+});
+
+it('keeps the current image as a direct child of the artwork fieldset', () => {
+  const image = 'data:image/png;base64,AAAA';
+  const { container } = render(<ArtworkControls label="Prompt artwork" value={{ image }} onChange={() => {}} />);
+  expect(container.querySelector('fieldset > .pl-artwork img')).toHaveAttribute('src', image);
 });
