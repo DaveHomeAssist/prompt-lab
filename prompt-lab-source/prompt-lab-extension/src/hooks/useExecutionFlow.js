@@ -140,6 +140,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
   const { editingId, saveTitle, setSaveTitle, setSaveTags, setShowSave, setShowDiff } = persistence;
 
   const [loading, setLoading] = useState(false);
+  const [completedEnhance, setCompletedEnhance] = useState(null);
   const [error, setError] = useState(null);
   const preflight = useSensitivePreflight();
   const [streamPreview, setStreamPreview] = useState('');
@@ -466,6 +467,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
       setEnhanced(parsed.enhanced || '');
       setVariants(parsed.variants || []);
       setResultMeta?.(nextResultMeta);
+      setCompletedEnhance({ runId, raw, editingId, stale: ownerRef.current !== ownerKey });
       const assumptions = parsed.assumptions || [];
       const qualityNote = correctionUsed
         ? 'Quality check: Prompt Lab rejected the first result as a no-op or unsupported near-no-op and used one corrective pass.' : '';
@@ -622,6 +624,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
     return executeCases(cases, editingId, saveTitle || suggestTitleFromText(enhanced || raw), true);
   };
   const clearExecutionState = () => {
+    setCompletedEnhance(null);
     batchAbortRef.current?.abort();
     enhanceReqRef.current += 1;
     enhanceInFlightRef.current = false;
@@ -638,7 +641,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
   };
   const currentTestCases = editingId ? (testCasesHook.testCasesByPrompt[editingId] || []) : [];
   return {
-    loading, error, piiWarning: preflight.piiWarning, streamPreview, streaming, optimisticSaveVisible, batchProgress,
+    loading, completedEnhance, error, piiWarning: preflight.piiWarning, streamPreview, streaming, optimisticSaveVisible, batchProgress,
     piiSendAnyway: preflight.piiSendAnyway, piiRedactAndSend: preflight.piiRedactAndSend, piiCancel: preflight.piiCancel,
     buildEnhancePayloadFor, buildEnhancePayload, enhance, enhanceWithMode,
     evalRuns: evalRunsHook.evalRuns, showEvalHistory: evalRunsHook.showEvalHistory,

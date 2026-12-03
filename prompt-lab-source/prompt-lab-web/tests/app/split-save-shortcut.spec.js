@@ -128,3 +128,23 @@ for (const [width, trigger] of [[1440, 'Control+s'], [1440, 'Meta+s'], [375, 'Co
     });
   }
 }
+
+test('split Library autosave and a later palette save share one version', async ({ page }) => {
+  await prepare(page, true);
+  await expect.poll(async () => Array.isArray((await readLibrary(page))[0]?.versions)).toBe(true);
+  const [before] = await readLibrary(page);
+  await page.getByLabel('Dual pane prompt editor').fill(NEW);
+  await expect.poll(async () => (await readLibrary(page))[0]?.enhanced).toBe(NEW);
+  const [automatic] = await readLibrary(page);
+  expect(automatic.id).toBe(before.id);
+  expect(automatic.versions).toHaveLength(before.versions.length + 1);
+
+  await page.keyboard.press('Control+k');
+  await page.getByLabel('Search commands').fill('Save new version');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save new version' }).click();
+  await expect(page.getByText(`Saved ${TITLE} as version 2.`)).toBeVisible();
+  const [manual] = await readLibrary(page);
+  expect(manual.currentVersionId).toBe(automatic.currentVersionId);
+  expect(manual.versions).toHaveLength(automatic.versions.length);
+  expect(manual.enhanced).toBe(NEW);
+});

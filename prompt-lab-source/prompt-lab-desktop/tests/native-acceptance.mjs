@@ -1149,9 +1149,8 @@ try {
     await assertSeededSettings('exercise after seeding');
     await startFixture('success');
     await fill('[data-testid="prompt-input"]', 'Summarize this synthetic native acceptance note.');
-    await enhance('fixture enhancement', () => execute('return document.body.innerText.includes("Fixture enhanced prompt");'));
     // Fault injection belongs only to this disposable fixture profile. Abort
-    // real strict transactions, then retry through the same visible save flow.
+    // the completed run's automatic write, then retry through the Save button.
     await execute(`
       window.__nativeLibraryDurability = { fail: true, aborted: 0, completed: 0, prematureReceipt: false };
       const libraryTransactions = new WeakSet();
@@ -1181,8 +1180,8 @@ try {
       }).observe(document.body, { childList: true, subtree: true });
       return true;
     `);
-    await click('[data-testid="save-to-library"]');
-    await waitFor(() => execute('return document.querySelector("[data-testid=library-save-error]")?.textContent.includes("Save failed");'), 'durable save failure visible');
+    await enhance('fixture enhancement', () => execute('return document.body.innerText.includes("Fixture enhanced prompt");'));
+    await waitFor(() => execute('return document.querySelector("[data-testid=library-save-error]")?.textContent.includes("Save failed");'), 'durable autosave failure visible');
     const staged = (await readLibrary()).find(row => row.original === 'Summarize this synthetic native acceptance note.');
     assert.ok(staged?.id, 'Failed durable write keeps recoverable staged content');
     assert.equal(await execute('return Boolean(document.querySelector("#save-receipt-title"));'), false, 'Aborted commit must not produce a Saved receipt');
