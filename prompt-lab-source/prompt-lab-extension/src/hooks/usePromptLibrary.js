@@ -597,6 +597,10 @@ export default function usePromptLibrary(notify) {
       return null;
     }
     const currentEntry = libraryRef.current.find(entry => entry.id === args.editingId);
+    if (args.autosave && args.editingId && !currentEntry) {
+      notifyWriteFailure('Library autosave stopped. This prompt was removed. Your draft is still available.');
+      return null;
+    }
     const retryOwnVersion = previous?.signature === signature && previous.prepared?.result.versionId === currentEntry?.currentVersionId;
     if (currentEntry && args.expectedVersionId && currentEntry.currentVersionId !== args.expectedVersionId && !retryOwnVersion) {
       const message = args.expectedVersionId === 'unverified'
@@ -630,7 +634,7 @@ export default function usePromptLibrary(notify) {
       }
       saveAttemptRef.current = null;
       setSaveError('');
-      notify(prepared.message);
+      if (!args.autosave) notify(prepared.message);
       return prepared.result;
     };
     const durable = commitLibrarySave();

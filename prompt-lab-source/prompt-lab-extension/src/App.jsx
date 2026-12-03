@@ -19,6 +19,7 @@ import useNavigation from './hooks/useNavigation.js';
 import useEditorState from './hooks/useEditorState.js';
 import useExecutionFlow from './hooks/useExecutionFlow.js';
 import usePersistenceFlow from './hooks/usePersistenceFlow.js';
+import useLibraryAutosave from './hooks/useLibraryAutosave.js';
 import useFollowUpSuggestions from './hooks/useFollowUpSuggestions.js';
 import usePromptChat from './hooks/usePromptChat.js';
 import PromptChatPanel from './PromptChatPanel.jsx';
@@ -663,6 +664,32 @@ export default function App({
     : (latestSuccessfulRun?.output || '');
   const saveSourceText = comparisonText || raw;
   const suggestedSaveTitle = (saveTitle || '').trim() || currentEntry?.title || suggestTitleFromText(saveSourceText);
+  const completedEnhance = executionFlow.completedEnhance;
+  const matchingCompletion = completedEnhance && completedEnhance.runId === resultMeta?.runId;
+  const completedRunId = matchingCompletion && !completedEnhance.stale
+    && completedEnhance.raw === raw && completedEnhance.editingId === editingId
+    && completedEnhance.runId !== currentEntry?.resultMeta?.runId && enhanced.trim()
+    ? completedEnhance.runId : null;
+  const libraryAutosave = useLibraryAutosave({
+    ready: lib.libReady && persistenceFlow.sessionRestored,
+    paused: loading || lib.saving || showSave || showVarForm || Boolean(resultMeta?.partial)
+      || Boolean(matchingCompletion && completedEnhance.stale)
+      || Boolean(editingId && !currentEntry) || !(raw.trim() || enhanced.trim()),
+    context: `${resultContextRevision}:${persistenceFlow.loadedDraftRevision}`,
+    promptId: editingId,
+    versionId: editingVersionId,
+    signature: JSON.stringify([raw, enhanced.trim() ? enhanced : raw, suggestedSaveTitle, resultMeta?.selectedCandidateId]),
+    completedRunId,
+    save: () => {
+      const snapshot = { enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
+      if (accountSync.enabled && clerkUser && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
+        return { requiresReview: true };
+      }
+      return persistenceFlow.doSave(executionFlow.refreshEvalRuns, {
+        autosave: true, titleOverride: suggestedSaveTitle, targetId: editingId, ...saveFlowOverrides,
+      });
+    },
+  });
   const comparisonSourceLabel = typeof enhanced === 'string' && enhanced.trim() ? 'Current enhanced output' : 'Latest eval run';
   const goldenSimilarity = goldenResponse?.text && comparisonText
     ? ngramSimilarity(goldenResponse.text, comparisonText)
@@ -1469,8 +1496,16 @@ export default function App({
         </div>
       )}
 
+      {libraryAutosave.status === 'requires-review' && <div role="status" className={`px-4 py-2 text-sm ${m.text}`}>
+        Sensitive data detected. Review this draft before saving it to Library.
+      </div>}
+      {libraryAutosave.status === 'failed' && !lib.saveError && <div role="alert" className={`px-4 py-2 text-sm ${m.text}`}>
+        Library autosave failed. Your draft is still available.
+        {' '}<button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button>
+      </div>}
       {lib.saveError && <div role="alert" data-testid="library-save-error" className={`px-4 py-2 text-sm ${m.text}`}>
         {lib.saveError}
+        {libraryAutosave.status === 'failed' && <> <button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button></>}
       </div>}
       {lib.saving && <div role="status" className={`px-4 py-2 text-sm ${m.text}`}>Saving to durable storage…</div>}
       <main id="prompt-lab-main" tabIndex={-1} className={`pl-tab-panel flex-1 flex flex-col ${contained ? 'min-h-0 overflow-y-auto' : pageScroll ? '' : 'overflow-hidden'}`}>
