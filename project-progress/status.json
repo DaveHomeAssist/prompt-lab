@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-03T09:24:47.286Z",
+  "snapshotAt": "2026-12-03T10:13:53.475Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,15 +9,27 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "9b5412e2d3cf641eff66c2e0996dfcc819f9886a",
+  "mainSha": "7b5203dd14ed516bdde283bbd1a452c2b1b24971",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
     {
       "label": "Flagship provider defaults and hosted personal keys",
-      "state": "Running",
-      "detail": "PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open.",
+      "state": "Verified",
+      "detail": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/381"
+    },
+    {
+      "label": "Library autosave and version identity",
+      "state": "Running",
+      "detail": "December 3: PR #382 adds autosave for completed prompts and existing prompt edits. Dominic Node 22.22.1 and Chromium passed all 12 focused tests at 697c27ef, including retention of identity across reload and one version after an automatic save followed by a palette save. Full candidate checks and production acceptance remain open.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/382"
+    },
+    {
+      "label": "Restored Account Sync database",
+      "state": "Open",
+      "detail": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled.",
+      "url": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
     },
     {
       "label": "Scratch markdown toolbar round-trip",
@@ -1302,8 +1314,8 @@
     {
       "id": "402255fc8f4481c5a7d5fbe429ff03c9",
       "inPlan": false,
-      "nextAction": "Establish access to the intended Supabase project, then verify the hosted rollout prerequisites and signed-in restore.",
-      "verification": "2026-10-23: current scope appended and read back in existing Notion row. iCloud folder first, hosted second; complete history/backups and one shared app/API library. Runtime Not started; previous web-first checklist superseded. November 27: production Clerk settings confirmed legacy sign-up CAPTCHA and required email verification. Hosting still awaits access to the intended Supabase project. The candidate preflight accepts a disabled flag for preactivation and reports missing provider evidence as incomplete.",
+      "nextAction": "Reconnect the owning Supabase organization, then verify the database state and backup.",
+      "verification": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled. Earlier evidence: 2026-10-23: current scope appended and read back in existing Notion row. iCloud folder first, hosted second; complete history/backups and one shared app/API library. Runtime Not started; previous web-first checklist superseded. November 27: production Clerk settings confirmed legacy sign-up CAPTCHA and required email verification. Hosting still awaits access to the intended Supabase project. The candidate preflight accepts a disabled flag for preactivation and reports missing provider evidence as incomplete.",
       "title": "Reconcile storage plan and hosted decisions B1 (sync slice 1)",
       "status": "Not started",
       "severity": "Medium",
@@ -1602,8 +1614,8 @@
     {
       "id": "407255fc8f44819cad76dec62b424b0a",
       "inPlan": false,
-      "verification": "2026-10-29 PR247 review follow-up: shared acknowledged result snapshots now reconcile keyboard and Library-details saves with the result bar. A failed button save followed by keyboard retry clears the error, and later keyboard saves advance the displayed version without falsely marking newer edits saved. Dominic Node22: 76 targeted tests pass; all 5 viewport browser cases pass with keyboard update and retry checks. The stale receipt regression fails before the fix. Exact follow-up CI, merge and deployed acceptance remain open. Next action: complete PR247 checks, resolve the addressed review thread, merge and verify the deployed Save flow.",
-      "nextAction": "Finish current-head checks and the addressed review, merge PR247 and verify deployed Save behavior.",
+      "verification": "December 3: PR #382 adds autosave for completed prompts and existing prompt edits. Dominic Node 22.22.1 and Chromium passed all 12 focused tests at 697c27ef, including retention of identity across reload and one version after an automatic save followed by a palette save. Full candidate checks and production acceptance remain open. Earlier evidence: 2026-10-29 PR247 review follow-up: shared acknowledged result snapshots now reconcile keyboard and Library-details saves with the result bar. A failed button save followed by keyboard retry clears the error, and later keyboard saves advance the displayed version without falsely marking newer edits saved. Dominic Node22: 76 targeted tests pass; all 5 viewport browser cases pass with keyboard update and retry checks. The stale receipt regression fails before the fix. Exact follow-up CI, merge and deployed acceptance remain open. Next action: complete PR247 checks, resolve the addressed review thread, merge and verify the deployed Save flow.",
+      "nextAction": "Complete CI and verify production autosave with a disposable prompt.",
       "title": "Enhance results: Save action hard to find and save state unclear",
       "status": "Done",
       "severity": "High",
@@ -1770,8 +1782,8 @@
     {
       "id": "40b255fc8f44812a973ec2f055d07b36",
       "inPlan": false,
-      "nextAction": "Complete CI and verify the new model choices against the production catalogue.",
-      "verification": "PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open.",
+      "nextAction": "Verify signed-in model selection and usage with provider accounts.",
+      "verification": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified. Earlier evidence: PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open.",
       "title": "Restore prominent task choices and provider/model selection",
       "status": "In progress",
       "severity": "Unknown",
