@@ -370,9 +370,10 @@ anything not verified.
   one concrete question.
 - Times are in America/New_York with an "ET" label.
 - **Session titles you generate** use
-  `<group emoji> | PHASE | Durable Purpose | MM-DD h:mm AM/PM`.
-  The time is the session's creation time in America/New_York and never
-  changes. Traffic lights and "→ state" clauses never go in the title. Status
+  `emoji | Project/Category | Phase | Title | MM-DD`.
+  Phase is Research, Design, Build, Audit or Scheduled. MM-DD is the session's
+  creation date in America/New_York and never changes. Traffic lights and
+  "→ state" clauses never go in the title. Status
   belongs in the body. Preserve Dave's manual titles. A title is never
   evidence of completion. The format note at
   `https://github.com/DaveHomeAssist/skills/blob/master/status-naming.md` is
