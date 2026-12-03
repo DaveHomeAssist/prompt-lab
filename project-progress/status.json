@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-03T10:50:14Z",
+  "snapshotAt": "2026-12-03T11:21:33.731Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,14 +9,14 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "3daed008a91cd676488d21956547cb00e3e4f844",
+  "mainSha": "d27b3334382a0baf7b7ba83eef719aab28bc0eb9",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
     {
       "label": "Tabbed artwork picker and one-step emoji save",
-      "state": "Running",
-      "detail": "December 3: GitHub passed shared and hosted browser checks for PR #384 at ec42df1f, including 144 hosted scenarios and artwork at five viewport sizes in light and dark themes. The Library picker saves a chosen emoji and closes after acknowledgement. Native packaging and live hosted acceptance are pending.",
+      "state": "Verified",
+      "detail": "December 3: PR #384 merged as d27b3334. GitHub Actions passed 144 hosted checks with one skip, and the desktop packages passed on identical application inputs. Production deployment 8254355506 succeeded. The live assets contain the exact build revision, artwork tabs, and one-step emoji save. Signed-in manual acceptance remains open.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/384"
     },
     {
