@@ -87,6 +87,7 @@ describe('prompt emoji icon persistence', () => {
     const marked = writes.length;
     fireEvent.click(screen.getByRole('button', { name: 'Change artwork for Handoff' }));
     const dialog = screen.getByRole('dialog', { name: 'Artwork for Handoff' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: '🧪' } });
     await waitFor(() => expect(storedLibrary()[0].metadata.artwork.emoji).toBe('🧪'));
     const saved = storedLibrary();
@@ -114,6 +115,7 @@ describe('prompt emoji icon persistence', () => {
     const marked = writes.length;
     fireEvent.click(screen.getByRole('button', { name: 'Change artwork for Handoff' }));
     const dialog = screen.getByRole('dialog', { name: 'Artwork for Handoff' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: '' } });
     await waitFor(() => expect(storedLibrary()[0].metadata.artwork.emoji).toBeUndefined());
     expect(promptBody(storedLibrary()[0])).toEqual(before);
@@ -136,6 +138,7 @@ describe('prompt emoji icon persistence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Handoff' }));
     fireEvent.change(screen.getByLabelText('Purpose'), { target: { value: 'Draft purpose that must stay unsaved' } });
     fireEvent.click(screen.getByText('Prompt artwork', { selector: 'summary' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(screen.getByLabelText('Prompt artwork emoji'), { target: { value: '🧪' } });
     await waitFor(() => expect(storedLibrary()[0].metadata.artwork.emoji).toBe('🧪'));
     expect(promptBody(storedLibrary()[0])).toEqual(before);

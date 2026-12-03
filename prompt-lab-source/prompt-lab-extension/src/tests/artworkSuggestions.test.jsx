@@ -84,7 +84,7 @@ describe('suggestions in the Library card popover', () => {
     fireEvent.click(within(group).getByRole('button', { name: 'Use suggested ✍️' }));
     expect(within(dialog).queryByRole('button', { name: 'Use suggested ✍️' })).not.toBeInTheDocument();
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('dialog', { name: 'Artwork for Handoff' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Artwork for Handoff' })).not.toBeInTheDocument();
     expect(JSON.parse(screen.getByTestId('library').textContent)[0].metadata.artwork).toMatchObject({ emoji: '✍️' });
   });
 });

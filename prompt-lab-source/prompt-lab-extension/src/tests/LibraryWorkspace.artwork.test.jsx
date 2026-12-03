@@ -48,6 +48,7 @@ describe('card artwork persistence', () => {
   });
   it('does not apply an invalid emoji or acknowledge a pending save', async () => {
     render(<Harness />); const dialog = open();
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: 'two words' } });
     expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled();
     expect(save).not.toHaveBeenCalled();
@@ -59,7 +60,8 @@ describe('card artwork persistence', () => {
     expect(screen.getByTestId('library')).not.toHaveTextContent('🧪');
     resolve(true);
     await waitFor(() => expect(screen.getByTestId('library')).toHaveTextContent('🧪'));
-    expect(screen.getByRole('dialog', { name: 'Artwork for Handoff' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Artwork for Handoff' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change artwork for Handoff' })).toHaveFocus();
     expect(JSON.parse(localStorage.getItem('pl2-recent-artwork'))[0].emoji).toBe('🧪');
   });
   it.each(['List view', 'Tile view', 'Compact view', 'Gallery view'])('opens independently in %s and Cancel discards the draft', view => {
@@ -78,6 +80,7 @@ describe('card artwork persistence', () => {
     const owner = screen.getByLabelText('Owner'); fireEvent.change(owner, { target: { value: 'Pending owner' } });
     save.mockResolvedValueOnce(false).mockResolvedValue(true);
     const dialog = open();
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: '👩🏽‍💻' } });
     await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('not saved'));
     expect(screen.getByTestId('library')).toHaveTextContent('Original owner');
@@ -98,8 +101,10 @@ describe('card artwork persistence', () => {
     fireEvent.click(screen.getByText('Prompt artwork', { selector: 'summary' }));
     let resolve;
     save.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(screen.getByLabelText('Prompt artwork emoji'), { target: { value: '🧪' } });
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('tab', { name: 'Icons', exact: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Prompt artwork: Clock', exact: true }));
     resolve(true);
     await waitFor(() => expect(screen.getByTestId('library')).toHaveTextContent('🧪'));
