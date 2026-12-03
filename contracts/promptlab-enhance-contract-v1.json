@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": {
-    "defaultModel": "claude-sonnet-4-6",
+    "defaultModel": "claude-fable-5-2",
     "maxTokens": 4096,
     "temperature": 0.4
   },

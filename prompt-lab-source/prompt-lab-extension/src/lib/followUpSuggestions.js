@@ -1,5 +1,3 @@
-import { DEFAULT_ENHANCE_MODEL } from '../constants';
-
 // ── Follow-up prompt suggestions ─────────────────────────────────────────────
 // Given the prompt the user just enhanced/ran, ask the active provider for a
 // small set of natural next prompts so multi-prompt chains can be assembled
@@ -25,7 +23,6 @@ Return ONLY valid JSON, no markdown, no backticks:
 export function buildFollowUpPayload({ raw = '', enhanced = '', source = null } = {}) {
   const promptText = String(source ? source.text || '' : enhanced || raw || '').trim();
   return {
-    model: DEFAULT_ENHANCE_MODEL,
     max_tokens: DEFAULT_FOLLOW_UP_MAX_TOKENS,
     temperature: DEFAULT_FOLLOW_UP_TEMPERATURE,
     system: `${FOLLOW_UP_SYSTEM_PROMPT}\n\nSource kind: ${source?.kind || (enhanced ? 'enhanced-prompt' : 'draft-prompt')}.`,

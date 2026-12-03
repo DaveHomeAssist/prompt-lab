@@ -121,35 +121,24 @@ The extension and desktop shells call provider APIs directly from the client wit
 
 ## Providers
 
-Provider support is not uniform across surfaces. The extension and desktop
-shells call five providers directly with a bring-your-own key. The hosted web
-app and React mobile prototype reach a provider through `api/proxy.js` only
-when that provider's server key is set. Anthropic remains the default.
+The extension and desktop call provider APIs directly. The web app relays
+supported requests through `api/proxy.js` and accepts a personal API key.
 
-| Provider | Extension · desktop | Hosted web · mobile | Native iPhone/iPad |
-| --- | --- | --- | --- |
-| Anthropic | Yes | Yes, via `api/proxy.js`, when `ANTHROPIC_API_KEY` is set | Yes |
-| OpenAI | Yes | Yes, via `api/proxy.js`, when `OPENAI_API_KEY` is set | No |
-| Google Gemini | Yes | Yes, via `api/proxy.js`, when `GEMINI_API_KEY` is set | No |
-| OpenRouter | Yes | Yes, via `api/proxy.js`, when `OPENROUTER_API_KEY` is set | No |
-| Ollama | Yes, local | No | No |
+| Provider | Default text model | Surfaces |
+| --- | --- | --- |
+| Anthropic | Claude Fable 5.2 | Extension, desktop, web, mobile prototype, native iPhone/iPad |
+| OpenAI | GPT-6.2 Astra | Extension, desktop, web |
+| Google Gemini | Gemini 4 Carbon | Extension, desktop, web |
+| OpenRouter | Claude Fable 5.2 | Extension, desktop, web |
+| Ollama | Select a model installed on the configured server | Extension, desktop |
 
-The proxy validates Anthropic against `SUPPORTED_HOST` (`api.anthropic.com`)
-and `SUPPORTED_PATH` (`/v1/messages`), and restricts those models to
-`HOSTED_ALLOWED_ANTHROPIC_MODELS`. Defaults are the reviewed, priced models:
-`claude-sonnet-4-6`, `claude-haiku-5-5`, `claude-sonnet-5-5`,
-`claude-opus-5-5`, `claude-haiku-4-5`, and `claude-opus-4-6`.
-Sonnet 4.6 remains the initial choice. OpenAI defaults to `gpt-4o-mini` and
-may also offer `gpt-4o`. Gemini defaults to `gemini-2.5-flash` and may also
-offer `gemini-2.5-pro`. OpenRouter defaults to `openai/gpt-4o-mini`. The whole
-list lives in `prompt-lab-extension/src/lib/hostedModels.js`. A provider whose
-env var is unset is not live: GET says so with a short reason and no key, and
-POST refuses that host before any upstream call. Provider Settings shows only
-the live providers. GET on the proxy returns the priced catalogue without an
-upstream request or credentials. POST keeps its existing origin check.
-Unsupported models are rejected before inference, rather than silently
-substituted. The cycle/day/IP budget, request counts and token/input limits
-apply to every shared-key provider, not only Anthropic.
+Saved model choices take precedence. The hosted catalogue
+(`prompt-lab-extension/src/lib/hostedModels.js`) lists models with budget pricing
+and honors the provider-specific allowlists. A provider without a shared key
+requires a personal key. The catalogue request has no upstream inference call.
+The relay rejects unsupported endpoints and models before inference. Existing
+cycle, day, IP, count, token and input limits apply to shared-key requests.
+
 A hosted client may send the `__plb_hosted_shared_key__` placeholder instead of
 a real key; the proxy strips it and substitutes the server-side
 `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or

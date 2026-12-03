@@ -1,3 +1,4 @@
+import { needsReasoningTestBudget } from '../extension/lib/modelDefaults.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import { DEFAULTS, getOllamaEndpoint, OLLAMA_ENDPOINTS } from './lib/providerRegistry.js';
@@ -77,8 +78,10 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   const hostedSplit = useMemo(() => splitHostedProviders(hostedCatalogue), [hostedCatalogue]);
   const hostedModelField = HOSTED_MODEL_FIELDS[settings.provider] || HOSTED_MODEL_FIELDS.anthropic;
   const hostedKeyField = HOSTED_KEY_FIELDS[settings.provider] || HOSTED_KEY_FIELDS.anthropic;
-  const hostedModels = hostedSplit.live.find(provider => provider.id === settings.provider)?.models || [];
+  const hostedProvider = hostedSplit.live.find(provider => provider.id === settings.provider);
+  const hostedModels = hostedProvider?.models || [];
   const hostedSelectionAvailable = hostedModels.some(model => model.id === settings[hostedModelField]);
+  const missingHostedKey = hostedProvider?.requiresKey && !settings[hostedKeyField]?.trim();
 
   useEffect(() => {
     if (!show || !desktopSurface) return;
@@ -207,7 +210,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   }
 
   async function handleSave() {
-    if (isHostedWeb && !hostedSelectionAvailable) return;
+    if (isHostedWeb && (!hostedSelectionAvailable || missingHostedKey)) return;
     try {
       await saveProviderSettings(settings);
       setConnectionStatus('Settings saved.');
@@ -291,7 +294,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
       }
       await testProviderConnection({
         model,
-        max_tokens: /^claude-(opus|sonnet|haiku)-5(?:-|$)/.test(model) ? 2048 : 10,
+        max_tokens: needsReasoningTestBudget(model) ? 2048 : 10,
         messages: [{ role: 'user', content: 'Say "ok"' }],
       }, settingsForTest);
       setConnectionStatus(settings.provider === 'ollama'
@@ -356,9 +359,8 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               <div className={`space-y-2 rounded-xl border p-3 ${m.border} ${m.btn}`}>
                 <p className={`text-sm font-semibold ${m.text}`}>Hosted access</p>
                 <p className={`text-xs ${m.textMuted}`}>
-                  Anthropic is the hosted default. Other providers appear when Prompt Lab has them
-                  configured. Leave the personal key blank to use the shared hosted key.
-                  Existing usage and spending limits still apply to every provider.
+                  Choose an API provider and model. Providers without a shared key require your own API key.
+                  Prompt Lab applies usage and spending limits to shared keys.
                 </p>
                 <HostedQuotaBadge m={m} colorMode={colorMode} />
               </div>
@@ -384,11 +386,11 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               ))}
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>
-                  Personal API Key (optional)
+                  {hostedProvider?.requiresKey ? 'Personal API Key (required)' : 'Personal API Key (optional)'}
                 </span>
                 <input
                   type="password"
-                  placeholder="Optional personal override"
+                  placeholder={hostedProvider?.requiresKey ? 'Enter a provider API key' : 'Optional personal override'}
                   value={settings[hostedKeyField] || ''}
                   onChange={event => updateSetting(hostedKeyField, event.target.value)}
                   className={inputClass}
@@ -438,7 +440,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
             <>
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>
-                  {isHostedWeb ? 'Personal API Key (optional)' : 'API Key'}
+                  API Key
                 </span>
                 <input
                   type="password"
@@ -652,7 +654,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               <button
                 type="button"
                 onClick={handleTestConnection}
-                disabled={isTestingConnection || (isHostedWeb && !hostedSelectionAvailable)}
+                disabled={isTestingConnection || (isHostedWeb && (!hostedSelectionAvailable || missingHostedKey))}
                 className={buttonClass}
               >
                 {isTestingConnection ? 'Testing...' : 'Test Connection'}
@@ -660,7 +662,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isHostedWeb && !hostedSelectionAvailable}
+                disabled={isHostedWeb && (!hostedSelectionAvailable || missingHostedKey)}
                 className="min-h-11 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-500"
               >
                 Save

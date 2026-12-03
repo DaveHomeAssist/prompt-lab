@@ -327,7 +327,7 @@ describe('DesktopSettingsModal', () => {
 
     await renderModal();
 
-    expect(await openRouterModelField()).toHaveValue('anthropic/claude-sonnet-4.6');
+    expect(await openRouterModelField()).toHaveValue('anthropic/claude-fable-5.2');
   });
 
   it('openrouter_retired_default_is_replaced_when_the_stored_settings_load', async () => {
@@ -341,14 +341,14 @@ describe('DesktopSettingsModal', () => {
 
     await renderModal();
 
-    expect(await openRouterModelField()).toHaveValue('anthropic/claude-sonnet-4.6');
+    expect(await openRouterModelField()).toHaveValue('anthropic/claude-fable-5.2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(saveProviderSettings).toHaveBeenCalledWith(expect.objectContaining({
         provider: 'openrouter',
-        openrouterModel: 'anthropic/claude-sonnet-4.6',
+        openrouterModel: 'anthropic/claude-fable-5.2',
       }));
     });
   });

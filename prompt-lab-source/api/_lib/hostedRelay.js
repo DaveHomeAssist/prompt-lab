@@ -5,6 +5,7 @@
 import { readListEnv } from './runtimeSafety.js';
 import { pricingFor } from './hostedBudget.js';
 import { HOSTED_PROVIDER_CATALOGUE } from '../../prompt-lab-extension/src/lib/hostedModels.js';
+import { FLAGSHIP_MODELS, openAiUsesCompletionTokenLimit } from '../../prompt-lab-extension/extension/lib/modelDefaults.js';
 import { hostedSharedOutputCap } from '../../shared/outputLimits.js';
 
 const CHAT_ROUTES = Object.freeze({
@@ -22,7 +23,7 @@ const CHAT_ROUTES = Object.freeze({
 
 const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
 const GEMINI_PATH = /^\/v1beta\/models\/([A-Za-z0-9._-]+):generateContent$/;
-const CHAT_FIELDS = new Set(['model', 'max_tokens', 'messages', 'stream', 'temperature', 'stream_options']);
+const CHAT_FIELDS = new Set(['model', 'max_tokens', 'max_completion_tokens', 'messages', 'stream', 'temperature', 'stream_options']);
 const GEMINI_FIELDS = new Set(['contents', 'systemInstruction', 'generationConfig']);
 const CHAT_ROLES = new Set(['system', 'user', 'assistant']);
 
@@ -58,8 +59,8 @@ function pricedModels(providerId, env) {
     });
 }
 
-function providerRecord(entry, { live, models, reason }) {
-  const visible = live ? models : [];
+function providerRecord(entry, { live, models, reason, requiresKey = false }) {
+  const visible = live || requiresKey ? models : [];
   const defaultModel = visible.some(model => model.id === entry.defaultModel)
     ? entry.defaultModel
     : (visible[0]?.id || entry.defaultModel);
@@ -70,7 +71,8 @@ function providerRecord(entry, { live, models, reason }) {
     default: entry.id === 'anthropic',
     defaultModel,
     models: visible,
-    ...(live ? {} : { reason }),
+    ...(requiresKey ? { requiresKey: true } : {}),
+    ...(live || requiresKey ? {} : { reason }),
   };
 }
 
@@ -86,11 +88,12 @@ export function buildProviderCapabilities({ anthropicModels, env = process.env }
       });
     }
     const configured = hostedEnvConfigured(entry.envVar, env);
-    const models = configured ? pricedModels(entry.id, env) : [];
+    const models = pricedModels(entry.id, env);
     const live = configured && models.length > 0;
     return providerRecord(entry, {
       live,
       models,
+      requiresKey: !configured && models.length > 0,
       reason: configured
         ? `Hosted ${entry.label} has no priced models.`
         : `Hosted ${entry.label} is not configured.`,
@@ -107,16 +110,13 @@ function endpointError(message) {
 /**
  * Match a non-Anthropic hosted URL. Returns null when the host is not one of
  * the extra providers, so the caller can keep the existing Anthropic refusal.
- * A known host that is not configured throws, and does not call upstream.
+ * Authentication and model eligibility are checked after target resolution.
  */
-export function resolveExtraTarget(parsed, env = process.env) {
+export function resolveExtraTarget(parsed) {
   for (const [id, route] of Object.entries(CHAT_ROUTES)) {
     if (parsed.origin !== route.origin) continue;
     if (parsed.username || parsed.password || parsed.hash || parsed.search || parsed.pathname !== route.path) {
       throw endpointError(`Hosted ${catalogueEntry(id).label} only supports ${route.path}.`);
-    }
-    if (!hostedEnvConfigured(catalogueEntry(id).envVar, env)) {
-      throw endpointError(`Hosted ${catalogueEntry(id).label} is not configured.`);
     }
     return { provider: id, url: parsed, model: '' };
   }
@@ -127,9 +127,6 @@ export function resolveExtraTarget(parsed, env = process.env) {
   const keyOnly = queryKeys.length === 0 || (queryKeys.length === 1 && queryKeys[0] === 'key');
   if (!match || !keyOnly || parsed.username || parsed.password || parsed.hash) {
     throw endpointError('Hosted Google Gemini only supports the generateContent endpoint.');
-  }
-  if (!hostedEnvConfigured('GEMINI_API_KEY', env)) {
-    throw endpointError('Hosted Google Gemini is not configured.');
   }
   return { provider: 'gemini', url: parsed, model: match[1] };
 }
@@ -181,13 +178,13 @@ function chooseModel(requested, allowedModels, fallback) {
   return model;
 }
 
-function finish(payload) {
+function finish(payload, maxTokens) {
   const body = JSON.stringify(payload);
   return {
     body,
     bodyBytes: new TextEncoder().encode(body).length,
     model: payload.model,
-    maxTokens: payload.max_tokens,
+    maxTokens,
   };
 }
 
@@ -200,8 +197,13 @@ function shapeChat(payload, { provider, allowedModels, sharedKey, env }) {
   const cap = sharedKey
     ? hostedSharedOutputCap(provider, source.model, env.HOSTED_MAX_TOKENS)
     : hostedSharedOutputCap(provider, source.model, String(Number.MAX_SAFE_INTEGER));
-  source.max_tokens = clampTokens(Number(source.max_tokens), cap);
-  if (!sharedKey) return finish(source);
+  const reasoning = provider === 'openai' && openAiUsesCompletionTokenLimit(source.model);
+  const maxTokens = clampTokens(Number(source.max_completion_tokens ?? source.max_tokens), cap);
+  delete source.max_tokens;
+  delete source.max_completion_tokens;
+  source[reasoning ? 'max_completion_tokens' : 'max_tokens'] = maxTokens;
+  if (reasoning || source.model === FLAGSHIP_MODELS.openrouter) delete source.temperature;
+  if (!sharedKey) return finish(source, maxTokens);
 
   if (Object.hasOwn(source, 'stream') && typeof source.stream !== 'boolean') {
     throw new Error('Hosted demo stream must be a boolean.');
@@ -226,7 +228,7 @@ function shapeChat(payload, { provider, allowedModels, sharedKey, env }) {
     }
     source.stream_options = { include_usage: true };
   }
-  return finish(source);
+  return finish(source, maxTokens);
 }
 
 function geminiTextParts(parts, label) {
@@ -277,7 +279,7 @@ function shapeGemini(payload, { model, allowedModels, sharedKey, env }) {
   if (typeof config.temperature === 'number') next.generationConfig.temperature = config.temperature;
   else if (Object.hasOwn(config, 'temperature')) throw new Error('Hosted demo temperature must be a number.');
   let thinkingBudget = 0;
-  if (config.thinkingConfig) {
+  if (config.thinkingConfig && chosen !== FLAGSHIP_MODELS.gemini) {
     const budget = Number(config.thinkingConfig.thinkingBudget);
     if (!Number.isFinite(budget) || budget < 0) throw new Error('Hosted demo thinking budget must be a number.');
     thinkingBudget = Math.min(Math.floor(budget), 1024);
@@ -293,7 +295,7 @@ function shapeGemini(payload, { model, allowedModels, sharedKey, env }) {
     bodyBytes: new TextEncoder().encode(body).length,
     model: chosen,
     maxTokens: maxOutputTokens,
-    // Thinking tokens are billed as output and are not inside maxOutputTokens.
+    // Preserve the extra reservation for the legacy Gemini 2.5 thinking budget.
     reserveTokens: maxOutputTokens + thinkingBudget,
   };
 }

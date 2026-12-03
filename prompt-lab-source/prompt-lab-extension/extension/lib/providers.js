@@ -1,3 +1,4 @@
+import { FLAGSHIP_MODELS, openAiUsesCompletionTokenLimit, resolveRequestModel } from './modelDefaults.js';
 import {
   DEFAULTS,
   DEFAULT_PROVIDER,
@@ -49,7 +50,7 @@ export async function callAnthropic(payload, settings = {}, fetchImpl = globalTh
     throw new Error('No Anthropic API key set. Open extension Options to add one.');
   }
 
-  const model = settings.anthropicModel || payload?.model || DEFAULTS.anthropicModel;
+  const model = resolveRequestModel('anthropic', payload, settings.anthropicModel, DEFAULTS.anthropicModel);
   const requestBody = {
     model,
     max_tokens: payload?.max_tokens || 1500,
@@ -89,7 +90,7 @@ export async function callAnthropic(payload, settings = {}, fetchImpl = globalTh
 
 export async function callOllama(payload, settings = {}, fetchImpl = globalThis.fetch) {
   const requestBody = {
-    model: settings.ollamaModel || payload?.model || DEFAULTS.ollamaModel,
+    model: resolveRequestModel('ollama', payload, settings.ollamaModel, DEFAULTS.ollamaModel),
     stream: false,
     messages: toChatMessages(payload),
   };
@@ -121,12 +122,15 @@ export async function callOpenAI(payload, settings = {}, fetchImpl = globalThis.
     throw new Error('No OpenAI API key set. Open extension Options to add one.');
   }
 
+  const model = resolveRequestModel('openai', payload, settings.openaiModel, DEFAULTS.openaiModel);
+  const reasoning = openAiUsesCompletionTokenLimit(model);
+  const tokenField = reasoning ? 'max_completion_tokens' : 'max_tokens';
   const requestBody = {
-    model: settings.openaiModel || payload?.model || DEFAULTS.openaiModel,
-    max_tokens: payload.max_tokens || 1500,
+    model,
+    [tokenField]: payload.max_tokens || 1500,
     messages: toChatMessages(payload),
   };
-  if (typeof payload.temperature === 'number') requestBody.temperature = payload.temperature;
+  if (!reasoning && typeof payload.temperature === 'number') requestBody.temperature = payload.temperature;
 
   const response = await fetchOrThrow(fetchImpl)('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -158,7 +162,7 @@ export async function callGemini(payload, settings = {}, fetchImpl = globalThis.
     throw new Error('No Gemini API key set. Open extension Options to add one.');
   }
 
-  const modelId = settings.geminiModel || payload?.model || DEFAULTS.geminiModel;
+  const modelId = resolveRequestModel('gemini', payload, settings.geminiModel, DEFAULTS.geminiModel);
   const requestBody = {
     contents: toGeminiContents(payload),
     generationConfig: {},
@@ -168,7 +172,7 @@ export async function callGemini(payload, settings = {}, fetchImpl = globalThis.
     requestBody.systemInstruction = { parts: [{ text: payload.system }] };
   }
   if (payload.max_tokens) requestBody.generationConfig.maxOutputTokens = payload.max_tokens;
-  if (typeof payload.temperature === 'number') requestBody.generationConfig.temperature = payload.temperature;
+  if (modelId !== FLAGSHIP_MODELS.gemini && typeof payload.temperature === 'number') requestBody.generationConfig.temperature = payload.temperature;
 
   const response = await fetchOrThrow(fetchImpl)(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`, {
     method: 'POST',
@@ -182,7 +186,7 @@ export async function callGemini(payload, settings = {}, fetchImpl = globalThis.
 
   const data = await response.json();
   const finishReason = data?.candidates?.[0]?.finishReason;
-  const text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('');
+  const text = data?.candidates?.[0]?.content?.parts?.filter((part) => !part.thought).map((part) => part.text || '').join('');
   if (!text) {
     if (outputTruncated('gemini', finishReason)) {
       const error = new Error('Response was cut off at the output limit');
@@ -206,11 +210,11 @@ export async function callOpenRouter(payload, settings = {}, fetchImpl = globalT
   }
 
   const requestBody = {
-    model: settings.openrouterModel || payload?.model || DEFAULTS.openrouterModel,
+    model: resolveRequestModel('openrouter', payload, settings.openrouterModel, DEFAULTS.openrouterModel),
     max_tokens: payload.max_tokens || 1500,
     messages: toChatMessages(payload),
   };
-  if (typeof payload.temperature === 'number') requestBody.temperature = payload.temperature;
+  if (requestBody.model !== FLAGSHIP_MODELS.openrouter && typeof payload.temperature === 'number') requestBody.temperature = payload.temperature;
 
   const response = await fetchOrThrow(fetchImpl)('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',

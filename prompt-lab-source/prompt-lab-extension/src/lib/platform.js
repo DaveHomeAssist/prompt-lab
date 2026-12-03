@@ -1,3 +1,4 @@
+import { DEFAULT_ENHANCE_MODEL } from '../constants.js';
 /**
  * Platform abstraction layer.
  *
@@ -155,7 +156,7 @@ function extGetConfiguredProviders() {
   ));
 }
 
-const ACTIVE_PROVIDER_FALLBACK = Object.freeze({ provider: 'anthropic', model: 'claude-sonnet-4-6' });
+const ACTIVE_PROVIDER_FALLBACK = Object.freeze({ provider: 'anthropic', model: DEFAULT_ENHANCE_MODEL });
 
 function extGetActiveProvider() {
   return extProviderSettings().then((response) => {

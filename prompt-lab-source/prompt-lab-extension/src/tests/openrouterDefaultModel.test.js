@@ -9,7 +9,7 @@ import { callProvider as callSrcProvider } from '../lib/providers.js';
 // OpenRouter only accepts slugs from its published model list. The previous
 // default, a dated Sonnet 4 slug, is not on it, so a first run with the model
 // field left at its default failed.
-const NEW_DEFAULT = 'anthropic/claude-sonnet-4.6';
+const NEW_DEFAULT = 'anthropic/claude-fable-5.2';
 
 // Pinned on purpose. This is the exact string earlier builds pre-filled and
 // saved, so a find-and-replace of the "stale" ID would quietly turn the

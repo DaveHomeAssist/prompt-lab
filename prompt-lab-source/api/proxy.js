@@ -9,7 +9,8 @@ import {
 } from './_lib/runtimeSafety.js';
 import { corsHeadersForRequest, corsRejectionResponse } from './_lib/allowedOrigins.js';
 import { isHostedOwner } from './_lib/hostedOwner.js';
-import { HOSTED_MODELS, HOSTED_DEFAULT_MODEL } from '../prompt-lab-extension/src/lib/hostedModels.js';
+import { anthropicRejectsSamplingParams } from '../prompt-lab-extension/extension/lib/providerRegistry.js';
+import { HOSTED_MODELS, HOSTED_DEFAULT_MODEL, hostedProviderById } from '../prompt-lab-extension/src/lib/hostedModels.js';
 import { hostedOutputCap, maxOutputTokens } from '../shared/outputLimits.js';
 import {
   BUDGET_TRANSACTION_SCRIPT,
@@ -437,6 +438,11 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
     throw new Error('This model is not available for hosted use. Choose a model in Provider Settings.');
   }
   payload.model = requestedModel || defaultModel;
+  if (anthropicRejectsSamplingParams(payload.model)) {
+    delete payload.temperature;
+    delete payload.top_p;
+    delete payload.top_k;
+  }
   const hostedMaxTokens = Math.max(1, getHostedMaxTokens(payload.model, sharedKey));
   payload.max_tokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? Math.min(Math.floor(requestedMaxTokens), hostedMaxTokens)
@@ -648,6 +654,13 @@ export default async function handler(request) {
   }
 
   const auth = resolveAuth(headers, target);
+
+  if (auth.usingSharedKey && target.provider !== 'anthropic' && !hostedServerKey(target.provider)) {
+    const provider = hostedProviderById(target.provider);
+    return jsonResponse({
+      error: `Hosted ${provider.label} is not configured. Add your own API key in Provider Settings.`,
+    }, 403, {}, request);
+  }
 
   const sharedKeyEnabled = isFeatureEnabled('HOSTED_SHARED_KEY_ENABLED');
   if (auth.usingSharedKey && !sharedKeyEnabled) {

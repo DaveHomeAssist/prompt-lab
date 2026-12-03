@@ -1,3 +1,4 @@
+import { DEFAULT_ENHANCE_MODEL } from '../constants.js';
 import { OUTPUT_BUDGET_STEPS, clampOutputTokens, maxOutputTokens } from '../../../shared/outputLimits.js';
 import {
   authoringDirective,
@@ -142,7 +143,7 @@ export function resolveGenerationOptions(modeId, preferences) {
  */
 export function generationOutputBudget(input, options, context = {}) {
   const provider = context.provider || 'anthropic';
-  const model = context.model || 'claude-sonnet-4-6';
+  const model = context.model || DEFAULT_ENHANCE_MODEL;
   if (OUTPUT_BUDGETS.includes(Number(options?.budget))) {
     return clampOutputTokens(Number(options.budget), provider, model);
   }

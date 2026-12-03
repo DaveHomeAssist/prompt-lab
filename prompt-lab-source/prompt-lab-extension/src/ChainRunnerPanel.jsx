@@ -1,3 +1,4 @@
+import { DEFAULT_ENHANCE_MODEL } from './constants.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import { callModel } from './api.js';
@@ -15,7 +16,7 @@ import useLongRunNotice from './hooks/useLongRunNotice.js';
 /** The request Chain Lab actually sends, including the active profile preamble. */
 export function chainStepRequest({ prompt, provider, model, profile, disabled = false } = {}) {
   const payload = applyProfilePreamble({
-    model: model || 'claude-sonnet-4-6',
+    model: model || DEFAULT_ENHANCE_MODEL,
     max_tokens: 1000,
     messages: [{ role: 'user', content: prompt }],
     ...(provider ? { provider } : {}),

@@ -1,3 +1,4 @@
+import { needsReasoningTestBudget } from '../../extension/lib/modelDefaults.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,7 @@ const OPTIONS_SOURCE_PATH = resolveExtensionSource('options.js');
 // replaced by the same constants the assembled bundle supplies — everything
 // else executes verbatim, including the guard under test.
 const OPTIONS_SOURCE = readFileSync(OPTIONS_SOURCE_PATH, 'utf8')
-  .replace(/^import\s+\{[^}]*\}\s+from\s+'\.\/lib\/providerRegistry\.js';\s*$/m, '');
+  .replace(/^import\s+\{[^}]*\}\s+from\s+'\.\/lib\/(?:providerRegistry|modelDefaults)\.js';\s*$/gm, '');
 
 const ELEMENT_IDS = [
   'anthropicSection', 'openaiSection', 'geminiSection', 'openrouterSection', 'ollamaSection',
@@ -65,10 +66,10 @@ function loadOptionsScript({ chips = [] } = {}) {
 
   // eslint-disable-next-line no-new-func
   const run = new Function(
-    'DEFAULTS', 'PROVIDER_SETTINGS_KEYS', 'VALID_PROVIDERS', 'migrateLegacyDefaults', 'document', 'chrome',
+    'DEFAULTS', 'PROVIDER_SETTINGS_KEYS', 'VALID_PROVIDERS', 'migrateLegacyDefaults', 'needsReasoningTestBudget', 'document', 'chrome',
     OPTIONS_SOURCE,
   );
-  run(DEFAULTS, PROVIDER_SETTINGS_KEYS, VALID_PROVIDERS, migrateLegacyDefaults, document, globalThis.chrome);
+  run(DEFAULTS, PROVIDER_SETTINGS_KEYS, VALID_PROVIDERS, migrateLegacyDefaults, needsReasoningTestBudget, document, globalThis.chrome);
 }
 
 beforeEach(() => {
@@ -126,7 +127,7 @@ describe('options source under test is the packaged source', () => {
 // the field holds, so the retired OpenRouter default can sit in storage as though
 // the user had chosen it. Re-run the script against a given storage state.
 describe('options OpenRouter model field', () => {
-  const CURRENT_DEFAULT = 'anthropic/claude-sonnet-4.6';
+  const CURRENT_DEFAULT = 'anthropic/claude-fable-5.2';
 
   function openWithStorage(stored) {
     globalThis.chrome.storage.local.get = vi.fn((_keys, callback) => callback(stored));
