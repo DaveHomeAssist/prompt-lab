@@ -632,7 +632,7 @@ describe('useExecutionFlow', () => {
     expect(savedRuns[0]).toEqual(expect.objectContaining({
       status: 'blocked',
       provider: 'blocked',
-      model: 'claude-sonnet-4-6',
+      model: 'claude-fable-5-2',
       promptId: 'entry-1',
     }));
     // Blocked runs must still carry a valid output string for history display

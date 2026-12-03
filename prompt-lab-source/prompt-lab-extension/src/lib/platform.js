@@ -1,3 +1,4 @@
+import { FLAGSHIP_MODELS } from '../../extension/lib/modelDefaults.js';
 /**
  * Platform abstraction layer.
  *
@@ -155,7 +156,7 @@ function extGetConfiguredProviders() {
   ));
 }
 
-const ACTIVE_PROVIDER_FALLBACK = Object.freeze({ provider: 'anthropic', model: 'claude-sonnet-4-6' });
+const ACTIVE_PROVIDER_FALLBACK = Object.freeze({ provider: 'anthropic', model: FLAGSHIP_MODELS.anthropic });
 
 function extGetActiveProvider() {
   return extProviderSettings().then((response) => {

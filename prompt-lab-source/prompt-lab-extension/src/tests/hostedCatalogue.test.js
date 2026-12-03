@@ -81,9 +81,9 @@ describe('hosted catalogue selection', () => {
   it('lists every hosted provider once, with Anthropic first and its existing default', () => {
     expect(HOSTED_PROVIDER_CATALOGUE.map(provider => provider.id)).toEqual(['anthropic', 'openai', 'gemini', 'openrouter']);
     expect(HOSTED_PROVIDER_CATALOGUE[0].defaultModel).toBe(HOSTED_DEFAULT_MODEL);
-    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'openai').defaultModel).toBe('gpt-4o-mini');
-    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'gemini').defaultModel).toBe('gemini-2.5-flash');
-    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'openrouter').defaultModel).toBe('openai/gpt-4o-mini');
+    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'openai').defaultModel).toBe('gpt-6.2-astra');
+    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'gemini').defaultModel).toBe('gemini-4-carbon');
+    expect(HOSTED_PROVIDER_CATALOGUE.find(provider => provider.id === 'openrouter').defaultModel).toBe('anthropic/claude-fable-5.2');
     expect(HOSTED_PROVIDER_CATALOGUE.map(provider => provider.envVar)).toEqual([
       'ANTHROPIC_API_KEY',
       'OPENAI_API_KEY',

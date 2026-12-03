@@ -1,13 +1,15 @@
+import { FLAGSHIP_MODELS } from './modelDefaults.js';
+
 export const DEFAULT_PROVIDER = 'anthropic';
 
 export const DEFAULTS = Object.freeze({
   provider: DEFAULT_PROVIDER,
   ollamaBaseUrl: 'http://localhost:11434',
   ollamaModel: 'llama3.2:3b',
-  anthropicModel: 'claude-sonnet-4-6',
-  openaiModel: 'gpt-4o',
-  geminiModel: 'gemini-2.5-flash',
-  openrouterModel: 'anthropic/claude-sonnet-4.6',
+  anthropicModel: FLAGSHIP_MODELS.anthropic,
+  openaiModel: FLAGSHIP_MODELS.openai,
+  geminiModel: FLAGSHIP_MODELS.gemini,
+  openrouterModel: FLAGSHIP_MODELS.openrouter,
 });
 
 // Before 2026-10 the OpenRouter default was a slug OpenRouter does not list.

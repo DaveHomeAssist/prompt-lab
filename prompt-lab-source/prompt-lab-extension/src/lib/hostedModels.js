@@ -1,18 +1,18 @@
-// Reviewed against Anthropic model IDs and pricing on 2026-10-29.
-// Keep the existing default; a saved choice takes precedence.
+import { FLAGSHIP_MODELS } from '../../extension/lib/modelDefaults.js';
+
 // This is the only hosted model list. Prices stay in the server budget table.
 export const HOSTED_DEFAULT_PROVIDER = 'anthropic';
-export const HOSTED_DEFAULT_MODEL = 'claude-sonnet-4-6';
+export const HOSTED_DEFAULT_MODEL = FLAGSHIP_MODELS.anthropic;
 export const HOSTED_MODELS = Object.freeze([
+  { id: HOSTED_DEFAULT_MODEL, label: 'Claude Fable 5.2' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
   { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5' },
-  { id: HOSTED_DEFAULT_MODEL, label: 'Claude Sonnet 4.6' },
+  { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
   { id: 'claude-opus-4-6', label: 'Claude Opus 4.6' },
 ]);
 
-// Cheap defaults for the extra hosted providers. Anthropic's default is unchanged.
 export const HOSTED_PROVIDER_CATALOGUE = Object.freeze([
   Object.freeze({
     id: 'anthropic',
@@ -25,8 +25,9 @@ export const HOSTED_PROVIDER_CATALOGUE = Object.freeze([
     id: 'openai',
     label: 'OpenAI',
     envVar: 'OPENAI_API_KEY',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: FLAGSHIP_MODELS.openai,
     models: Object.freeze([
+      Object.freeze({ id: FLAGSHIP_MODELS.openai, label: 'GPT-6.2 Astra' }),
       Object.freeze({ id: 'gpt-4o-mini', label: 'GPT-4o mini' }),
       Object.freeze({ id: 'gpt-4o', label: 'GPT-4o' }),
     ]),
@@ -35,8 +36,9 @@ export const HOSTED_PROVIDER_CATALOGUE = Object.freeze([
     id: 'gemini',
     label: 'Google Gemini',
     envVar: 'GEMINI_API_KEY',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: FLAGSHIP_MODELS.gemini,
     models: Object.freeze([
+      Object.freeze({ id: FLAGSHIP_MODELS.gemini, label: 'Gemini 4 Carbon' }),
       Object.freeze({ id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' }),
       Object.freeze({ id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' }),
     ]),
@@ -45,8 +47,9 @@ export const HOSTED_PROVIDER_CATALOGUE = Object.freeze([
     id: 'openrouter',
     label: 'OpenRouter',
     envVar: 'OPENROUTER_API_KEY',
-    defaultModel: 'openai/gpt-4o-mini',
+    defaultModel: FLAGSHIP_MODELS.openrouter,
     models: Object.freeze([
+      Object.freeze({ id: FLAGSHIP_MODELS.openrouter, label: 'Claude Fable 5.2' }),
       Object.freeze({ id: 'openai/gpt-4o-mini', label: 'GPT-4o mini' }),
     ]),
   }),
@@ -89,8 +92,8 @@ export function splitHostedProviders(data) {
   if (Array.isArray(data?.providers)) {
     const providers = data.providers.filter(provider => provider && typeof provider.id === 'string');
     return {
-      live: providers.filter(provider => provider.live === true && Array.isArray(provider.models) && provider.models.length > 0),
-      unavailable: providers.filter(provider => provider.live !== true),
+      live: providers.filter(provider => (provider.live === true || provider.requiresKey === true) && Array.isArray(provider.models) && provider.models.length > 0),
+      unavailable: providers.filter(provider => provider.live !== true && provider.requiresKey !== true),
     };
   }
   const models = Array.isArray(data?.models) ? data.models : [];

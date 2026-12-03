@@ -1272,15 +1272,16 @@ test('hosted capabilities list live providers and never include key values', asy
   const byId = Object.fromEntries(body.providers.map(provider => [provider.id, provider]));
   assert.equal(byId.anthropic.live, true);
   assert.equal(byId.anthropic.default, true);
-  assert.equal(byId.anthropic.defaultModel, 'claude-sonnet-4-6');
+  assert.equal(byId.anthropic.defaultModel, 'claude-fable-5-2');
   assert.equal(byId.openai.live, true);
-  assert.equal(byId.openai.defaultModel, 'gpt-4o-mini');
-  assert.deepEqual(byId.openai.models.map(model => model.id), ['gpt-4o-mini', 'gpt-4o']);
+  assert.equal(byId.openai.defaultModel, 'gpt-6.2-astra');
+  assert.deepEqual(byId.openai.models.map(model => model.id), ['gpt-6.2-astra', 'gpt-4o-mini', 'gpt-4o']);
   assert.equal(byId.gemini.live, false);
-  assert.match(byId.gemini.reason, /not configured/i);
-  assert.deepEqual(byId.gemini.models, []);
+  assert.equal(byId.gemini.requiresKey, true);
+  assert.equal(byId.gemini.models[0].id, 'gemini-4-carbon');
   assert.equal(byId.openrouter.live, false);
-  assert.match(byId.openrouter.reason, /not configured/i);
+  assert.equal(byId.openrouter.requiresKey, true);
+  assert.equal(byId.openrouter.models[0].id, 'anthropic/claude-fable-5.2');
   assert.deepEqual(body.models.map(model => model.id), body.providers.find(provider => provider.id === 'anthropic').models.map(model => model.id));
 });
 
@@ -1494,4 +1495,29 @@ test('gemini flash budget uses the standard text rate and counts thinking tokens
   assert.deepEqual(reportedUsage('gemini', {
     usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4, thoughtsTokenCount: 5 },
   }), { input_tokens: 3, output_tokens: 9 });
+});
+
+test('flagship OpenAI supports a personal key without a server key and uses the completion token field', async () => {
+  extraEnv('anthropic');
+  delete process.env.OPENAI_API_KEY;
+  const sent = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return Response.json({});
+  };
+  const handler = await loadHandler();
+  const response = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer caller-key' },
+    body: {
+      model: 'gpt-6.2-astra', max_completion_tokens: 2000, temperature: 0.4,
+      messages: [{ role: 'user', content: 'hello' }],
+    },
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].headers.authorization, 'Bearer caller-key');
+  assert.equal(sent[0].body.max_completion_tokens, 2000);
+  assert.equal(Object.hasOwn(sent[0].body, 'max_tokens'), false);
+  assert.equal(Object.hasOwn(sent[0].body, 'temperature'), false);
 });

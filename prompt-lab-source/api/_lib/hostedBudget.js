@@ -20,6 +20,10 @@ const CACHE_WRITE_1H = 2;
 // `cacheRead` is the cache-hit multiplier on input. `longPrompt` bills a whole
 // request at higher rates once its prompt exceeds `aboveTokens`.
 export const BUDGET_PRICING = Object.freeze({
+  'claude-fable-5-2': { input: 8, output: 40, cacheRead: 0.025 },
+  'gpt-6.2-astra': { input: 8, output: 40, cacheRead: 0.1 },
+  'gemini-4-carbon': { input: 4, output: 20, cacheRead: 0.05 },
+  'anthropic/claude-fable-5.2': { input: 8, output: 40, cacheRead: 0.025 },
   'claude-fable-5-1': { input: 10, output: 50, cacheRead: 0.025 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.05 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.05 },
