@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-03T10:13:53.475Z",
+  "snapshotAt": "2026-12-03T10:50:14Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,7 +9,7 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "7b5203dd14ed516bdde283bbd1a452c2b1b24971",
+  "mainSha": "955df53061e0f7a4bb5b08c4b1f171fff07434b7",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
@@ -21,8 +21,8 @@
     },
     {
       "label": "Library autosave and version identity",
-      "state": "Running",
-      "detail": "December 3: PR #382 adds autosave for completed prompts and existing prompt edits. Dominic Node 22.22.1 and Chromium passed all 12 focused tests at 697c27ef, including retention of identity across reload and one version after an automatic save followed by a palette save. The native Linux gate then exposed a duplicate after a failed write. Candidate 5cfd3859 reuses the staged entry across autosave and manual retry. All three focused Node 22 regression cases passed on Dave’s Mac. Packaged-app checks and production acceptance remain open.",
+      "state": "Verified",
+      "detail": "December 3: all 15 checks passed at 5cfd3859 and PR #382 merged as 955df530. Linux DEB/AppImage and Windows MSI/NSIS verified retry and reinstall. The production app serves the autosave bundle from deployment 8253554976. All four signed-in Create tests passed in run 47089833518, including automatic save after a successful synthetic retry.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/382"
     },
     {
@@ -1614,8 +1614,8 @@
     {
       "id": "407255fc8f44819cad76dec62b424b0a",
       "inPlan": false,
-      "verification": "December 3: PR #382 adds autosave for completed prompts and existing prompt edits. Dominic Node 22.22.1 and Chromium passed all 12 focused tests at 697c27ef, including retention of identity across reload and one version after an automatic save followed by a palette save. The native Linux gate then exposed a duplicate after a failed write. Candidate 5cfd3859 reuses the staged entry across autosave and manual retry. All three focused Node 22 regression cases passed on Dave’s Mac. Packaged-app checks and production acceptance remain open. Earlier evidence: 2026-10-29 PR247 review follow-up: shared acknowledged result snapshots now reconcile keyboard and Library-details saves with the result bar. A failed button save followed by keyboard retry clears the error, and later keyboard saves advance the displayed version without falsely marking newer edits saved. Dominic Node22: 76 targeted tests pass; all 5 viewport browser cases pass with keyboard update and retry checks. The stale receipt regression fails before the fix. Exact follow-up CI, merge and deployed acceptance remain open. Next action: complete PR247 checks, resolve the addressed review thread, merge and verify the deployed Save flow.",
-      "nextAction": "Complete CI and verify production autosave with a disposable prompt.",
+      "verification": "December 3: all 15 checks passed at 5cfd3859 and PR #382 merged as 955df530. Linux DEB/AppImage and Windows MSI/NSIS verified retry and reinstall. The production app serves the autosave bundle from deployment 8253554976. All four signed-in Create tests passed in run 47089833518, including automatic save after a successful synthetic retry. Earlier evidence: 2026-10-29 PR247 review follow-up: shared acknowledged result snapshots now reconcile keyboard and Library-details saves with the result bar. A failed button save followed by keyboard retry clears the error, and later keyboard saves advance the displayed version without falsely marking newer edits saved. Dominic Node22: 76 targeted tests pass; all 5 viewport browser cases pass with keyboard update and retry checks. The stale receipt regression fails before the fix. Exact follow-up CI, merge and deployed acceptance remain open. Next action: complete PR247 checks, resolve the addressed review thread, merge and verify the deployed Save flow.",
+      "nextAction": "Verify hosted cross-device restore when the Supabase connector has access to the restored project.",
       "title": "Enhance results: Save action hard to find and save state unclear",
       "status": "Done",
       "severity": "High",
