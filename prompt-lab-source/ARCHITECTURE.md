@@ -134,7 +134,11 @@ supported requests through `api/proxy.js` and accepts a personal API key.
 
 Saved model choices take precedence. The hosted catalogue
 (`prompt-lab-extension/src/lib/hostedModels.js`) lists models with budget pricing
-and honors the provider-specific allowlists. A provider without a shared key
+and honors the provider-specific allowlists. The Anthropic route accepts
+`api.anthropic.com` at `/v1/messages`. Its default allowlist includes
+`claude-fable-5-2`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`,
+`claude-haiku-4-5`, `claude-sonnet-4-6`, and `claude-opus-4-6`.
+A provider without a shared key
 requires a personal key. The catalogue request has no upstream inference call.
 The relay rejects unsupported endpoints and models before inference. Existing
 cycle, day, IP, count, token and input limits apply to shared-key requests.
