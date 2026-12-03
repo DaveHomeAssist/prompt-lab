@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "955df53061e0f7a4bb5b08c4b1f171fff07434b7",
+  "mainSha": "3daed008a91cd676488d21956547cb00e3e4f844",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
+    {
+      "label": "Tabbed artwork picker and one-step emoji save",
+      "state": "Running",
+      "detail": "December 3: GitHub passed shared and hosted browser checks for PR #384 at ec42df1f, including 144 hosted scenarios and artwork at five viewport sizes in light and dark themes. The Library picker saves a chosen emoji and closes after acknowledgement. Native packaging and live hosted acceptance are pending.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/384"
+    },
     {
       "label": "Flagship provider defaults and hosted personal keys",
       "state": "Verified",

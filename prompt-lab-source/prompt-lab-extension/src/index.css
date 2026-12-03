@@ -1571,7 +1571,10 @@ html[data-palette='ember'] .pl-app-shell[data-theme='light'] .pl-modal-panel,
 .pl-artwork-emoji { font-size: 1.25rem; line-height: 1; }
 .pl-artwork-emoji-input { display: grid; gap: 0.25rem; }
 .pl-artwork-emoji-input input { min-width: 0; width: 100%; }
-.pl-artwork-popover { position: fixed; margin: 0; width: min(360px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 16px); padding: 0.75rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 12px; background: var(--pl-brand-ink); color: var(--pl-brand-paper); box-shadow: 0 12px 40px #0006; overflow: auto; }
+.pl-artwork-popover { position: fixed; margin: 0; width: min(360px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 16px); padding: 0.75rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 12px; background: var(--pl-brand-ink); color: var(--pl-brand-paper); box-shadow: 0 12px 40px #0006; overflow: hidden; }
+.pl-artwork-popover[open] { display: flex; flex-direction: column; }
+.pl-artwork-popover-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.pl-artwork-popover > header, .pl-artwork-popover > footer { flex: none; }
 .pl-artwork-popover::backdrop { background: #0005; }
 .pl-artwork-popover header { display: grid; gap: 0.2rem; margin-bottom: 0.6rem; }
 .pl-artwork-popover header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
