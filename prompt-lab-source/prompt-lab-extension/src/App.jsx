@@ -681,12 +681,18 @@ export default function App({
     signature: JSON.stringify([raw, enhanced.trim() ? enhanced : raw, suggestedSaveTitle, resultMeta?.selectedCandidateId]),
     completedRunId,
     save: () => {
-      const snapshot = { enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
+      // Split Write commits source edits as the copy-ready body, just like
+      // its explicit Save command. A newly completed run keeps its result.
+      const splitDraftEdit = workspaceView === 'split' && editingId
+        && currentEntry?.original !== raw && !completedRunId;
+      const snapshot = { enhanced: splitDraftEdit ? raw : enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
       if (accountSync.enabled && accountSync.signedIn && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
         return { requiresReview: true };
       }
       return persistenceFlow.doSave(executionFlow.refreshEvalRuns, {
-        autosave: true, titleOverride: suggestedSaveTitle, targetId: editingId, ...saveFlowOverrides,
+        autosave: true, titleOverride: suggestedSaveTitle, targetId: editingId,
+        ...(splitDraftEdit ? { enhancedOverride: raw } : {}),
+        ...saveFlowOverrides,
       });
     },
   });
