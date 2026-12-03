@@ -149,7 +149,7 @@ export function ArtworkControls({ value, onChange, disabled = false, label = 'Ar
         const input = event.target.value; setEmojiInput(input);
         const emoji = safeEmoji(input);
         if (emoji) chooseEmoji(emoji);
-        else if (!input) { onChange(safeArtwork({ icon: artwork.icon, image: artwork.image, ...(artwork.color ? { color: artwork.color } : {}) }), { emojiCommit: true }); setError(''); }
+        else if (!input) { onChange(safeArtwork({ icon: artwork.icon, image: artwork.image, ...(artwork.color ? { color: artwork.color } : {}) }), { emojiCommit: Boolean(artwork.emoji) }); setError(''); }
         else setError('Choose one emoji, including a flag or a combined emoji.');
       }} /></label>
     </div>

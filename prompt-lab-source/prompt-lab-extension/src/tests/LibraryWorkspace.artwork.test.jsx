@@ -51,6 +51,8 @@ describe('card artwork persistence', () => {
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Emoji', exact: true }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: 'two words' } });
     expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: '' } });
+    expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeEnabled();
     expect(save).not.toHaveBeenCalled();
     let resolve; save.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
     fireEvent.change(within(dialog).getByLabelText('Prompt artwork emoji'), { target: { value: '🧪' } });
