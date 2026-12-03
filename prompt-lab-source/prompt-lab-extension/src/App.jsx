@@ -672,7 +672,7 @@ export default function App({
     ? completedEnhance.runId : null;
   const libraryAutosave = useLibraryAutosave({
     ready: lib.libReady && persistenceFlow.sessionRestored,
-    paused: loading || lib.saving || showSave || showVarForm || Boolean(resultMeta?.partial)
+    paused: loading || lib.saving || showSave || showVarForm || persistenceFlow.sharedHashPending || Boolean(resultMeta?.partial)
       || Boolean(matchingCompletion && completedEnhance.stale)
       || Boolean(editingId && !currentEntry) || !(raw.trim() || enhanced.trim()),
     context: `${resultContextRevision}:${persistenceFlow.loadedDraftRevision}`,
@@ -682,7 +682,7 @@ export default function App({
     completedRunId,
     save: () => {
       const snapshot = { enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
-      if (accountSync.enabled && clerkUser && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
+      if (accountSync.enabled && accountSync.signedIn && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
         return { requiresReview: true };
       }
       return persistenceFlow.doSave(executionFlow.refreshEvalRuns, {
