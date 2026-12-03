@@ -589,7 +589,8 @@ export default function usePromptLibrary(notify) {
     });
   };
 
-  const doSave = (args) => {
+  const doSave = ({ autosave, ...args }) => {
+    // A manual retry and an autosave of the same draft share the staged entry.
     const signature = JSON.stringify(args);
     const previous = saveAttemptRef.current;
     if (!checkLibrarySnapshot()) {
@@ -597,7 +598,7 @@ export default function usePromptLibrary(notify) {
       return null;
     }
     const currentEntry = libraryRef.current.find(entry => entry.id === args.editingId);
-    if (args.autosave && args.editingId && !currentEntry) {
+    if (autosave && args.editingId && !currentEntry) {
       notifyWriteFailure('Library autosave stopped. This prompt was removed. Your draft is still available.');
       return null;
     }
@@ -634,7 +635,7 @@ export default function usePromptLibrary(notify) {
       }
       saveAttemptRef.current = null;
       setSaveError('');
-      if (!args.autosave) notify(prepared.message);
+      if (!autosave) notify(prepared.message);
       return prepared.result;
     };
     const durable = commitLibrarySave();
