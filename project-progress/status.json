@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-03T10:13:53.475Z",
+  "snapshotAt": "2026-12-03T10:35:53.488Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "7b5203dd14ed516bdde283bbd1a452c2b1b24971",
+  "mainSha": "8ef9437d23ce12baf6b38891883133381842bf0f",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
+    {
+      "label": "Tabbed artwork picker and one-step emoji save",
+      "state": "Running",
+      "detail": "December 3: PR #384 adds Icons, Emoji, Image, and Recent tabs. Choosing an emoji saves it and closes the popup after acknowledgement. The first candidate passed 73 focused Node 22 tests on the MacBook Air. Latest candidate responsive browser checks and hosted acceptance are pending.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/384"
+    },
     {
       "label": "Flagship provider defaults and hosted personal keys",
       "state": "Verified",
