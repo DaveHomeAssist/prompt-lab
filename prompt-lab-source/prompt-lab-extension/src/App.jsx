@@ -256,9 +256,7 @@ export default function App({
     cmdQuery,
     setCmdQuery,
   } = ui;
-  // Two-pane Create workspace (docs/ENHANCE_WORKSPACE_REDESIGN_BRIEF.md, D-012):
-  // opt-in from Settings and hosted web only until it is accepted there.
-  const splitCreate = isWeb && createLayout === 'split';
+  const splitCreate = createLayout === 'split';
   const m = T[colorMode];
   const telemetry = useTelemetryState({ notify });
   const billing = useBillingState({ notify, telemetry, clerkUser, clerkGetToken });
@@ -1969,8 +1967,8 @@ export default function App({
         <SettingsModal
           m={m} showNotes={showNotes} setShowNotes={setShowNotes}
           density={density} setDensity={setDensity}
-          createLayout={isWeb ? createLayout : undefined}
-          setCreateLayout={isWeb ? setCreateLayout : undefined}
+          createLayout={createLayout}
+          setCreateLayout={setCreateLayout}
           collections={lib.collections} deleteCollection={lib.deleteCollection}
           exportLib={handleExportLibrary} importLib={lib.importLib} clearLibrary={lib.clearLibrary}
           pendingImport={lib.pendingImport} retryImport={lib.retryImport}

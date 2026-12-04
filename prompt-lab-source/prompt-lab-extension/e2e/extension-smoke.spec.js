@@ -30,8 +30,8 @@ async function launchMockedExtension() {
     const originalSendMessage = chrome.runtime.sendMessage.bind(chrome.runtime);
     window.__promptLabRequests = [];
     chrome.runtime.sendMessage = (message, callback) => {
-      window.__promptLabRequests.push(message);
       if (message?.type === 'MODEL_REQUEST') {
+        window.__promptLabRequests.push(message);
         const payload = {
           content: [{
             type: 'text',
@@ -78,11 +78,13 @@ test('refine and save flow works with a mocked extension API response', async ()
     await expect(page.getByTestId('output-panel')).toContainText('Improved prompt for smoke test', { timeout: 15_000 });
     await expect(page.getByTestId('output-textarea')).toHaveValue('Improved prompt for smoke test');
 
-    const savedBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library') || '[]').length);
+    const countSavedResults = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library') || '[]')
+      .filter(entry => entry.enhanced === 'Improved prompt for smoke test').length);
+    expect(await countSavedResults()).toBe(0);
     await expect(page.getByTestId('save-to-library').last()).toBeEnabled();
     await page.getByTestId('save-to-library').last().click();
     await expect(page.getByRole('region', { name: /Saved “.+” · version 1/ })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library') || '[]').length)).toBe(savedBefore + 1);
+    await expect.poll(countSavedResults).toBe(1);
 
     const request = await page.evaluate(() => window.__promptLabRequests[0]);
     expect(JSON.stringify(request)).toContain('MODEL_REQUEST');
