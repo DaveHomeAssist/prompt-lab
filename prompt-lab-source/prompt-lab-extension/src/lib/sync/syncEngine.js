@@ -3,7 +3,7 @@
 // Storage and transport, so the same code runs in the web app, the extension
 // and the Tauri webview, and in tests against a real Postgres.
 // Protocol: docs/ACCOUNT_SYNC_DESIGN.md.
-import { createSyncQueue } from './syncQueue.js';
+import { createSyncQueue, QUEUE_CORRUPT_ERROR } from './syncQueue.js';
 import { hashValue } from './syncHash.js';
 import { STRUCTURE_ID, applyRemoteRows, duplicateKey, itemKey, mergeStructure, readLocalItems } from './syncModel.js';
 import { LIBRARY_DELETED_BATCH_PREFIX, readLibraryDeletionState } from '../libraryDeletion.js';
@@ -140,16 +140,22 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
   const tick = () => { state.clock += 1; return state.clock; };
   const seen = (lamport) => { state.clock = Math.max(state.clock, Number(lamport) || 0); };
 
+  // Keys whose local change could not be written to the outbox. A missing
+  // queue entry must not be treated as "nothing local to keep".
+  const uncaptured = new Set();
   const enqueue = ({ key, kind, item_id, payload, deleted = false, baseVersion, lamport }) => {
     if (!deleted && jsonbTextBytes(payload) > MAX_ITEM_BYTES) {
       state.oversize = { ...(state.oversize || {}), [key]: true };
-      return;
+      return true;
     }
     if (state.oversize?.[key]) { const { [key]: dropped, ...rest } = state.oversize; state.oversize = rest; }
     const previous = queue.get(key);
     const hash = deleted ? null : hashValue(payload);
-    if (previous && previous.hash === hash && previous.deleted === deleted) return;
-    queue.put({
+    if (previous && previous.hash === hash && previous.deleted === deleted) {
+      uncaptured.delete(key);
+      return true;
+    }
+    const saved = queue.put({
       key, kind, item_id, payload: deleted ? null : payload, deleted, hash,
       // Keep the version the first pending edit was based on, so a concurrent
       // remote edit is detected as a conflict instead of being overwritten.
@@ -157,6 +163,18 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       lamport: lamport ?? tick(),
       client_updated_at: new Date(now()).toISOString(),
     });
+    if (saved === false) {
+      uncaptured.add(key);
+      return false;
+    }
+    uncaptured.delete(key);
+    return true;
+  };
+  const captureFailed = () => {
+    if (!uncaptured.size) return;
+    const error = new Error('Pending changes could not be saved');
+    error.syncStatus = 'error';
+    throw error;
   };
 
   // R-11 / #285 Codex P1: a push that lost a conflict leaves a pending record
@@ -230,10 +248,13 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     for (const row of fresh) {
       const key = itemKey(row.kind, row.item_id);
       if (row.kind === 'prompt' && !row.deleted && deletedIds.has(row.item_id)) {
-        if (!queue.get(key)) enqueue({ key, kind: 'prompt', item_id: row.item_id, payload: null, deleted: true, baseVersion: Number(row.version) });
-      } else if (queue.get(key)) deferred.set(key, row);
+        if (!queue.get(key) && !uncaptured.has(key)) enqueue({ key, kind: 'prompt', item_id: row.item_id, payload: null, deleted: true, baseVersion: Number(row.version) });
+      } else if (queue.get(key) || uncaptured.has(key)) deferred.set(key, row);
       else applyNow.push(row);
     }
+    // A failed outbox write leaves no queue entry. Do not apply that prompt's
+    // remote row on top of the unsynced local edit, and do not report success.
+    captureFailed();
     if (applyNow.length >= BULK_APPLY_SNAPSHOT) takeLocalSnapshot(storage, userId, { reason: 'bulk-apply', at: now() });
     return { pulled: applyNow.length, written: applyRows(applyNow), deferred };
   }
@@ -348,7 +369,11 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
         // Only an edit made after the push answered is queued again and kept
         // locally; everything else takes the winner's content.
         captureLocal();
-        outcome.written.push(...applyRows([...known.filter(Boolean), ...fetched].filter((row) => !queue.get(itemKey(row.kind, row.item_id)))));
+        const winners = [...known.filter(Boolean), ...fetched].filter((row) => {
+          const key = itemKey(row.kind, row.item_id);
+          return !queue.get(key) && !uncaptured.has(key);
+        });
+        outcome.written.push(...applyRows(winners));
       }
       saveState();
     }
@@ -360,9 +385,10 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     rows.forEach((row) => seen(row.lamport));
     const remote = new Map(rows.map((row) => [itemKey(row.kind, row.item_id), row]));
     const local = readLocalItems(storage);
-    // Safety net before anything destructive. Without it, keep every local
-    // prompt (duplicates are uploaded rather than dropped).
-    const snapshot = takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now() });
+    // An empty account has no rows to merge. Skip the snapshot on a pure
+    // upload so the outbox and a second Library copy don't compete for space.
+    // On a merge, a snapshot is required before dropping duplicates.
+    const snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now() }) : null;
     const remoteDuplicates = new Set(rows.filter((row) => row.kind === 'prompt' && !row.deleted && row.payload?.entry).map((row) => duplicateKey(row.payload.entry)));
     const toApply = []; const dropped = [];
     let conflicts = 0;
@@ -389,6 +415,15 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       if (!row.deleted && deletedIds.has(row.item_id)) enqueue({ key, kind: 'prompt', item_id: row.item_id, payload: null, deleted: true, baseVersion: Number(row.version) });
       else toApply.push(row);
     }
+    const structureKey = itemKey('structure', STRUCTURE_ID);
+    const remoteStructure = remote.get(structureKey);
+    const structureVersion = remoteStructure ? Number(remoteStructure.version) : 0;
+    const merged = mergeStructure(local.get(structureKey)?.payload, remoteStructure?.deleted ? {} : remoteStructure?.payload);
+    enqueue({ key: structureKey, kind: 'structure', item_id: STRUCTURE_ID, payload: merged, baseVersion: structureVersion });
+    // Keep first-run local data and the cursor intact if an edit could not
+    // be queued. In particular, a remote winner must not erase that edit.
+    captureFailed();
+
     if (dropped.length) {
       // Exact duplicates of prompts already in the account (for example the same
       // starter pack on two devices) are removed here, never uploaded. The
@@ -403,12 +438,8 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     }
     // Pending local edits keep their local copy; the account copy waits for the push result.
     const written = applyRows(toApply.filter((row) => !queue.get(itemKey(row.kind, row.item_id)) || queue.get(itemKey(row.kind, row.item_id)).lamport === 0));
-    const structureKey = itemKey('structure', STRUCTURE_ID);
-    const remoteStructure = remote.get(structureKey);
-    const merged = mergeStructure(local.get(structureKey)?.payload, remoteStructure?.deleted ? {} : remoteStructure?.payload);
-    written.push(...applyRows([{ kind: 'structure', item_id: STRUCTURE_ID, payload: merged, deleted: false, version: remoteStructure ? Number(remoteStructure.version) : 0 }]));
+    written.push(...applyRows([{ kind: 'structure', item_id: STRUCTURE_ID, payload: merged, deleted: false, version: structureVersion }]));
     if (!remoteStructure) delete state.shadow[structureKey];
-    enqueue({ key: structureKey, kind: 'structure', item_id: STRUCTURE_ID, payload: merged, baseVersion: remoteStructure ? Number(remoteStructure.version) : 0 });
     Object.assign(state, { initialized: true, cursor, lastManifestAt: now() });
     storage.setItem(OWNER_KEY, userId);
     saveState();
@@ -453,6 +484,19 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
   }
 
   async function runSync({ allowOwnerChange = false } = {}) {
+    if (queue.isCorrupt()) {
+      return {
+        status: 'error',
+        queueCorrupt: true,
+        error: QUEUE_CORRUPT_ERROR,
+        pending: 0,
+        pulled: 0,
+        pushed: 0,
+        conflicts: 0,
+        dropped: 0,
+        written: [],
+      };
+    }
     const owner = storage.getItem(OWNER_KEY);
     if (owner && owner !== userId && !allowOwnerChange) {
       return { status: 'owner-mismatch', pending: queue.size() };
@@ -461,6 +505,7 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     // device was between syncs must not rebuild the account from local rows.
     if (areUploadsSuspended(storage, userId)) return suspendedResult();
     state = loadState();
+    uncaptured.clear();
     const written = new Set();
     const add = (keys) => keys.forEach((key) => written.add(key));
     const summary = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, dropped: 0 };
@@ -507,11 +552,12 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       add(pushed.written);
       summary.pushed = pushed.pushed; summary.conflicts += pushed.conflicts;
       if (summary.pushed) add((await pullAndApply(state.cursor)).written);
+      captureFailed();
     } catch (error) {
       saveState();
       // Any failure before the push still backs the outbox off.
       if (!error?.queueBackedOff) queue.fail(queue.due(now()).map((entry) => entry.key), error?.message, now(), random);
-      summary.status = statusForError(error);
+      summary.status = error?.syncStatus || statusForError(error);
       summary.error = String(error?.message || error).slice(0, 200);
     }
     summary.pending = queue.size();

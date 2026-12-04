@@ -230,56 +230,98 @@ footer a {
 <main class="wrapper" id="main-content" tabindex="-1">
 
 <h1>Privacy Policy</h1>
-<p class="subtitle">Last updated: October 30, 2026</p>
+<p class="subtitle">Last updated: November 30, 2026</p>
 
-<h2>Local-First Architecture</h2>
-<p>Prompt Lab stores prompts, API keys, settings, and experiment results locally on your device. Those artifacts do not leave your browser unless you explicitly send a request to an AI provider.</p>
+<p>Prompt Lab is run by David Robertson, an individual. This page describes the Chrome extension, the desktop app, and the hosted web app at <code>promptlab.tools</code>. Privacy requests go to <a href="mailto:avbydave@gmail.com">avbydave@gmail.com</a>.</p>
 
-<h2>What Prompt Lab Does Not Store Server-Side</h2>
+<h2>What is stored on your device</h2>
+<p>Prompt Lab stores prompts, API keys, settings, and experiment results locally on your device, in browser storage or Chrome extension storage, so the app can run. No Prompt Lab web account is required for the local extension or desktop shells; the hosted web app requires a Clerk account and sign-in.</p>
+
+<h2>What a developer-controlled server stores</h2>
 <ul>
   <li>No developer-controlled tracking cookies; Google Analytics may set its own cookies after you allow analytics in the hosted web app</li>
   <li>No prompt text or model responses stored in a developer-controlled backend</li>
   <li>No user-provided provider API keys stored in a developer-controlled backend</li>
-  <li>No Prompt Lab web account is required for the local extension or desktop shells; the hosted web app requires a Clerk account and sign-in</li>
 </ul>
 
 <h2>API Keys</h2>
-<p>Provider API keys you configure (Anthropic, OpenAI, Google, OpenRouter, Ollama) are stored in your browser's local storage or Chrome extension storage. In the extension and desktop shells, requests go directly to the provider you selected. In the hosted web app, requests are forwarded through Prompt Lab's domain-allowlisted Vercel Edge proxy at <code>/api/proxy</code> to satisfy browser CORS requirements. Prompt Lab does not persist your user-provided keys server-side. Hosted access supplied by Prompt Lab uses a separate operator-managed provider credential on the server.</p>
+<p>Provider API keys you configure (Anthropic, OpenAI, Google, OpenRouter, Ollama) are stored in your browser's local storage or Chrome extension storage. In the extension and desktop shells, requests go directly to the provider you selected. In the hosted web app, requests are forwarded through Prompt Lab's domain-allowlisted Vercel proxy at <code>/api/proxy</code> so the browser can reach the provider. User-provided keys are not stored in a developer-controlled backend. Hosted access supplied by Prompt Lab uses a separate operator-managed provider credential on the server. When the hosted web app uses that credential, the proxy sends the prompt to the hosted provider you selected: Anthropic, OpenAI, Google Gemini, or OpenRouter. OpenAI, Google Gemini, and OpenRouter process that text as a third-party processor under their own privacy policies, as Anthropic does. Local Ollama does not use this proxy.</p>
 
-<h2>AI Provider Requests</h2>
-<p>When you run a prompt, Prompt Lab sends your input to the provider API you selected. In extension and desktop environments, that traffic is direct. In the hosted web app, traffic passes through a narrow proxy that validates the target domain and forwards the request. Each provider has its own privacy policy and data handling practices. Prompt Lab does not store your prompts or responses in a developer-controlled backend.</p>
+<h2>Enhance, Send, and other provider requests</h2>
+<p>When you Enhance, Send, Compare, or otherwise run a prompt, Prompt Lab sends the text you submit to the provider you selected (Anthropic, OpenAI, Google Gemini, OpenRouter, or local Ollama). In the extension and desktop app, that request goes directly to the provider. In the hosted web app, it passes through the domain-allowlisted Vercel proxy, which checks the target domain and forwards the request. Each provider processes that text under its own privacy policy. Prompt text and model responses from those requests are not stored in a developer-controlled backend.</p>
+<p>A sensitive-data check runs before Enhance and Send. Highlight Enhance, from the extension context menu or the desktop shortcut, does not send the selection when that check finds a secret or passphrase.</p>
 
 <h2>Chrome Extension Page Capture</h2>
 <p>The Chrome extension has a Capture Page button. Only when you click it, the extension reads the selected text, title, and URL of the tab you are viewing, using Chrome&rsquo;s <code>activeTab</code> and <code>scripting</code> permissions, and inserts them into your draft as context. Captured text stays on your device unless you run a prompt that includes it, in which case it is sent to the AI provider you selected. The extension does not read pages in the background, keep a browsing history, or send captured page content to Prompt Lab servers.</p>
 
-<h2>Billing and Pro Access</h2>
-<p>Prompt Lab uses Stripe for checkout, subscription management, and customer portal flows. When the hosted web app validates billing for a signed-in account, it can find or create a Stripe customer even on the Free plan, before you start a Pro upgrade. This can send your account email and Clerk user ID to Stripe. Prompt Lab and Stripe also process billing metadata such as your Stripe customer ID, subscription status, and configured Prompt Lab price IDs. Prompt Lab uses that metadata to sync Pro access locally on your device.</p>
+<h2>Accounts (Clerk)</h2>
+<p>The hosted web app uses Clerk for sign-in. Clerk processes the account email and Clerk user ID to authenticate the account.</p>
 
-<h2>Usage Insights</h2>
-<p>Prompt Lab sends lightweight usage events to developer-controlled endpoints only after you allow analytics. These events include event names, app surface, anonymous device/session identifiers, plan state, and an optional contact email if you choose to provide one in Settings. When you allow analytics on a Prompt Lab web page, Prompt Lab also loads Google Analytics 4 for standard page measurement. Google receives page and referrer information plus online identifiers generated by its tag; Prompt Lab does not send prompt text, model responses, provider API keys, or the optional contact email to Google Analytics. You can deny analytics when first asked or change the setting later. Prompt Lab pages do not load Vercel Web Analytics or Vercel Speed Insights.</p>
-<p>The landing page may temporarily place a bounded, content-free attribution record in same-origin session storage so the web app can understand which Prompt Lab action you selected. That record is limited to allowlisted values such as CTA placement, destination, pricing period, demo mode, result count, schema version, and timestamp. The app removes it after your analytics choice is applied. Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are never included in landing attribution or usage-event context.</p>
+<h2>Billing (Stripe) and hosting (Vercel)</h2>
+<p>Prompt Lab uses Stripe for checkout, subscription management, and customer portal flows. When the hosted web app validates billing for a signed-in account, it can find or create a Stripe customer even on the Free plan, before you start a Pro upgrade. This can send your account email and Clerk user ID to Stripe. Prompt Lab and Stripe also process billing metadata such as your Stripe customer ID, subscription status, and configured Prompt Lab price IDs. Prompt Lab uses that metadata to sync Pro access locally on your device. Card numbers are collected by Stripe on Stripe&rsquo;s pages. The site and its API are hosted on Vercel, which processes the request as the host.</p>
+
+<h2>Usage analytics</h2>
+<p>Usage analytics are off until you allow them. Prompt Lab sends usage events to its own endpoint only after you allow analytics. An event includes an event name, the app surface (extension, web, or desktop), the app version, plan state, a random device id, and a session id. The device id is created on the device: a <code>pldev-</code> prefix plus a random UUID. Context fields are counts, lengths, and fixed labels such as a mode or a button placement. Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are not included in landing attribution or usage-event context. If you enter a contact email in Settings, that address is sent on a separate identify record, not inside each event.</p>
+<p>The server records an event only when <code>PROMPTLAB_TELEMETRY_ENABLED</code> is set to on, true, yes, or 1. In production that flag is off until it is set. The app still sends nothing until you allow analytics. Accepted event names are an allowlist:</p>
+<ul>
+  <li><code>app.opened</code>, <code>daily_active</code> (once per install per UTC day), <code>follow_up_run</code>, <code>signup_started</code>, <code>upgrade_clicked</code></li>
+  <li><code>billing.checkout_returned</code>, <code>billing.checkout_started</code>, <code>billing.feature_blocked</code>, <code>billing.license_activated</code>, <code>billing.license_deactivated</code>, <code>billing.license_validated</code>, <code>billing.modal_opened</code>, <code>billing.owner_access_activated</code>, <code>billing.portal_opened</code></li>
+  <li><code>composer.block_added</code>, <code>editor.enhance_requested</code></li>
+  <li><code>evaluate.abtest_prompt_sent</code> (a Compare prompt sent for one side), <code>evaluate.batch_runs_requested</code>, <code>evaluate.compare_opened</code>, <code>evaluate.quick_start_requested</code>, <code>followups.loaded_into_editor</code></li>
+  <li><code>identity.updated</code></li>
+  <li><code>landing.cta_clicked</code>, <code>landing.demo_completed</code>, <code>landing.docs_result_selected</code>, <code>landing.pricing_period_selected</code>, <code>landing.referral_opened</code>, <code>landing.surface_selected</code></li>
+  <li><code>library.export_requested</code>, <code>library.prompt_loaded</code>, <code>library.prompt_saved</code></li>
+  <li><code>navigation.section_changed</code>, <code>workbench.activation_evaluate_opened</code></li>
+</ul>
+<p>When Supabase is configured, Prompt Lab writes one row to the <code>telemetry_events</code> table. The row holds the install id (the same random device id), the event name, the shell (<code>extension</code>, <code>web</code>, <code>desktop</code>, or <code>server</code>), the app version, the UTC calendar day, and the deployment partition. The location on that row is a two-letter country code supplied by the host, or no location when the host does not supply a two-letter code. The row does not include prompt text, model responses, the session id, an email address, or an IP address, and it does not include the event's context fields. Rows older than 90 days are deleted.</p>
+<p>When Redis is configured, Prompt Lab also keeps the device profile, the optional contact record, and the event list described above. That copy can include the session id and the allowlisted context fields. The contact email stays on the identify record.</p>
+<p>When you allow analytics on a Prompt Lab web page, Prompt Lab also loads Google Analytics 4 for page measurement. Google receives page and referrer information plus online identifiers generated by its tag. Prompt Lab does not send prompt text, model responses, provider API keys, or the optional contact email to Google Analytics. Google Analytics may set its own cookies after you allow analytics. You can deny analytics when first asked, or turn Insights off later in Settings. Prompt Lab pages do not load Vercel Web Analytics or Vercel Speed Insights.</p>
+<p>The landing page may temporarily place a bounded attribution record in same-origin session storage so the web app can record which Prompt Lab action you selected. That record is limited to allowlisted values such as CTA placement, destination, pricing period, demo mode, result count, schema version, and timestamp. The app removes it after your analytics choice is applied.</p>
+
+<h2>Account sync (Supabase)</h2>
+<p>Account sync is off unless a build is configured with it. When account sync is on, library data for a signed-in account is stored in Supabase so it can sync between devices. Supabase processes that library data for that purpose.</p>
+
+<h2>Cookies and similar storage</h2>
+<ul>
+  <li>Browser local storage or extension storage: prompts, library, settings, provider API keys, the analytics choice, and the random device id.</li>
+  <li>Session storage: the landing attribution record above, and a session-only flag if you choose Ask me later on the analytics prompt.</li>
+  <li>Clerk: cookies for the hosted web app&rsquo;s signed-in session.</li>
+  <li>Google Analytics: cookies only after you allow analytics.</li>
+  <li>Stripe: payment details on Stripe&rsquo;s checkout and customer portal.</li>
+</ul>
 
 <h2 id="usage-retention">Usage Record Retention and Deletion</h2>
-<p>Prompt Lab's own usage records are kept for a limited time. A device profile and an optional contact email record expire 180 days after the last event from that device or contact. The shared event list holds at most the 2,000 most recent events, carries no contact email, and expires 180 days after the last event written to it.</p>
-<p>When you turn analytics off in Settings, or choose not to allow analytics after previously allowing it, Prompt Lab asks its server to delete the device profile, the contact record created from that device, and that device's entries in the event list. If the request cannot reach the server, the app keeps it and tries again the next time it opens. Aggregate event counts that contain no device identifier or email address are kept. This deletion covers Prompt Lab's own usage records; it does not delete data that Google Analytics has already collected.</p>
+<p>Prompt Lab keeps its own usage records as needed to operate the service. Supabase usage rows older than 90 days are deleted. When you turn analytics off in Settings, or choose not to allow analytics after previously allowing it, Prompt Lab asks its server to delete the device profile, the contact record created from that device, and that device's entries in the event list. The same request deletes that device's rows in <code>telemetry_events</code> when Supabase is configured. If the request does not reach the server, the app keeps it and tries again the next time it opens. Aggregate event counts that contain no device identifier or email address are kept. This request covers Prompt Lab's own usage records. It does not delete data that Google Analytics has already collected.</p>
 <p>To ask for deletion another way, for example if you no longer have the device, email <a href="mailto:avbydave@gmail.com?subject=Prompt%20Lab%20data%20deletion">avbydave@gmail.com</a> with the subject &ldquo;Prompt Lab data deletion&rdquo;. Please do not post personal details in public GitHub issues.</p>
 
+<h2>Access, correction, and opt-out</h2>
+<p>You can opt out of analytics from the consent prompt or by turning Insights off in Settings. You can ask to access, correct, or delete personal information Prompt Lab holds by emailing <a href="mailto:avbydave@gmail.com">avbydave@gmail.com</a>. Prompt Lab does not sell personal information. To opt out of a sale or sharing of personal information, use the same email. The same address is how you exercise an access, correction, or deletion right under the privacy law that applies to you.</p>
+
+<h2>Chrome Web Store Limited Use</h2>
+<p>For the Chrome extension, user data is used to provide and improve the extension&rsquo;s prompt-authoring purpose. It is not sold, and it is not used for advertising or for determining creditworthiness. This is the Chrome Web Store Limited Use disclosure.</p>
+
 <h2>Data Export and Import</h2>
-<p>You can export your workspace as a local JSON file at any time. The export contains your prompt library (including trash and collections), preset packs, Scratch pads, and your experiments &mdash; evaluation history and saved test cases. App settings and provider API keys stay on your device and are never included in the export. Imported data is processed entirely in the browser. No data is uploaded to external services during import or export.</p>
+<p>You can export your workspace as a local JSON file. The export contains your prompt library (including trash and collections), preset packs, Scratch pads, and your experiments &mdash; evaluation history and saved test cases. App settings and provider API keys are not included in the export. Import reads a local file in the browser. The import and export actions do not upload that file to Prompt Lab.</p>
 
 <h2>Local and Server Records</h2>
 <p>Removing local workspace data does not by itself delete your hosted account, server-side billing records, or usage records previously sent with your analytics consent. Those records are separate from the prompt library stored on your device. To delete usage records, turn analytics off in Settings or use the email route in <a href="#usage-retention">Usage Record Retention and Deletion</a>.</p>
 
-<h2>Source Available</h2>
-<p>Prompt Lab is source available under the repository's license. You can inspect the codebase and license on <a href="https://github.com/DaveHomeAssist/prompt-lab" target="_blank" rel="noopener noreferrer">GitHub</a> to verify these claims.</p>
+<h2>Bug reports</h2>
+<p>The app includes an optional bug report. It asks for a summary (up to 160 characters) and steps (up to 4,000 characters). An email address is optional (up to 160 characters) and is included only if you type one. Every report also includes the app version, the shell (extension, web, or desktop), the browser user-agent string (up to 300 characters), and the in-app route (up to 120 characters). A link that shares a library or a pack is recorded as &ldquo;(shared link)&rdquo;.</p>
+<p>You can choose to attach the current prompt, the enhanced text, and the open library item. That attachment is left out unless you tick the option. The prompt, the enhanced text, the library original, and the library enhanced text are each limited to 8,000 characters. The library title is limited to 200 characters.</p>
+<p>Before the report leaves the app, those fields are redacted with the patterns in <code>shared/pii-patterns.json</code>. The server applies the same catalog again before it creates the issue. An email address typed into the summary or the steps is removed. The optional contact email is kept.</p>
+<p>The app posts the report to <code>/api/bug-report</code>. That route creates a GitHub issue in <a href="https://github.com/DaveHomeAssist/prompt-lab/issues" target="_blank" rel="noopener noreferrer">DaveHomeAssist/prompt-lab</a>. Prompt Lab does not keep its own copy of the report. The issue body is limited to 20,000 characters. If the route is not configured, or the issue cannot be created, the app opens a prefilled GitHub issue instead, and you choose whether to submit it. That prefilled body is limited to 1,500 characters.</p>
+
+<h2>Source</h2>
+<p>Prompt Lab is source available under the repository's license. The codebase and license are on <a href="https://github.com/DaveHomeAssist/prompt-lab" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
 
 <h2>Contact</h2>
-<p>Questions about this policy can be directed to the project's <a href="https://github.com/DaveHomeAssist/prompt-lab/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> page.</p>
+<p>David Robertson, an individual. Email <a href="mailto:avbydave@gmail.com">avbydave@gmail.com</a>. Bug reports that do not include personal details can go to <a href="https://github.com/DaveHomeAssist/prompt-lab/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.</p>
 
 </main>
 
 <footer>
-  <span>&aleph;</span> Prompt Lab v1.7.1
+  <span>&aleph;</span> Prompt Lab v1.9.0
   <br><a href="./index.html">Home</a> &middot; <a href="./guide.html">Guide</a> &middot; <a href="./setup.html">Setup</a> &middot; <a href="https://github.com/DaveHomeAssist/prompt-lab" rel="noopener noreferrer">Source</a>
 </footer>
 

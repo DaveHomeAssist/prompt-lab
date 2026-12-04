@@ -432,11 +432,22 @@ final class PromptLabTests: XCTestCase {
         XCTAssertEqual(prompts.first?.tags, records.first?.response?.tags)
     }
 
-    func testAppIdentityAndAnthropicKeychainPath() {
+    func testAppIdentityAndAnthropicKeychainPath() throws {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "com.davehomeassist.promptlab")
         let info = Bundle.main.infoDictionary
         XCTAssertEqual(info?["CFBundleShortVersionString"] as? String, "1.9.0")
         XCTAssertEqual(info?["CFBundleVersion"] as? String, "1.9.0")
+        XCTAssertEqual(info?["CFBundleDisplayName"] as? String, "Prompt Lab")
+        XCTAssertEqual(info?["ITSAppUsesNonExemptEncryption"] as? Bool, false)
+        let privacyURL = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let privacy = try PropertyListSerialization.propertyList(from: Data(contentsOf: privacyURL), format: nil) as? [String: Any]
+        XCTAssertEqual(privacy?["NSPrivacyTracking"] as? Bool, false)
+        let collected = privacy?["NSPrivacyCollectedDataTypes"] as? [[String: Any]]
+        XCTAssertEqual(collected?.first?["NSPrivacyCollectedDataType"] as? String, "NSPrivacyCollectedDataTypeOtherUserContent")
+        XCTAssertEqual(collected?.first?["NSPrivacyCollectedDataTypeLinked"] as? Bool, false)
+        XCTAssertEqual(collected?.first?["NSPrivacyCollectedDataTypeTracking"] as? Bool, false)
+        let purposes = collected?.first?["NSPrivacyCollectedDataTypePurposes"] as? [String]
+        XCTAssertEqual(purposes, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
         XCTAssertEqual(KeychainStore.defaultService, "com.davehomeassist.promptlab")
         XCTAssertEqual(KeychainStore.defaultAccount, "anthropic-api-key")
     }
@@ -725,11 +736,161 @@ final class PromptLabTests: XCTestCase {
     }
 
     @MainActor
+    func testSensitivePromptIsNotSentUntilTheUserRedactsIt() async throws {
+        let provider = RecordingProviderClient()
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let store = WorkbenchStore(provider: provider, keychain: MemoryAPIKeyStore())
+        let original = "use sk-ant-api03-FAKEFAKEFAKEFAKEFAKE please"
+        store.draft = original
+
+        await store.enhance(modelContext: context)
+
+        let review = try XCTUnwrap(store.sensitiveReview)
+        XCTAssertEqual(store.state, .idle)
+        XCTAssertTrue(provider.prompts.isEmpty)
+        XCTAssertFalse(review.redacted.contains("sk-ant-"))
+        XCTAssertEqual(review.redacted, "use [API_KEY] please")
+        XCTAssertEqual(review.matches.map(\.type), ["api_key"])
+
+        await store.confirmEnhance(redact: true, modelContext: context)
+
+        XCTAssertNil(store.sensitiveReview)
+        XCTAssertEqual(store.state, .completed)
+        XCTAssertEqual(provider.prompts, ["use [API_KEY] please"])
+        XCTAssertEqual(store.draft, original)
+        XCTAssertEqual(store.redactionNotice, "Redacted before sending: [API_KEY].")
+        let runs = try context.fetch(FetchDescriptor<RunRecord>())
+        XCTAssertEqual(runs.first?.input, original)
+    }
+
+    @MainActor
+    func testSendAnywayKeepsTheOriginalPrompt() async throws {
+        let provider = RecordingProviderClient()
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let store = WorkbenchStore(provider: provider, keychain: MemoryAPIKeyStore())
+        let original = "mail ada@example.com please"
+        store.draft = original
+
+        await store.enhance(modelContext: context)
+        XCTAssertNotNil(store.sensitiveReview)
+        await store.confirmEnhance(redact: false, modelContext: context)
+
+        XCTAssertEqual(provider.prompts, [original])
+        XCTAssertNil(store.redactionNotice)
+        XCTAssertEqual(store.state, .completed)
+    }
+
+    @MainActor
+    func testCancelSensitiveReviewDoesNotCallTheProvider() async throws {
+        let provider = RecordingProviderClient()
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let store = WorkbenchStore(provider: provider, keychain: MemoryAPIKeyStore())
+        store.draft = "token: abcdefghijklmnop"
+
+        await store.enhance(modelContext: context)
+        XCTAssertNotNil(store.sensitiveReview)
+        store.cancelSensitiveReview()
+
+        XCTAssertNil(store.sensitiveReview)
+        XCTAssertTrue(provider.prompts.isEmpty)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<RunRecord>()), 0)
+        XCTAssertEqual(store.state, .idle)
+    }
+
+    @MainActor
+    func testEditingTheDraftDropsTheReview() async throws {
+        let provider = RecordingProviderClient()
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let store = WorkbenchStore(provider: provider, keychain: MemoryAPIKeyStore())
+        store.draft = "secret: abcdefghijklmnop"
+
+        await store.enhance(modelContext: context)
+        XCTAssertNotNil(store.sensitiveReview)
+        store.draft = "A prompt with nothing sensitive in it."
+
+        XCTAssertNil(store.sensitiveReview)
+        XCTAssertTrue(provider.prompts.isEmpty)
+    }
+
+    @MainActor
     private func makeInMemoryContainer() throws -> ModelContainer {
         try ModelContainer(
             for: appSchema,
             configurations: [ModelConfiguration(schema: appSchema, isStoredInMemoryOnly: true)]
         )
+    }
+
+    func testRecoveryExportArchiveIncludesWriteAheadFiles() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StorageArchive-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent("Library.store")
+        let store = Data("database-bytes".utf8)
+        let wal = Data("wal-bytes".utf8)
+        let shared = Data("shm-bytes".utf8)
+        try store.write(to: storeURL)
+        try wal.write(to: URL(fileURLWithPath: storeURL.path + "-wal"))
+        try shared.write(to: URL(fileURLWithPath: storeURL.path + "-shm"))
+
+        let archived = StorageRecovery.readStoredZip(try StorageRecovery.exportDocumentData(at: storeURL))
+        XCTAssertEqual(archived["Library.store"], store)
+        XCTAssertEqual(archived["Library.store-wal"], wal)
+        XCTAssertEqual(archived["Library.store-shm"], shared)
+    }
+
+    @MainActor
+    func testCorruptStoreShowsRecoveryInsteadOfReplacingTheFile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StorageRecovery-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent("Library.store")
+        let original = Data("not a database".utf8)
+        try original.write(to: storeURL)
+        let sidecar = URL(fileURLWithPath: storeURL.path + "-wal")
+        try Data("wal".utf8).write(to: sidecar)
+        let schema = Schema(versionedSchema: PromptLabSchemaV2.self)
+        let configuration = ModelConfiguration(
+            "StorageRecovery",
+            schema: schema,
+            url: storeURL,
+            cloudKitDatabase: .none
+        )
+
+        let failed = StorageLaunch.open(configuration)
+        XCTAssertNil(failed.container)
+        XCTAssertFalse(failed.message?.isEmpty ?? true)
+        XCTAssertEqual(try Data(contentsOf: storeURL), original)
+
+        let exported = try StorageRecovery.exportStore(at: storeURL, to: directory.appendingPathComponent("copy", isDirectory: true))
+        let names = Set(exported.map(\.lastPathComponent))
+        // A failed open can also leave a shared-memory sidecar beside the store and its write-ahead log.
+        XCTAssertTrue(names.isSuperset(of: ["Library.store", "Library.store-wal"]))
+        XCTAssertTrue(names.isSubset(of: ["Library.store", "Library.store-wal", "Library.store-shm"]))
+        let storeCopy = try XCTUnwrap(exported.first { $0.lastPathComponent == "Library.store" })
+        XCTAssertEqual(try Data(contentsOf: storeCopy), original)
+        let archived = StorageRecovery.readStoredZip(try StorageRecovery.exportDocumentData(at: storeURL))
+        XCTAssertEqual(archived["Library.store"], original)
+        if FileManager.default.fileExists(atPath: sidecar.path) {
+            XCTAssertEqual(archived["Library.store-wal"], try Data(contentsOf: sidecar))
+        }
+        let sharedMemory = URL(fileURLWithPath: storeURL.path + "-shm")
+        if FileManager.default.fileExists(atPath: sharedMemory.path) {
+            XCTAssertEqual(archived["Library.store-shm"], try Data(contentsOf: sharedMemory))
+        }
+
+        try StorageRecovery.resetStore(at: storeURL)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: storeURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecar.path))
+
+        let recovered = StorageLaunch.open(configuration)
+        XCTAssertNotNil(recovered.container)
+        XCTAssertNil(recovered.message)
     }
 
     private var appSchema: Schema {
@@ -862,6 +1023,59 @@ private struct RequiresKeyProviderClient: ProviderClient {
     func streamEnhance(request: EnhanceRequest, apiKey: String) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish(throwing: ProviderError.remote("Provider should not be called without a key."))
+        }
+    }
+}
+
+final class PiiRedactorTests: XCTestCase {
+    private struct FixtureFile: Decodable {
+        struct Finding: Decodable {
+            let type: String
+            let start: Int
+            let end: Int
+            let placeholder: String
+        }
+        struct Case: Decodable {
+            let name: String
+            let input: String
+            let plain: String
+            let brackets: String
+            let findings: [Finding]
+        }
+        let cases: [Case]
+    }
+
+    func testSharedCorpusMatchesTheExtensionEngine() throws {
+        let url = try XCTUnwrap(
+            Bundle(for: Self.self).url(forResource: "pii-redaction-fixtures", withExtension: "json")
+        )
+        let fixtures = try JSONDecoder().decode(FixtureFile.self, from: Data(contentsOf: url))
+        let redactor = PiiRedactor.shared
+        XCTAssertEqual(redactor.spec.detectors.map(\.id), [
+            "ssn", "credit_card", "email", "phone", "ip", "api_key", "bearer_token", "secret_value",
+        ])
+        for item in fixtures.cases {
+            XCTAssertEqual(redactor.redact(item.input), item.plain, item.name)
+            XCTAssertEqual(redactor.redact(item.input, style: .brackets), item.brackets, item.name)
+            let findings = redactor.scan(item.input).findings.map { "\($0.type):\($0.start):\($0.end):\($0.placeholder)" }
+            let expected = item.findings.map { "\($0.type):\($0.start):\($0.end):\($0.placeholder)" }
+            XCTAssertEqual(findings, expected, item.name)
+        }
+    }
+}
+
+private final class RecordingProviderClient: ProviderClient {
+    let providerID = "anthropic"
+    let modelID = "recorded-redaction"
+    let requiresAPIKey = false
+    private(set) var prompts: [String] = []
+
+    func streamEnhance(request: EnhanceRequest, apiKey: String) -> AsyncThrowingStream<String, Error> {
+        prompts.append(request.prompt)
+        let payload = #"{"enhanced":"Redacted result","variants":[{"label":"A","content":"One"},{"label":"B","content":"Two"}],"notes":"Recorded.","assumptions":[],"tags":["Other"]}"#
+        return AsyncThrowingStream { continuation in
+            continuation.yield(payload)
+            continuation.finish()
         }
     }
 }

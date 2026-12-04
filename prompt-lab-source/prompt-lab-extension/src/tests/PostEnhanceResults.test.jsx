@@ -18,11 +18,11 @@ const structuredMeta = {
   reasoning: 'The constraints now have a testable form.', provider: 'anthropic', model: 'claude-test',
   latencyMs: 420, usage: { input: 30, output: 18, total: 48 },
 };
-function Harness({ onSaveAsNew = vi.fn(), onSave = vi.fn(), onCopy = vi.fn(), onEnhance = vi.fn(), initialMeta = structuredMeta, splitWorkspace = false, lastSaveReceipt }) {
+function Harness({ onSaveAsNew = vi.fn(), onSave = vi.fn(), onCopy = vi.fn(), onEnhance = vi.fn(), onDismiss = vi.fn(), initialMeta = structuredMeta, splitWorkspace = false, lastSaveReceipt }) {
   const [enhanced, setEnhanced] = useState('Improved output with assumed audience.');
   const [meta, setMeta] = useState(initialMeta);
   return <PostEnhanceResults m={m} raw="Original output." enhanced={enhanced} setEnhanced={setEnhanced}
-    variants={[]} resultMeta={meta} setResultMeta={setMeta} copy={onCopy} enhance={onEnhance} dismiss={vi.fn()}
+    variants={[]} resultMeta={meta} setResultMeta={setMeta} copy={onCopy} enhance={onEnhance} dismiss={onDismiss}
     editingId="prompt-1" lib={{ pinGoldenResponse: vi.fn() }} evalRuns={[]} showInlineSaveBar
     saveTitle="Prompt title" setSaveTitle={vi.fn()} suggestedSaveTitle="Prompt title" canSavePanel
     quickSave={onSave} quickSaveAsNew={onSaveAsNew} openSavePanel={vi.fn()}
@@ -34,6 +34,7 @@ describe('PostEnhanceResults', () => {
     const changeSummary = 'Clearer structure. '.repeat(15).trim();
     render(<Harness initialMeta={{ ...structuredMeta, changeSummary }} />);
     const title = document.getElementById('result-verdict-title');
+    expect(title).toHaveAttribute('tabindex', '-1');
     expect(title).toHaveClass('is-clamped');
     expect(title.textContent.endsWith('…')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Show full summary' }));
@@ -187,11 +188,47 @@ describe('PostEnhanceResults', () => {
       expect(screen.getByTestId('save-to-library')).toHaveTextContent('Save new version · Rebuilt');
     });
 
+    it('hides assumptions without closing the result or changing the selected candidate', () => {
+      const onDismiss = vi.fn();
+      render(<Harness splitWorkspace onDismiss={onDismiss} initialMeta={modernMeta} />);
+      expect(document.getElementById('result-assumption-list')).toHaveTextContent('Only Expanded assumes this.');
+      fireEvent.click(screen.getByTestId('hide-assumptions'));
+      expect(document.getElementById('result-assumption-list')).toBeNull();
+      expect(screen.getByLabelText('Expanded candidate')).toHaveValue('Developed instructions with a new assumption.');
+      expect(onDismiss).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId('review-assumptions'));
+      expect(document.getElementById('result-assumption-list')).toHaveTextContent('Only Expanded assumes this.');
+      expect(screen.getByRole('heading', { name: 'Review what the model inferred' })).toHaveFocus();
+    });
+
     it('leaves the stacked layout header actions unchanged', () => {
       render(<Harness />);
       expect(screen.getByRole('button', { name: 'Copy selected' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Re-run' })).toBeInTheDocument();
       expect(screen.queryByTestId('review-assumptions')).toBeNull();
     });
+  });
+
+  it('requires confirmation before closing the whole result and keeps assumptions separate', () => {
+    const onDismiss = vi.fn();
+    render(<Harness onDismiss={onDismiss} />);
+    expect(screen.queryByRole('button', { name: 'Discard results and keep them available to restore' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('hide-assumptions'));
+    expect(document.getElementById('result-assumption-list')).toBeNull();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Improved candidate')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('close-result'));
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Confirm closing the whole result' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep result' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Confirm closing the whole result' }), { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Confirm closing the whole result' })).not.toBeInTheDocument();
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('close-result'));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep result' }));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('close-result'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the whole result' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

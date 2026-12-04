@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { FLAGSHIP_MODELS } from '../../../prompt-lab-extension/extension/lib/modelDefaults.js';
 
 const hostedResponse = {
   content: [{
@@ -126,16 +127,18 @@ test('mobile invalidates stale output across prompt, Pad, and voice handoffs', a
   const mobileResponse = {
     content: [{ type: 'text', text: 'Copy-ready prompt\n\nRole\nQA lead\n\nTask\nVerify the release.' }],
     provider: 'anthropic',
-    model: 'claude-sonnet-4-6',
+    model: FLAGSHIP_MODELS.anthropic,
   };
-  await mockHostedProxy(page, mobileResponse);
+  const requests = await mockHostedProxy(page, mobileResponse);
+  const modelLabel = `anthropic / ${FLAGSHIP_MODELS.anthropic}`;
 
   await page.goto('/mobile/');
   await page.getByRole('button', { name: '+ Compose' }).click();
   const composer = page.getByRole('textbox', { name: 'Write or paste a rough prompt' });
   await composer.fill('Verify a release');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(page.getByText('anthropic / claude-sonnet-4-6')).toBeVisible();
+  await expect(page.getByText(modelLabel)).toBeVisible();
+  expect(JSON.parse(requests[0].body).model).toBe(FLAGSHIP_MODELS.anthropic);
   await expect(page.getByRole('button', { name: 'Save to Pad' })).toBeVisible();
 
   await page.getByRole('button', { name: 'P Pad' }).click();
@@ -146,7 +149,7 @@ test('mobile invalidates stale output across prompt, Pad, and voice handoffs', a
 
   await expect(composer).toHaveValue(/Check hosted quotas and persistence/);
   await expect(page.getByText('Run a prompt to generate a copy-ready provider response here.')).toBeVisible();
-  await expect(page.getByText('anthropic / claude-sonnet-4-6')).toHaveCount(0);
+  await expect(page.getByText(modelLabel)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Voice' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
@@ -184,13 +187,19 @@ test('Reset Draft requires confirmation and restores the cleared desktop draft',
   const promptInput = page.getByTestId('prompt-input');
   await promptInput.fill('Keep this draft until I explicitly reset it.');
 
-  await page.getByRole('button', { name: 'Reset Draft' }).click();
+  const resetDraft = async () => {
+    const button = page.getByRole('button', { name: 'Reset Draft' });
+    if (!(await button.isVisible())) await page.getByTestId('editor-more-actions').locator('summary').click();
+    await button.click();
+  };
+
+  await resetDraft();
   const dialog = page.getByRole('dialog', { name: 'Reset this draft?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(promptInput).toHaveValue('Keep this draft until I explicitly reset it.');
 
-  await page.getByRole('button', { name: 'Reset Draft' }).click();
+  await resetDraft();
   await dialog.getByRole('button', { name: 'Reset draft' }).click();
   await expect(promptInput).toHaveValue('');
   await page.reload();

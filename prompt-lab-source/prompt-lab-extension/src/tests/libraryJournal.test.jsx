@@ -116,17 +116,21 @@ describe('desktop library journal', () => {
     expect(JSON.parse(journalRecord().entries[storageKeys.library])).toHaveLength(1);
   });
 
-  it('keeps failed saves recoverable and retries without duplicate identity or version', async () => {
+  it.each([
+    [false, false],
+    [true, false],
+    [false, true],
+  ])('retries a failed save with one identity (autosave first %s, autosave on retry %s)', async (firstAuto, retryAuto) => {
     const { hook, notify } = await desktopLibrary();
     idb.state.failCommits = true;
-    await act(async () => { expect(await hook.result.current.doSave(saveArgs)).toBeNull(); });
+    await act(async () => { expect(await hook.result.current.doSave({ ...saveArgs, autosave: firstAuto })).toBeNull(); });
     const staged = hook.result.current.library[0];
     expect(staged.original).toBe(saveArgs.raw);
     expect(hook.result.current.saveError).toMatch(/Save failed.*Keep this window open/);
     expect(notify).not.toHaveBeenCalledWith(expect.stringMatching(/^Saved/));
     expect(JSON.parse(journalRecord().entries[storageKeys.library])).toEqual([]);
     idb.state.failCommits = false;
-    await act(async () => { expect((await hook.result.current.doSave(saveArgs)).id).toBe(staged.id); });
+    await act(async () => { expect((await hook.result.current.doSave({ ...saveArgs, autosave: retryAuto })).id).toBe(staged.id); });
     expect(hook.result.current.library).toHaveLength(1);
     expect(hook.result.current.library[0].currentVersionId).toBe(staged.currentVersionId);
     expect(hook.result.current.saveError).toBe('');

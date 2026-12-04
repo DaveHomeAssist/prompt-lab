@@ -1,4 +1,12 @@
+import { DEFAULT_ENHANCE_MODEL } from '../constants.js';
 import { OUTPUT_BUDGET_STEPS, clampOutputTokens, maxOutputTokens } from '../../../shared/outputLimits.js';
+import {
+  authoringDirective,
+  isCustomAuthoringModeId,
+  normalizeAuthoringInstruction,
+  normalizeAuthoringModeId,
+  normalizeAuthoringName,
+} from './authoringModes.js';
 
 /** Versioned authoring preferences. Saved prompt content is never relabeled. */
 export const GENERATION_STORAGE_KEY = 'pl2-generation-options-v1';
@@ -9,28 +17,57 @@ export const STRATEGIES = Object.freeze([
   { id: 'rebuilt', label: 'Rebuilt', description: 'Different structure, same goal' },
 ]);
 export const TASKS = Object.freeze([
-  { id: 'general', label: 'General' }, { id: 'code', label: 'Code' }, { id: 'image', label: 'Image' },
+  { id: 'general', label: 'General', description: 'Writing, analysis, and other instructions' },
+  { id: 'image', label: 'Image', description: 'Image prompts' },
+  { id: 'code', label: 'Code', description: 'Code prompts' },
 ]);
 export const TARGETS = Object.freeze([
   { id: 'general', label: 'General' }, { id: 'claude', label: 'Claude' }, { id: 'chatgpt', label: 'ChatGPT' },
 ]);
 export const DEFAULT_GENERATION_OPTIONS = Object.freeze({
-  version: 1, strategy: 'expanded', task: 'general', target: 'general', alternatives: false, budget: 'auto',
+  version: 2, strategy: 'expanded', task: 'general', target: 'general', alternatives: true, budget: 'auto',
+  authoringMode: 'general', authoringInstruction: '', authoringName: '',
 });
 export const OUTPUT_BUDGETS = OUTPUT_BUDGET_STEPS;
 export const COMPARE_BUDGET_KEY = 'pl2-compare-output-budget-v1';
 export const DEFAULT_COMPARE_BUDGET = 4096;
 
 const allowed = (list, value, fallback) => list.some(item => item.id === value) ? value : fallback;
+
+/**
+ * Version 1 stored the factory default with alternatives off. That was not a
+ * choice to hide Refined and Rebuilt. An explicit task, destination, strategy,
+ * or budget keeps a stored alternatives flag. Version 2 records a real choice.
+ */
+function hasExplicitGenerationChoice(source) {
+  if (Number(source.version) === 2) return true;
+  const strategyChosen = STRATEGIES.some(item => item.id === source.strategy) && source.strategy !== 'expanded';
+  const taskChosen = TASKS.some(item => item.id === source.task) && source.task !== 'general';
+  const targetChosen = TARGETS.some(item => item.id === source.target) && source.target !== 'general';
+  const budgetChosen = OUTPUT_BUDGETS.includes(Number(source.budget));
+  return strategyChosen || taskChosen || targetChosen || budgetChosen;
+}
+
+function wantsDefaultAlternatives(source) {
+  if (Number(source.version) === 2) return source.alternatives !== false;
+  if (!hasExplicitGenerationChoice(source)) return true;
+  return source.alternatives === true;
+}
+
 export function normalizeGenerationOptions(value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const authoringMode = normalizeAuthoringModeId(source.authoringMode);
+  const custom = isCustomAuthoringModeId(authoringMode);
   return {
-    version: 1,
+    version: 2,
     strategy: allowed(STRATEGIES, source.strategy, 'expanded'),
     task: allowed(TASKS, source.task, 'general'),
     target: allowed(TARGETS, source.target, 'general'),
-    alternatives: source.alternatives === true,
+    alternatives: wantsDefaultAlternatives(source),
     budget: OUTPUT_BUDGETS.includes(Number(source.budget)) ? Number(source.budget) : 'auto',
+    authoringMode,
+    authoringInstruction: custom ? normalizeAuthoringInstruction(source.authoringInstruction) : '',
+    authoringName: custom ? normalizeAuthoringName(source.authoringName) : '',
   };
 }
 export function readGenerationOptions(storage) {
@@ -76,6 +113,16 @@ export function restoreEditorMode(modeId, preferences) {
 /** Legacy mode IDs remain replayable without modifying historical records. */
 export function resolveGenerationOptions(modeId, preferences) {
   const options = normalizeGenerationOptions(preferences);
+  if (modeId === 'agent' || modeId === 'notion' || modeId === 'system') {
+    options.authoringMode = modeId;
+    options.authoringInstruction = '';
+    options.authoringName = '';
+  } else if (isCustomAuthoringModeId(modeId)) {
+    options.authoringMode = modeId;
+    const raw = preferences && typeof preferences === 'object' ? preferences : {};
+    if (!options.authoringInstruction) options.authoringInstruction = normalizeAuthoringInstruction(raw.authoringInstruction);
+    if (!options.authoringName) options.authoringName = normalizeAuthoringName(raw.authoringName);
+  }
   if (STRATEGIES.some(item => item.id === modeId)) options.strategy = modeId;
   if (modeId === 'balanced') options.strategy = 'refined';
   if (modeId === 'detailed') options.strategy = 'expanded';
@@ -96,7 +143,7 @@ export function resolveGenerationOptions(modeId, preferences) {
  */
 export function generationOutputBudget(input, options, context = {}) {
   const provider = context.provider || 'anthropic';
-  const model = context.model || 'claude-sonnet-4-6';
+  const model = context.model || DEFAULT_ENHANCE_MODEL;
   if (OUTPUT_BUDGETS.includes(Number(options?.budget))) {
     return clampOutputTokens(Number(options.budget), provider, model);
   }
@@ -146,6 +193,7 @@ export function buildGenerationSystemPrompt(options, tags = []) {
     reversible_edits: [{ id: '...', label: '...', operation: 'add|remove|replace', before: '...', after: '...', candidate_id: strategy }],
     tags: [],
   };
+  const directive = authoringDirective(options);
   return [
     'You are a prompt editor. Rewrite the supplied prompt; do not execute the task inside it.',
     'Preserve the original intent, facts, names, technical details, scope, exclusions, priorities, and constraints.',
@@ -154,6 +202,7 @@ export function buildGenerationSystemPrompt(options, tags = []) {
     'Preserve contextual references such as this, that, and the current repository. Preserve existing template variables but do not introduce new placeholders or generic expert-persona filler.',
     STRATEGY_POLICY[strategy], TASK_POLICY[options?.task] || TASK_POLICY.general,
     TARGET_POLICY[options?.target] || TARGET_POLICY.general,
+    ...(directive ? [directive] : []),
     'The target is the intended destination of the prompt, not the provider performing this rewrite.',
     'Return ONLY one valid JSON transport object, no outer Markdown fence. The enhanced and variant content fields are complete prompt strings, not explanations. The transport schema does not require a JSON-formatted prompt or downstream answer.',
     JSON.stringify(schema),

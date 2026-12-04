@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react';
 import TagChip from './TagChip';
 import { ALL_TAGS } from './constants';
 import { cleanTypedTag, MAX_TAG_LENGTH, suggestTags, tagChoices } from './lib/tagSuggestions.js';
+import { useModelSuggestions } from './hooks/useModelSuggestions.js';
 
 export default function SaveTagsField({ m, saveTags, setSaveTags, libraryTags = [], sourceText = '' }) {
   const [typed, setTyped] = useState('');
   const [hint, setHint] = useState('');
   const choices = useMemo(() => tagChoices({ builtIn: ALL_TAGS, libraryTags, selected: saveTags }), [libraryTags, saveTags]);
-  const ideas = useMemo(() => suggestTags(sourceText, { libraryTags, selected: saveTags }), [sourceText, libraryTags, saveTags]);
+  const localIdeas = useMemo(() => suggestTags(sourceText, { libraryTags, selected: saveTags }), [sourceText, libraryTags, saveTags]);
+  const assisted = useModelSuggestions('tags', sourceText, localIdeas, { selected: saveTags, limit: 6 });
+  const ideas = assisted.ideas;
   const has = (tag) => saveTags.some((item) => item.toLowerCase() === tag.toLowerCase());
   const toggle = (tag) => setSaveTags((prev) => (prev.some((item) => item.toLowerCase() === tag.toLowerCase())
     ? prev.filter((item) => item.toLowerCase() !== tag.toLowerCase())
@@ -24,17 +27,19 @@ export default function SaveTagsField({ m, saveTags, setSaveTags, libraryTags = 
       {ideas.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Suggested tags">
           <span className={`text-[11px] ${m.textMuted}`}>Suggested</span>
-          {ideas.map((tag) => (
+          {ideas.map((idea) => (
             <button
-              key={tag}
+              key={`${idea.source}-${idea.text}`}
               type="button"
-              onClick={() => add(tag)}
-              aria-label={`Add suggested tag ${tag}`}
+              onClick={() => add(idea.text)}
+              aria-label={idea.source === 'model' ? `Add model suggested tag ${idea.text}` : `Add suggested tag ${idea.text}`}
               className={`ui-control rounded-full border border-dashed px-2.5 py-1 text-[11px] transition-colors ${m.border} ${m.textAlt} hover:text-orange-400`}
             >
-              + {tag}
+              + {idea.text}{idea.source === 'model' ? ' · model' : ''}
             </button>
           ))}
+          {assisted.status === 'asking' && <span role="status" className={`text-[11px] ${m.textMuted}`}>Checking your model…</span>}
+          {assisted.status === 'redacted' && <span role="status" className={`text-[11px] ${m.textMuted}`}>Sensitive text was redacted before the model saw it.</span>}
         </div>
       )}
       <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="save-prompt-tags-label">

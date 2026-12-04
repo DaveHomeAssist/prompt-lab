@@ -28,6 +28,10 @@ export default function EditorActions({
   groupSecondary = false,
   showSave = true,
   hasResult = false,
+  draftText = '',
+  enhancedText = '',
+  onLoadTemplate,
+  onSaveTemplate,
 }) {
   const moreMenuRef = useRef(null);
   const batchLabel = batchProgress?.active
@@ -104,7 +108,9 @@ export default function EditorActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <GenerationControls m={m} mode={enhMode} onModeChange={onEnhanceModeChange}
-        disabled={loading} onTransform={modeId => onEnhance(undefined, { modeId })} />
+        disabled={loading} onTransform={modeId => onEnhance(undefined, { modeId })}
+        draftText={draftText} enhancedText={enhancedText}
+        onLoadTemplate={onLoadTemplate} onSaveTemplate={onSaveTemplate} />
       <button
         type="button"
         data-testid="refine-action"

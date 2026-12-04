@@ -4,6 +4,7 @@ import DiffPane from './DiffPane';
 import { getConfiguredProviders } from './lib/platform.js';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import { OUTPUT_BUDGETS, DEFAULT_COMPARE_BUDGET } from './lib/generationOptions.js';
+import ProviderModelControl from './ProviderModelControl.jsx';
 
 export default function ABTestTab({
   m,
@@ -82,8 +83,9 @@ export default function ABTestTab({
         </div>
       </div>
       <div className={`px-4 py-2 border-b ${m.border}`}>
+        <ProviderModelControl m={m} disabled={anyLoading} />
         <p className={`text-xs ${m.textAlt}`}>
-          Compare 2–5 prompt/model combinations concurrently. Each variant is sent as one isolated user message with no extra context.
+          Compare 2–5 prompt/model combinations concurrently. Each variant is sent as one isolated user message with no extra context. A variant can still pick a different provider below.
         </p>
         <p className={`text-xs ${m.textMuted} mt-1 font-mono`}>
           Payload: <code>{`messages: [{ role: 'user', content: promptVariant }]`}</code>

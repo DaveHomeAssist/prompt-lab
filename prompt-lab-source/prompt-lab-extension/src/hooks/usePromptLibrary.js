@@ -367,7 +367,9 @@ export default function usePromptLibrary(notify) {
 
   useEffect(() => {
     if (!libReady) return undefined;
-    const timeoutId = window.setTimeout(() => persistRecords(storageKeys.trash, trash), 120);
+    // Import persists trash and updates trashRef before React commits this
+    // state. The timer from the previous empty snapshot must not replace that write.
+    const timeoutId = window.setTimeout(() => persistRecords(storageKeys.trash, trashRef.current), 120);
     return () => window.clearTimeout(timeoutId);
   }, [trash, libReady]);
 
@@ -588,7 +590,8 @@ export default function usePromptLibrary(notify) {
     });
   };
 
-  const doSave = (args) => {
+  const doSave = ({ autosave, ...args }) => {
+    // A manual retry and an autosave of the same draft share the staged entry.
     const signature = JSON.stringify(args);
     const previous = saveAttemptRef.current;
     if (!checkLibrarySnapshot()) {
@@ -596,6 +599,10 @@ export default function usePromptLibrary(notify) {
       return null;
     }
     const currentEntry = libraryRef.current.find(entry => entry.id === args.editingId);
+    if (autosave && args.editingId && !currentEntry) {
+      notifyWriteFailure('Library autosave stopped. This prompt was removed. Your draft is still available.');
+      return null;
+    }
     const retryOwnVersion = previous?.signature === signature && previous.prepared?.result.versionId === currentEntry?.currentVersionId;
     if (currentEntry && args.expectedVersionId && currentEntry.currentVersionId !== args.expectedVersionId && !retryOwnVersion) {
       const message = args.expectedVersionId === 'unverified'
@@ -629,7 +636,7 @@ export default function usePromptLibrary(notify) {
       }
       saveAttemptRef.current = null;
       setSaveError('');
-      notify(prepared.message);
+      if (!autosave) notify(prepared.message);
       return prepared.result;
     };
     const durable = commitLibrarySave();

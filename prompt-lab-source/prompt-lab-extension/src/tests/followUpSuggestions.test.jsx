@@ -143,6 +143,18 @@ describe('useFollowUpSuggestions', () => {
     unmount();
   });
 
+  it('announces a follow-up run without the prompt text', async () => {
+    callModel.mockResolvedValueOnce(respondWith([{ title: 'Next', prompt: 'Safe next step' }]));
+    const seen = [];
+    const onUsage = (event) => seen.push(event.detail);
+    window.addEventListener('promptlab:usage-event', onUsage);
+    const { result } = renderHook(() => useFollowUpSuggestions({ raw: 'Draft text that must stay local', enhanced: '' }));
+    await act(async () => { await result.current.fetchFollowUps(); });
+    window.removeEventListener('promptlab:usage-event', onUsage);
+    expect(seen).toEqual([{ event: 'follow_up_run' }]);
+    expect(JSON.stringify(seen)).not.toContain('Draft text');
+  });
+
   it('requires preflight for sensitive saved output and marks redaction in provenance', async () => {
     callModel.mockResolvedValueOnce(respondWith([{ title: 'Next', prompt: 'Safe next step' }]));
     const { result } = renderHook(() => useFollowUpSuggestions({ raw: '', enhanced: '', source: { kind: 'run-output', text: 'Contact alice@example.com about the result', runId: 'private-run' } }));

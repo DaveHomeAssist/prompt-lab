@@ -1,3 +1,4 @@
+import { needsReasoningTestBudget } from '../../extension/lib/modelDefaults.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,7 @@ const OPTIONS_SOURCE_PATH = resolveExtensionSource('options.js');
 // replaced by the same constants the assembled bundle supplies — everything
 // else executes verbatim, including the guard under test.
 const OPTIONS_SOURCE = readFileSync(OPTIONS_SOURCE_PATH, 'utf8')
-  .replace(/^import\s+\{[^}]*\}\s+from\s+'\.\/lib\/providerRegistry\.js';\s*$/m, '');
+  .replace(/^import\s+\{[^}]*\}\s+from\s+'\.\/lib\/(?:providerRegistry|modelDefaults)\.js';\s*$/gm, '');
 
 const ELEMENT_IDS = [
   'anthropicSection', 'openaiSection', 'geminiSection', 'openrouterSection', 'ollamaSection',
@@ -54,19 +55,21 @@ let sendMessage;
 
 function loadOptionsScript({ chips = [] } = {}) {
   document.body.innerHTML = ELEMENT_IDS
-    .map((id) => (id.endsWith('Btn')
-      ? `<button id="${id}"></button>`
-      : `<input id="${id}" value="" />`))
+    .map((id) => {
+      if (id.endsWith('Btn')) return `<button id="${id}"></button>`;
+      if (id === 'ollamaModel') return `<select id="${id}"></select>`;
+      return `<input id="${id}" value="" />`;
+    })
     .join('') + chips
     .map((provider) => `<button class="provider-chip" data-provider="${provider}"></button>`)
     .join('');
 
   // eslint-disable-next-line no-new-func
   const run = new Function(
-    'DEFAULTS', 'PROVIDER_SETTINGS_KEYS', 'VALID_PROVIDERS', 'migrateLegacyDefaults', 'document', 'chrome',
+    'DEFAULTS', 'PROVIDER_SETTINGS_KEYS', 'VALID_PROVIDERS', 'migrateLegacyDefaults', 'needsReasoningTestBudget', 'document', 'chrome',
     OPTIONS_SOURCE,
   );
-  run(DEFAULTS, PROVIDER_SETTINGS_KEYS, VALID_PROVIDERS, migrateLegacyDefaults, document, globalThis.chrome);
+  run(DEFAULTS, PROVIDER_SETTINGS_KEYS, VALID_PROVIDERS, migrateLegacyDefaults, needsReasoningTestBudget, document, globalThis.chrome);
 }
 
 beforeEach(() => {
@@ -124,7 +127,7 @@ describe('options source under test is the packaged source', () => {
 // the field holds, so the retired OpenRouter default can sit in storage as though
 // the user had chosen it. Re-run the script against a given storage state.
 describe('options OpenRouter model field', () => {
-  const CURRENT_DEFAULT = 'anthropic/claude-sonnet-4.6';
+  const CURRENT_DEFAULT = 'anthropic/claude-fable-5.2';
 
   function openWithStorage(stored) {
     globalThis.chrome.storage.local.get = vi.fn((_keys, callback) => callback(stored));
@@ -240,6 +243,36 @@ describe('options Ollama probe', () => {
     expect(ollamaProbeCount()).toBe(1);
     expect(document.getElementById('ollamaStatus').textContent).toBe('offline');
     expect(document.getElementById('status').textContent).toBe('Ollama: Failed to fetch');
+  });
+
+  it('inserts Ollama model names as text, so markup in a name is not parsed', async () => {
+    const hostile = '"><img src=x onerror=alert(1)>';
+    sendMessage.mockClear();
+    sendMessage.mockImplementation((message, callback) => {
+      if (message?.type === 'OLLAMA_LIST_MODELS') {
+        setTimeout(() => callback({
+          models: [
+            { name: hostile, paramSize: '7B' },
+            { name: 'llama3.2', paramSize: '' },
+          ],
+        }), 50);
+        return;
+      }
+      setTimeout(() => callback({ data: { content: [{ text: 'ok' }] } }), 50);
+    });
+    globalThis.chrome.storage.local.get = vi.fn((_keys, callback) => callback({ provider: 'ollama' }));
+    loadOptionsScript();
+    await vi.advanceTimersByTimeAsync(200);
+
+    const select = document.getElementById('ollamaModel');
+    const option = select.options[0];
+    expect(select.querySelector('img')).toBeNull();
+    expect(option.childNodes).toHaveLength(1);
+    expect(option.childNodes[0].nodeType).toBe(Node.TEXT_NODE);
+    expect(option.text).toBe(`${hostile} (7B)`);
+    expect(option.value).toBe(hostile);
+    expect(select.options[1].value).toBe('llama3.2');
+    expect(select.options[1].text).toBe('llama3.2');
   });
 
   it('probes when the user switches to Ollama and drops a stale error after switching away', async () => {

@@ -19,6 +19,7 @@ import useNavigation from './hooks/useNavigation.js';
 import useEditorState from './hooks/useEditorState.js';
 import useExecutionFlow from './hooks/useExecutionFlow.js';
 import usePersistenceFlow from './hooks/usePersistenceFlow.js';
+import useLibraryAutosave from './hooks/useLibraryAutosave.js';
 import useFollowUpSuggestions from './hooks/useFollowUpSuggestions.js';
 import usePromptChat from './hooks/usePromptChat.js';
 import PromptChatPanel from './PromptChatPanel.jsx';
@@ -67,8 +68,13 @@ import Ic from './icons.jsx';
 import SavePanel from './SavePanel';
 import TemplateVariablesModal from './modals/TemplateVariablesModal';
 import SettingsModal from './modals/SettingsModal';
+import { WorkspacePreferencesPortal } from './preferences/WorkspacePreferences.jsx';
+import useAppearance from './hooks/useAppearance.js';
+import useLongRunNotice from './hooks/useLongRunNotice.js';
+import './appearance.css';
 import CommandPaletteModal from './modals/CommandPaletteModal';
 import ShortcutsModal from './modals/ShortcutsModal';
+import { BugReportHost } from './modals/BugReportModal.jsx';
 import PiiWarningModal from './modals/PiiWarningModal';
 import WorkspaceImportModal from './modals/WorkspaceImportModal.jsx';
 import BillingModal from './modals/BillingModal.jsx';
@@ -157,6 +163,10 @@ export default function App({
   const [enhMdPreview, setEnhMdPreview] = useState(false);
   const [resultTab, setResultTab] = useState('improved');
   const [showResetDraftConfirmation, setShowResetDraftConfirmation] = useState(false);
+  // Set when a new or reset draft should take keyboard focus. The opener (a
+  // header button or the command palette) may no longer exist, so the editor
+  // pane focuses the prompt input itself and then clears this flag.
+  const [editorFocusPending, setEditorFocusPending] = useState(false);
   const [pendingResetIntent, setPendingResetIntent] = useState('reset');
   const [splitMobilePane, setSplitMobilePane] = useState('library');
   const [scratchOpenNoteId, setScratchOpenNoteId] = useState('');
@@ -352,6 +362,13 @@ export default function App({
     loadEntry, deleteEntry, restoreEntryVersion, sendEntryToABTest, addToComposer,
     hasSavablePrompt, currentTestCases,
   } = ed;
+  useAppearance();
+  useLongRunNotice([
+    { id: 'enhance', active: Boolean(loading), label: 'Enhance' },
+    { id: 'batch', active: Boolean(runningCases), label: 'Batch run', toastMode: 'when-away' },
+    { id: 'compare', active: (abTest.variants || []).some((variant) => variant.loading), label: 'Compare' },
+    { id: 'chat', active: Boolean(chat.loading), label: 'Chat' },
+  ], { notify });
   const variableGate = usePromptVariableGate({ promptId: editingId });
   const preparePromptText = variableGate.prepare;
   const copy = async (text, message, options) => {
@@ -560,6 +577,8 @@ export default function App({
       dismissSaveReceipt();
       clearEditor();
       openCreateView('editor');
+      setMdPreview(false);
+      setEditorFocusPending(true);
       return;
     }
     setPendingResetIntent(intent === 'new' ? 'new' : 'reset');
@@ -571,9 +590,11 @@ export default function App({
     dismissSaveReceipt();
     clearEditor();
     openCreateView('editor');
+    setMdPreview(false);
     setEnhMdPreview(false);
     setResultTab('improved');
     setShowResetDraftConfirmation(false);
+    setEditorFocusPending(true);
     notify(`${pendingResetIntent === 'new' ? 'New prompt started' : 'Draft reset'}. Undo is available.`);
   };
 
@@ -643,6 +664,38 @@ export default function App({
     : (latestSuccessfulRun?.output || '');
   const saveSourceText = comparisonText || raw;
   const suggestedSaveTitle = (saveTitle || '').trim() || currentEntry?.title || suggestTitleFromText(saveSourceText);
+  const completedEnhance = executionFlow.completedEnhance;
+  const matchingCompletion = completedEnhance && completedEnhance.runId === resultMeta?.runId;
+  const completedRunId = matchingCompletion && !completedEnhance.stale
+    && completedEnhance.raw === raw && completedEnhance.editingId === editingId
+    && completedEnhance.runId !== currentEntry?.resultMeta?.runId && enhanced.trim()
+    ? completedEnhance.runId : null;
+  const libraryAutosave = useLibraryAutosave({
+    ready: lib.libReady && persistenceFlow.sessionRestored,
+    paused: loading || lib.saving || showSave || showVarForm || persistenceFlow.sharedHashPending || Boolean(resultMeta?.partial)
+      || Boolean(matchingCompletion && completedEnhance.stale)
+      || Boolean(editingId && !currentEntry) || !(raw.trim() || enhanced.trim()),
+    context: `${resultContextRevision}:${persistenceFlow.loadedDraftRevision}`,
+    promptId: editingId,
+    versionId: editingVersionId,
+    signature: JSON.stringify([raw, enhanced.trim() ? enhanced : raw, suggestedSaveTitle, resultMeta?.selectedCandidateId]),
+    completedRunId,
+    save: () => {
+      // Split Write commits source edits as the copy-ready body, just like
+      // its explicit Save command. A newly completed run keeps its result.
+      const splitDraftEdit = workspaceView === 'split' && editingId
+        && currentEntry?.original !== raw && !completedRunId;
+      const snapshot = { enhanced: splitDraftEdit ? raw : enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
+      if (accountSync.enabled && accountSync.signedIn && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
+        return { requiresReview: true };
+      }
+      return persistenceFlow.doSave(executionFlow.refreshEvalRuns, {
+        autosave: true, titleOverride: suggestedSaveTitle, targetId: editingId,
+        ...(splitDraftEdit ? { enhancedOverride: raw } : {}),
+        ...saveFlowOverrides,
+      });
+    },
+  });
   const comparisonSourceLabel = typeof enhanced === 'string' && enhanced.trim() ? 'Current enhanced output' : 'Latest eval run';
   const goldenSimilarity = goldenResponse?.text && comparisonText
     ? ngramSimilarity(goldenResponse.text, comparisonText)
@@ -929,6 +982,7 @@ export default function App({
     setRaw(suggestion.prompt);
     setSaveTitle(suggestion.title);
     openCreateView('editor');
+    setEditorFocusPending(true);
     notify('Follow-up opened as a new draft. The source prompt is unchanged.');
   };
   const handleSaveFollowUp = async (suggestion) => {
@@ -943,6 +997,39 @@ export default function App({
       savedFollowUpsRef.current.set(suggestion.id, saved);
       setSavedFollowUps(prev => ({ ...prev, [suggestion.id]: saved.id }));
     }
+    return saved;
+  };
+  const handleLoadExtractedTemplate = (text, title) => {
+    const next = String(text || '');
+    if (!next.trim()) return;
+    if (raw.trim() || enhanced.trim() || variants.length || notes.trim() || editingId) {
+      preserveDraftForUndo('template');
+    }
+    dismissSaveReceipt();
+    clearEditor();
+    setRaw(next);
+    setSaveTitle(title || suggestTitleFromText(next));
+    openCreateView('editor');
+    setEditorFocusPending(true);
+    notify('Template loaded as a new draft. Undo restores the previous prompt.');
+  };
+  const handleSaveExtractedTemplate = async ({ title, text, kind }) => {
+    const body = String(text || '');
+    if (!body.trim()) return null;
+    const saved = await lib.doSave({
+      raw: body,
+      enhanced: '',
+      variants: [],
+      notes: '',
+      tags: kind === 'system' ? ['System'] : [],
+      title: title || suggestTitleFromText(body),
+      collection: '',
+      editingId: null,
+      sourceEntry: null,
+      kind: 'template',
+      metadata: { purpose: kind === 'system' ? 'Authored system prompt' : 'Reusable template' },
+    });
+    if (saved?.id) notify('Saved the template to your library. The open prompt was not changed.');
     return saved;
   };
   const handleCaptureContext = async () => {
@@ -1272,6 +1359,7 @@ export default function App({
     openSettings: () => { setShowSettings(true); closePalette(); },
     openOptions: () => { openOptions(); closePalette(); },
     showShortcuts: () => { setShowShortcuts(true); closePalette(); },
+    reportBug: () => { closePalette(); window.dispatchEvent(new Event('promptlab:report-bug')); },
     openProfiles: () => { projectProfiles.togglePicker(); closePalette(); },
     manageAccount: clerkUser && clerkAccountActions?.manageAccount ? () => { closePalette(); clerkAccountActions.manageAccount(); } : undefined,
     signOut: clerkUser && clerkAccountActions?.signOut ? () => { closePalette(); clerkAccountActions.signOut(); } : undefined,
@@ -1286,6 +1374,7 @@ export default function App({
     settings: [
       { label: 'Setting: Show enhancement notes', keywords: 'settings notes appearance', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Density', keywords: 'settings compact comfortable spacious density', action: () => { setShowSettings(true); closePalette(); } },
+      { label: 'Setting: Fonts, text size, and run notices', keywords: 'settings font text size scratch notification chime dictation', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Provider and model', keywords: 'settings api model provider options', action: () => { openOptions(); closePalette(); } },
       { label: 'Setting: Keyboard shortcuts', keywords: 'settings shortcuts help', action: () => { setShowShortcuts(true); closePalette(); } },
       { label: 'Setting: Light and dark theme', keywords: 'settings theme appearance color mode', action: () => { setColorMode(p => p === 'dark' ? 'light' : 'dark'); closePalette(); } },
@@ -1300,7 +1389,7 @@ export default function App({
         ref={appShellRef}
         data-theme={colorMode}
         className={`pl-app-shell relative ${compact ? 'is-compact' : ''} ${isExtension ? 'h-screen overflow-y-auto' : contained ? 'pl-shell-contained' : 'min-h-screen'} ${m.bg} ${m.text} flex flex-col pl-density-${density}`}
-        style={{ fontFamily: 'system-ui,sans-serif' }}
+        style={{ fontFamily: 'var(--pl-app-font, system-ui, sans-serif)' }}
       >
       <h1 className="sr-only">Prompt Lab</h1>
       <a className="pl-skip-link" href="#prompt-lab-main">Skip to workspace</a>
@@ -1362,7 +1451,7 @@ export default function App({
         <div className={`pl-consent-bar ${m.surface} ${m.border} border-b px-4 py-3`} data-telemetry-consent role="region" aria-label="Usage analytics">
           <div className="pl-consent-inner mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className={`pl-consent-copy text-sm ${m.text}`}>
-              <span className="pl-consent-long">Help improve Prompt Lab with lightweight usage analytics.</span>
+              <span className="pl-consent-long">Usage analytics are off until you allow them. Allowing them sends event names and a random id, not prompt text.</span>
               <span className="pl-consent-short">Allow usage analytics?</span>
             </p>
             <div className="pl-consent-actions flex flex-wrap gap-2">
@@ -1413,8 +1502,16 @@ export default function App({
         </div>
       )}
 
+      {libraryAutosave.status === 'requires-review' && <div role="status" className={`px-4 py-2 text-sm ${m.text}`}>
+        Sensitive data detected. Review this draft before saving it to Library.
+      </div>}
+      {libraryAutosave.status === 'failed' && !lib.saveError && <div role="alert" className={`px-4 py-2 text-sm ${m.text}`}>
+        Library autosave failed. Your draft is still available.
+        {' '}<button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button>
+      </div>}
       {lib.saveError && <div role="alert" data-testid="library-save-error" className={`px-4 py-2 text-sm ${m.text}`}>
         {lib.saveError}
+        {libraryAutosave.status === 'failed' && <> <button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button></>}
       </div>}
       {lib.saving && <div role="status" className={`px-4 py-2 text-sm ${m.text}`}>Saving to durable storage…</div>}
       <main id="prompt-lab-main" tabIndex={-1} className={`pl-tab-panel flex-1 flex flex-col ${contained ? 'min-h-0 overflow-y-auto' : pageScroll ? '' : 'overflow-hidden'}`}>
@@ -1489,6 +1586,10 @@ export default function App({
               }}
               onSave={(payload) => saveDualDraft(payload, false)}
               onSaveVersion={editingId ? (payload) => saveDualDraft(payload, true) : undefined}
+              m={m}
+              enhancedText={enhanced}
+              onLoadTemplate={handleLoadExtractedTemplate}
+              onSaveTemplate={handleSaveExtractedTemplate}
               enhancing={loading}
               mobilePane={splitMobilePane}
               onMobilePaneChange={setSplitMobilePane}
@@ -1515,6 +1616,7 @@ export default function App({
               raw={raw} setRaw={setRaw}
               updateCursor={updateCursor}
               mdPreview={mdPreview} setMdPreview={setMdPreview}
+              focusPending={editorFocusPending} onFocusHandled={() => setEditorFocusPending(false)}
               wc={wc} score={score} inp={inp}
               lintIssues={lintIssues} lintOpen={lintOpen} setLintOpen={setLintOpen} handleLintFix={handleLintFix}
               enhMode={enhMode} setEnhMode={setEnhMode}
@@ -1553,6 +1655,8 @@ export default function App({
               onUseFollowUp={handleUseFollowUp}
               onChainFollowUp={handleChainFollowUp}
               onSaveFollowUp={handleSaveFollowUp}
+              onLoadTemplate={handleLoadExtractedTemplate}
+              onSaveTemplate={handleSaveExtractedTemplate}
               splitLayout={splitCreate}
               contextControls={isWeb}
               saveCollection={saveCollection}
@@ -1885,6 +1989,7 @@ export default function App({
           returnFocusRef={settingsButtonRef}
         />
       )}
+      {showSettings && !lib.importPreview && <WorkspacePreferencesPortal />}
 
       {showCmdPalette && (
         <CommandPaletteModal
@@ -1896,6 +2001,18 @@ export default function App({
       {showShortcuts && (
         <ShortcutsModal m={m} primaryModKey={primaryModKey} saveLabel={primarySaveLabel} onClose={() => setShowShortcuts(false)} />
       )}
+
+      <BugReportHost
+        m={m}
+        notify={notify}
+        prompt={raw}
+        enhanced={enhanced}
+        libraryItem={currentEntry ? {
+          title: currentEntry.title || '',
+          original: currentEntry.original || '',
+          enhanced: currentEntry.enhanced || '',
+        } : null}
+      />
 
       {billingUiEnabled && !desktopPlanLink && showBillingModal && (
         <BillingModal

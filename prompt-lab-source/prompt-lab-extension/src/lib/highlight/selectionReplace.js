@@ -1,8 +1,11 @@
 // Capture a text selection and replace it in place.
 // Inputs and textareas go through document.execCommand('insertText') so Chrome
 // records the edit on the field's own undo stack. setRangeText is only the
-// fallback when that command returns false. Contenteditable uses the same
-// command first, then a beforeinput/input event the editor can apply itself.
+// fallback when that command returns false. A read-only or disabled control is
+// refused before either call, because setRangeText still changes those values.
+// Contenteditable asks with a cancelable beforeinput first. A canceled event
+// is a refusal: execCommand('insertText') does not emit beforeinput, so it
+// would otherwise write through that lock, and the direct DOM edit would too.
 // Nothing here reads extension storage or provider credentials.
 
 import { secretFieldRefusal } from '../../../extension/lib/highlightField.js';
@@ -19,6 +22,14 @@ export function isTextControl(element) {
   if (element.tagName !== 'INPUT') return false;
   const type = String(element.getAttribute?.('type') || '').toLowerCase();
   return TEXT_INPUT_TYPES.has(type);
+}
+
+/** A control the page has marked as not editable, including a non-standard readonly attribute. */
+export function isLockedControl(element) {
+  if (!element || element.nodeType !== 1) return false;
+  if (element.disabled || element.readOnly) return true;
+  if (element.hasAttribute?.('readonly')) return true;
+  return String(element.getAttribute?.('aria-readonly') || '').toLowerCase() === 'true';
 }
 
 function parentAcrossShadow(node) {
@@ -103,6 +114,7 @@ function selectControlRange(element, start, end) {
 }
 
 export function replaceTextControl(element, text, start, end, expectedOriginal) {
+  if (isLockedControl(element)) return { ok: false, reason: 'locked' };
   const before = String(element.value ?? '');
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > before.length || start >= end) {
     return { ok: false, reason: 'no-selection' };
@@ -154,12 +166,15 @@ function restoreNodes(host, nodes) {
 
 /**
  * Replace `range` inside a contenteditable host.
- * Tries execCommand('insertText'), then a cancelable beforeinput, then a
- * DOM insert plus an input event. Each failed attempt restores the snapshot
- * before the next one, and the result is accepted only when the host text
- * matches the edit exactly.
+ * A locked host is refused with no edit. Otherwise a cancelable beforeinput
+ * goes first, so an editor that applies the text itself can, and one that
+ * cancels the event is not then overwritten. execCommand and a DOM insert
+ * run only when that event was not canceled. Each failed attempt restores
+ * the snapshot before the next one, and the result is accepted only when the
+ * host text matches the edit exactly.
  */
 export function replaceContentEditable(host, range, text, expectedOriginal) {
+  if (isLockedControl(host)) return { ok: false, reason: 'locked' };
   const doc = host.ownerDocument;
   // REVIEW-2026-11-25 High: the live range moves with edits around it, but an
   // edit inside it changes its text. Refuse rather than replace what the user
@@ -194,23 +209,33 @@ export function replaceContentEditable(host, range, text, expectedOriginal) {
 
   try { host.focus(); } catch { /* Focus is helpful, not required. */ }
 
+  // Ask before execCommand. Chrome applies insertText without emitting
+  // beforeinput, so a listener that only cancels that event never sees the
+  // command, and a later DOM write would ignore the cancellation too.
+  let refused = false;
+  const fromEvent = attempt('beforeinput', () => {
+    reselect();
+    const event = new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      inputType: 'insertText',
+      data: text,
+    });
+    host.dispatchEvent(event);
+    if (event.defaultPrevented) refused = true;
+  });
+  if (fromEvent?.ok) return fromEvent;
+  if (refused) {
+    if (editableText(host) !== before) restoreNodes(host, snapshot);
+    return { ok: false, reason: 'refused' };
+  }
+
   const command = attempt('execCommand', () => {
     reselect();
     // execCommand fires its own input event when the browser applies the text.
     doc.execCommand('insertText', false, text);
   });
   if (command?.ok) return command;
-
-  const fromEvent = attempt('beforeinput', () => {
-    reselect();
-    host.dispatchEvent(new InputEvent('beforeinput', {
-      bubbles: true,
-      cancelable: true,
-      inputType: 'insertText',
-      data: text,
-    }));
-  });
-  if (fromEvent?.ok) return fromEvent;
 
   const manual = attempt('input-event', () => {
     reselect();

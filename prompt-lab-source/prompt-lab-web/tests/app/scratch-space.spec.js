@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { proveScratchRichText } from '../../../prompt-lab-extension/e2e/scratchRichText.js';
 import { switchTheme } from './theme-toggle.js';
 
 const note = '# Active note\n\nA synthetic note for screen-space acceptance.\n\n' + 'Long note content.\n'.repeat(80);
@@ -21,6 +22,40 @@ async function openScratch(page) {
   if (await page.getByRole('textbox', { name: 'Scratchpad' }).isHidden()) await index.getByRole('button', { name: /Active note/ }).click();
   await expect(page.getByRole('textbox', { name: 'Scratchpad' })).toHaveValue(note);
 }
+
+test('Scratch toolbar formats a selection and a caret, previews it, and keeps the renamed note', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem('pl_telemetry_consent', 'denied');
+    if (localStorage.getItem('__scratchRichText')) return;
+    localStorage.setItem('__scratchRichText', '1');
+    localStorage.setItem('pl2-pads-schema-version', '4');
+    localStorage.setItem('pl2-pads', JSON.stringify({
+      revision: 1,
+      activePadId: 'active',
+      pads: [{ id: 'active', name: 'Scratchpad', content: '', timestamp: Date.now(), updatedAt: Date.now() }],
+    }));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.goto('/app/#/scratch');
+  const editor = page.getByRole('textbox', { name: 'Scratchpad', exact: true });
+  if (await editor.isHidden()) await page.getByRole('complementary', { name: 'Scratch note index' }).getByRole('button', { name: /Scratchpad/ }).click();
+  await expect(editor).toBeVisible();
+  await proveScratchRichText(page, expect, {
+    shot: async (name) => {
+      const path = testInfo.outputPath(`scratchpad-web-${name}.png`);
+      await page.locator('.pl-scratch-workspace').screenshot({ path });
+      await testInfo.attach(name, { path, contentType: 'image/png' });
+    },
+    reopen: async () => {
+      await page.reload();
+      const restored = page.getByRole('textbox', { name: 'Scratchpad', exact: true });
+      if (await restored.isHidden()) await page.getByRole('complementary', { name: 'Scratch note index' }).getByRole('button', { name: /Field notes/ }).click();
+      await expect(restored).toBeVisible();
+    },
+  });
+});
 
 for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }, { width: 768, height: 900 }, { width: 844, height: 390 }, { width: 320, height: 256 }, { width: 3840, height: 1080 }]) {
   test(`Scratch fills the pane and focuses without losing edits at ${size.width}x${size.height}`, async ({ page }, testInfo) => {

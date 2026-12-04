@@ -102,7 +102,7 @@ The hosted web deployment is split into a landing route and an app route:
 
 - `prompt-lab-ios/` is a universal SwiftUI app for iOS/iPadOS 17+
 - It uses SwiftData for prompts, pads, and run history and Keychain for the Anthropic key
-- It currently supports Anthropic only and deliberately excludes A/B compare, composer chains, billing, telemetry, PII scanning, and other providers
+- It supports Anthropic only. Before a prompt is sent, the same sensitive-data spec as the extension (`prompt-lab-source/shared/pii-patterns.json`) redacts API keys, tokens, private keys, emails, phone numbers, card numbers, and the other built-in detectors, after the user confirms. It deliberately excludes A/B compare, composer chains, billing, telemetry, and other providers.
 - `contracts/promptlab-enhance-contract-v1.json` is the compatibility boundary enforced by Vitest and XCTest
 - M0 through M3 are implemented; TestFlight/App Store distribution remains blocked on owner-supplied release inputs
 
@@ -121,37 +121,37 @@ The extension and desktop shells call provider APIs directly from the client wit
 
 ## Providers
 
-Provider support is not uniform across surfaces. The extension and desktop
-shells call five providers directly with a bring-your-own key; the hosted web
-and React mobile surfaces reach Anthropic only, because that is the sole host
-`api/proxy.js` will forward to.
+The extension and desktop call provider APIs directly. The web app relays
+supported requests through `api/proxy.js` and accepts a personal API key.
 
-| Provider | Extension · desktop | Hosted web · mobile | Native iPhone/iPad |
-| --- | --- | --- | --- |
-| Anthropic | Yes | Yes, via `api/proxy.js` | Yes |
-| OpenAI | Yes | No | No |
-| Google Gemini | Yes | No | No |
-| OpenRouter | Yes | No | No |
-| Ollama | Yes, local | No | No |
+| Provider | Default text model | Surfaces |
+| --- | --- | --- |
+| Anthropic | Claude Fable 5.2 | Extension, desktop, web, mobile prototype, native iPhone/iPad |
+| OpenAI | GPT-6.2 Astra | Extension, desktop, web |
+| Google Gemini | Gemini 4 Carbon | Extension, desktop, web |
+| OpenRouter | Claude Fable 5.2 | Extension, desktop, web |
+| Ollama | Select a model installed on the configured server | Extension, desktop |
 
-The proxy validates the target against `SUPPORTED_HOST` (`api.anthropic.com`)
-and `SUPPORTED_PATH` (`/v1/messages`), and restricts models to
-`HOSTED_ALLOWED_ANTHROPIC_MODELS`. Defaults are the reviewed, priced models:
-`claude-sonnet-4-6`, `claude-haiku-5-5`, `claude-sonnet-5-5`,
-`claude-opus-5-5`, `claude-haiku-4-5`, and `claude-opus-4-6`.
-Sonnet 4.6 remains the initial choice; Provider Settings persists an explicit
-selection in the existing browser settings. GET on the proxy returns only the
-configured priced catalogue without an upstream request or credentials. POST
-keeps its existing origin check. Unsupported models are rejected before
-inference, rather than silently substituted. The cycle/day/IP budget, request
-counts and token/input limits apply to every shared-key model.
+Saved model choices take precedence. The hosted catalogue
+(`prompt-lab-extension/src/lib/hostedModels.js`) lists models with budget pricing
+and honors the provider-specific allowlists. The Anthropic route accepts
+`api.anthropic.com` at `/v1/messages`. Its default allowlist includes
+`claude-fable-5-2`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`,
+`claude-haiku-4-5`, `claude-sonnet-4-6`, and `claude-opus-4-6`.
+A provider without a shared key
+requires a personal key. The catalogue request has no upstream inference call.
+The relay rejects unsupported endpoints and models before inference. Existing
+cycle, day, IP, count, token and input limits apply to shared-key requests.
+
 A hosted client may send the `__plb_hosted_shared_key__` placeholder instead of
 a real key; the proxy strips it and substitutes the server-side
-`ANTHROPIC_API_KEY`, so hosted usage does not require the visitor to hold a
-provider key. User-supplied keys are never persisted server-side.
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or
+`OPENROUTER_API_KEY`, so hosted usage does not require the visitor to hold a
+provider key. User-supplied keys are never persisted server-side. The response
+never includes those values.
 
-The proxy enforces three of its own limits before any request reaches
-Anthropic: a per-IP burst window (`HOSTED_BURST_LIMIT` per minute, all
+The proxy enforces three of its own limits before any request reaches a
+provider: a per-IP burst window (`HOSTED_BURST_LIMIT` per minute, all
 requests), a per-IP daily shared-key cap (`HOSTED_DEMO_DAILY_LIMIT`), and a
 service-wide daily shared-key budget (`HOSTED_GLOBAL_DAILY_LIMIT`). Each 429
 body carries a machine-readable `code` (`hosted_burst_limit`,

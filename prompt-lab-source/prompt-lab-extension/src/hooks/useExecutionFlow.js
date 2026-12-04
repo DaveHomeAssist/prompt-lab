@@ -10,7 +10,8 @@ import { saveEvalRun } from '../experimentStore';
 import { scanSensitiveData } from '../piiScanner';
 import useSensitivePreflight from './useSensitivePreflight.js';
 import { openSettings, getActiveProviderRoute, getConfiguredProviders } from '../lib/platform.js';
-import { activeProviderRoute } from '../lib/providerRegistry.js';
+import { activeProviderRoute, VALID_PROVIDERS } from '../lib/providerRegistry.js';
+import { hostedProviderChoice } from '../lib/hostedModels.js';
 import { logWarn } from '../lib/logger.js';
 import { ensureString } from '../lib/utils.js';
 import { AppError, ErrorCategory, normalizeError, truncationError } from '../lib/errorTaxonomy.js';
@@ -30,25 +31,98 @@ import { applyProfilePreamble } from '../lib/projectProfiles.js';
 const nowMs = () => typeof performance !== 'undefined' && typeof performance.now === 'function'
   ? performance.now() : Date.now();
 
+function isHostedWeb() {
+  return typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEB_MODE === 'true';
+}
+
 function readStoredRoute() {
   try {
     const settings = JSON.parse(globalThis.localStorage?.getItem('pl2-provider-settings') || 'null') || {};
-    const hosted = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEB_MODE === 'true';
-    return activeProviderRoute(hosted ? { ...settings, provider: 'anthropic' } : settings);
+    const provider = isHostedWeb() ? hostedProviderChoice(settings.provider) : settings.provider;
+    return activeProviderRoute(provider ? { ...settings, provider } : settings);
   } catch {
     return activeProviderRoute({});
   }
 }
 
+function routeFromResolved(route) {
+  if (!route?.provider || !route?.model) return null;
+  const provider = isHostedWeb() ? hostedProviderChoice(route.provider) : route.provider;
+  if (!VALID_PROVIDERS.includes(provider)) return null;
+  if (provider !== route.provider) return activeProviderRoute({ provider });
+  return { provider, model: String(route.model) };
+}
+
+function readChromeProviderStore() {
+  const get = globalThis.chrome?.storage?.local?.get;
+  if (typeof get !== 'function') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      get(null, (store) => {
+        if (globalThis.chrome?.runtime?.lastError || !store || typeof store !== 'object') {
+          resolve(null);
+          return;
+        }
+        resolve(store.provider ? store : null);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 const extensionRuntime = () => typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
 
-function resolveRoute() {
-  if (extensionRuntime() && typeof getActiveProviderRoute === 'function') {
-    return Promise.resolve(getActiveProviderRoute())
-      .then((active) => (active?.provider && active?.model ? active : readStoredRoute()))
-      .catch(() => readStoredRoute());
+function readChromeProviderStoreSync() {
+  const get = globalThis.chrome?.storage?.local?.get;
+  if (typeof get !== 'function') return null;
+  let store = null;
+  let answered = false;
+  try {
+    get(null, (value) => {
+      store = value;
+      answered = true;
+    });
+  } catch {
+    return null;
+  }
+  return answered && store?.provider ? store : null;
+}
+
+async function routeFromExtensionSettings(active) {
+  const resolved = routeFromResolved(active);
+  if (resolved) return resolved;
+  const chromeStore = await readChromeProviderStore();
+  if (chromeStore?.provider) {
+    const provider = isHostedWeb() ? hostedProviderChoice(chromeStore.provider) : chromeStore.provider;
+    return activeProviderRoute({ ...chromeStore, provider });
   }
   return readStoredRoute();
+}
+
+function resolveEnhanceRoute() {
+  if (extensionRuntime() && typeof getActiveProviderRoute === 'function') {
+    return Promise.resolve(getActiveProviderRoute())
+      .then((active) => routeFromExtensionSettings(active))
+      .catch(() => routeFromExtensionSettings(null));
+  }
+  const syncStore = readChromeProviderStoreSync();
+  if (syncStore) {
+    const provider = isHostedWeb() ? hostedProviderChoice(syncStore.provider) : syncStore.provider;
+    return activeProviderRoute({ ...syncStore, provider });
+  }
+  return readStoredRoute();
+}
+
+function applyEnhanceRoute(payload, route, options, inputText) {
+  const provider = route?.provider || 'anthropic';
+  const model = route?.model || DEFAULT_ENHANCE_MODEL;
+  return {
+    ...payload,
+    provider,
+    model,
+    max_tokens: generationOutputBudget(inputText, options, { provider, model }),
+  };
 }
 
 const CONTINUATION_INSTRUCTION = 'The JSON object above was cut off by the output limit. Continue from the exact cutoff. Output only the missing tail so concatenating it with the previous output yields one JSON object. Do not repeat earlier text and do not add a Markdown fence.';
@@ -66,6 +140,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
   const { editingId, saveTitle, setSaveTitle, setSaveTags, setShowSave, setShowDiff } = persistence;
 
   const [loading, setLoading] = useState(false);
+  const [completedEnhance, setCompletedEnhance] = useState(null);
   const [error, setError] = useState(null);
   const preflight = useSensitivePreflight();
   const [streamPreview, setStreamPreview] = useState('');
@@ -146,17 +221,12 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
 
   const buildEnhancePayloadFor = (inputText, modeId = enhMode, overrides = {}, route = {}) => {
     const options = resolveGenerationOptions(modeId, { ...generationOptions, ...overrides });
-    return {
-      model: DEFAULT_ENHANCE_MODEL,
-      max_tokens: generationOutputBudget(inputText, options, {
-        provider: route.provider || 'anthropic',
-        model: route.model || DEFAULT_ENHANCE_MODEL,
-      }),
+    return applyEnhanceRoute({
       temperature: DEFAULT_ENHANCE_TEMPERATURE,
       system: buildGenerationSystemPrompt(options, ALL_TAGS),
       messages: [{ role: 'user', content: inputText }],
       responseFormat: 'json',
-    };
+    }, route, options, inputText);
   };
   const buildEnhancePayload = (modeId = enhMode) => buildEnhancePayloadFor(raw, modeId);
   const withProfile = (payload) => applyProfilePreamble(payload, profileSendRef?.current?.profile, {
@@ -165,7 +235,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
 
   const runTestCaseJob = async (testCase, promptTitle, signal) => {
     const inputText = ensureString(testCase?.input);
-    const pendingRoute = resolveRoute();
+    const pendingRoute = resolveEnhanceRoute();
     const route = pendingRoute && typeof pendingRoute.then === 'function' ? await pendingRoute : pendingRoute;
     const payload = withProfile(buildEnhancePayloadFor(inputText, enhMode, {}, route));
     const startedAt = nowMs();
@@ -229,9 +299,11 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
       ? null : overridePayload;
     const enhanceModeId = meta?.modeId || enhMode;
     const options = resolveGenerationOptions(enhanceModeId, { ...generationOptions, ...meta?.options });
-    const pendingRoute = resolveRoute();
+    const pendingRoute = resolveEnhanceRoute();
     const route = pendingRoute && typeof pendingRoute.then === 'function' ? await pendingRoute : pendingRoute;
-    let payload = withProfile(safeOverridePayload || buildEnhancePayloadFor(raw, enhanceModeId, meta?.options, route));
+    const basePayload = safeOverridePayload || buildEnhancePayloadFor(raw, enhanceModeId, meta?.options, route);
+    const budgetSource = ensureString(basePayload?.messages?.find(message => message?.role === 'user')?.content) || ensureString(raw);
+    let payload = withProfile(applyEnhanceRoute(basePayload, route, options, budgetSource));
     if (meta?.retryLarger || meta?.continue) {
       const basis = continuationRef.current?.maxTokens || payload.max_tokens;
       payload = { ...payload, max_tokens: nextOutputBudget(basis, route.provider, route.model) };
@@ -412,6 +484,9 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
       setEnhanced(parsed.enhanced || '');
       setVariants(parsed.variants || []);
       setResultMeta?.(nextResultMeta);
+      // The owner key no longer holds the draft text, so an edit during the
+      // run must mark the completion stale here, which pauses autosave.
+      setCompletedEnhance({ runId, raw, editingId, stale: ownerRef.current !== ownerKey || rawRef.current !== draftAtSend });
       const assumptions = parsed.assumptions || [];
       const qualityNote = correctionUsed
         ? 'Quality check: Prompt Lab rejected the first result as a no-op or unsupported near-no-op and used one corrective pass.' : '';
@@ -492,7 +567,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
 
   const enhanceWithMode = async modeId => {
     if (!raw.trim()) return;
-    return enhance(buildEnhancePayload(modeId), { modeId });
+    return enhance(undefined, { modeId });
   };
   const cancelEnhance = () => {
     enhanceReqRef.current += 1;
@@ -572,6 +647,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
     return executeCases(cases, editingId, saveTitle || suggestTitleFromText(enhanced || raw), true);
   };
   const clearExecutionState = () => {
+    setCompletedEnhance(null);
     batchAbortRef.current?.abort();
     enhanceReqRef.current += 1;
     enhanceInFlightRef.current = false;
@@ -589,7 +665,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
   };
   const currentTestCases = editingId ? (testCasesHook.testCasesByPrompt[editingId] || []) : [];
   return {
-    loading, error, resultStale, piiWarning: preflight.piiWarning, streamPreview, streaming, optimisticSaveVisible, batchProgress,
+    loading, completedEnhance, error, resultStale, piiWarning: preflight.piiWarning, streamPreview, streaming, optimisticSaveVisible, batchProgress,
     piiSendAnyway: preflight.piiSendAnyway, piiRedactAndSend: preflight.piiRedactAndSend, piiCancel: preflight.piiCancel,
     buildEnhancePayloadFor, buildEnhancePayload, enhance, enhanceWithMode,
     evalRuns: evalRunsHook.evalRuns, showEvalHistory: evalRunsHook.showEvalHistory,
