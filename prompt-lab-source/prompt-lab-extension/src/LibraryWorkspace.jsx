@@ -18,6 +18,7 @@ import {
 import { suggestTags } from './lib/tagSuggestions.js';
 import { useModelSuggestions } from './hooks/useModelSuggestions.js';
 import FollowUpOrigin from './FollowUpOrigin.jsx';
+import LibraryPromptPreview from './LibraryPromptPreview.jsx';
 import { matchesLibrarySearch } from './lib/libraryMatching.js';
 import { entryTimestamp as timestamp, filterSmartView, orderSmartView } from './lib/librarySmartViews.js';
 import { reconcileFolders, folderTree, folderDescendants, changeFolder } from './lib/collectionFolders.js';
@@ -50,9 +51,12 @@ const SMART_VIEWS = Object.freeze([
 const STATUS_NOT_SET = '__not_set__';
 const PROFILE_NONE = '__none__';
 
+// Content comes first and opens on selection, so picking a prompt shows its
+// latest saved text right away; Details stays one tab away.
+const DEFAULT_INSPECTOR_TAB = 'content';
 const INSPECTOR_TABS = Object.freeze([
-  ['details', 'Details'],
   ['content', 'Content'],
+  ['details', 'Details'],
   ['variables', 'Variables'],
   ['variants', 'Variants'],
   ['notes', 'Notes'],
@@ -170,7 +174,7 @@ function VersionComparison({ entry, onRestore }) {
 
 const GOLDEN_RESPONSE_HINT = 'Pin a golden response from a Create run, or promote one from Evaluate → Compare.';
 
-function InspectorContent({ m, selected, smartView, inspectorTab, detailsDraft, setDetailsDraft, detailsDirty, saveDetails, discardDetails, lib, canUseCollections, openBilling, copy, testCasesByPrompt, testCaseControls, profileSuggestion, onUseProfile, onArtworkChange }) {
+function InspectorContent({ m, selected, unsaved = false, smartView, inspectorTab, detailsDraft, setDetailsDraft, detailsDirty, saveDetails, discardDetails, lib, canUseCollections, openBilling, copy, testCasesByPrompt, testCaseControls, profileSuggestion, onUseProfile, onArtworkChange }) {
   const content = entryText(selected);
   const selectedTags = stringList(detailsDraft.tags);
   const tagSource = `${detailsDraft.title}\n${content}`;
@@ -213,10 +217,7 @@ function InspectorContent({ m, selected, smartView, inspectorTab, detailsDraft, 
   }
 
   if (inspectorTab === 'content') {
-    return <div className="pl-inspector-content-view">
-      {selected.original?.trim() && <section><div><h3>Original</h3><button type="button" onClick={() => copy(selected.original, undefined, promptCopyOptions(selected))}>Copy original</button></div><pre>{selected.original}</pre></section>}
-      <section><div><h3>Saved output</h3><button type="button" onClick={() => copy(content, undefined, promptCopyOptions(selected))}>Copy output</button></div><pre>{content}</pre></section>
-    </div>;
+    return <LibraryPromptPreview key={selected.id} entry={selected} unsaved={unsaved} onCopy={(text) => copy(text, undefined, promptCopyOptions(selected))} />;
   }
 
   if (inspectorTab === 'variables') {
@@ -275,6 +276,9 @@ export default function LibraryWorkspace({
   testCasesByPrompt, testCaseControls,
   projectProfiles = [],
   onUseProfile,
+  // Optional. Id of the prompt whose Editor edits are not saved to the Library
+  // yet; its Content pane shows the saved text with an unsaved marker.
+  unsavedPromptId = null,
 }) {
   const [localSmartView, setLocalSmartView] = useState(() => lib.activeCollection ? 'collection' : lib.activeTag ? 'tag' : 'all');
   const smartView = lib.smartView ?? localSmartView;
@@ -364,7 +368,7 @@ export default function LibraryWorkspace({
   const setStatusFilter = lib.setStatusFilter || setLocalStatusFilter;
   const [bulkTag, setBulkTag] = useState('');
   const [bulkCollection, setBulkCollection] = useState('');
-  const [inspectorTab, setInspectorTab] = useState('details');
+  const [inspectorTab, setInspectorTab] = useState(DEFAULT_INSPECTOR_TAB);
   const [, setDetailsRevision] = useState(0);
   const [showPackStudio, setShowPackStudio] = useState(false);
   const [showCollectionManager, setShowCollectionManager] = useState(false);
@@ -543,12 +547,12 @@ export default function LibraryWorkspace({
 
   const closeInspector = () => setSelectedId(null);
   const chooseView = (nextView) => {
-    setSmartView(nextView); setCheckedIds([]); setSelectedId(null); setInspectorTab('details');
+    setSmartView(nextView); setCheckedIds([]); setSelectedId(null); setInspectorTab(DEFAULT_INSPECTOR_TAB);
     if (nextView !== 'collection') lib.setActiveCollection(null);
     if (nextView !== 'tag') lib.setActiveTag(null);
     if (compact) setDrawerOpen(false);
   };
-  const selectEntry = (entry) => { cancelTitleClick(); if (compact) setDrawerOpen(false); setSelectedId(entry.id); setInspectorTab('details'); lib.trackRecentAccess?.(entry.id); };
+  const selectEntry = (entry) => { cancelTitleClick(); if (compact) setDrawerOpen(false); setSelectedId(entry.id); setInspectorTab(DEFAULT_INSPECTOR_TAB); lib.trackRecentAccess?.(entry.id); };
   const toggleChecked = (id) => setCheckedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   // Clearing filters only widens the visible set, so a Library selection stays
   // valid and is kept. A Recently Deleted selection does not exist in All
@@ -936,7 +940,7 @@ export default function LibraryWorkspace({
             <h3>Follow-up prompts</h3>
             {lib.library.filter(child => child.metadata?.followUpOrigin?.sourcePromptId === selected.id).map(child => <button key={child.id} type="button" className="pl-secondary-button" onClick={() => selectEntry(child)}>{child.title}</button>)}
           </section>}
-          <InspectorContent m={m} selected={selected} smartView={smartView} inspectorTab={inspectorTab} detailsDraft={detailsDraft} setDetailsDraft={editDetails} detailsDirty={detailsDirty} saveDetails={saveDetails} discardDetails={discardDetails} lib={lib} canUseCollections={canUseCollections} openBilling={openBilling} copy={copy} testCasesByPrompt={testCasesByPrompt} testCaseControls={testCaseControls} profileSuggestion={libraryProfileSuggestion} onUseProfile={onUseProfile} onArtworkChange={changeInspectorArtwork} />
+          <InspectorContent m={m} selected={selected} unsaved={Boolean(unsavedPromptId) && unsavedPromptId === selected.id} smartView={smartView} inspectorTab={inspectorTab} detailsDraft={detailsDraft} setDetailsDraft={editDetails} detailsDirty={detailsDirty} saveDetails={saveDetails} discardDetails={discardDetails} lib={lib} canUseCollections={canUseCollections} openBilling={openBilling} copy={copy} testCasesByPrompt={testCasesByPrompt} testCaseControls={testCaseControls} profileSuggestion={libraryProfileSuggestion} onUseProfile={onUseProfile} onArtworkChange={changeInspectorArtwork} />
         </div>
         <footer>
           {smartView === 'trash' ? <><button type="button" className="pl-primary-button" onClick={() => { lib.restoreDeleted(selected.id); setSelectedId(null); }}>Restore prompt</button><button type="button" className="pl-secondary-button" onClick={() => { lib.permanentlyDelete(selected.id); setSelectedId(null); }}>Delete forever</button></> : <>

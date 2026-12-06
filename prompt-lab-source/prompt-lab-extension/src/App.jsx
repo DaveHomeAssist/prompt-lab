@@ -1695,6 +1695,7 @@ export default function App({
               testCasesByPrompt={testCasesByPrompt}
               projectProfiles={projectProfiles.profiles}
               onUseProfile={projectProfiles.select}
+              unsavedPromptId={libraryAutosave.dirty ? editingId : null}
               testCaseControls={{
                 evalRuns, runningCases,
                 caseFormPromptId, editingCaseId,

@@ -1,0 +1,6 @@
+.pl-library-preview-unsaved { margin: 0; border: 1px solid color-mix(in srgb, var(--pl-brand-ember, #e26a2c) 45%, transparent); border-radius: 0.65rem; background: color-mix(in srgb, var(--pl-brand-ember, #e26a2c) 12%, transparent); padding: 0.5rem 0.65rem; font-size: 0.66rem; line-height: 1.45; }
+.pl-library-preview-picker { display: grid; gap: 0.25rem; font-size: 0.62rem; font-weight: 750; }
+.pl-library-preview-picker select { min-height: 2rem; width: 100%; font-size: 0.66rem; }
+.pl-library-preview-note { font-size: 0.62rem; line-height: 1.45; opacity: 0.68; }
+.pl-library-preview-original > summary { cursor: pointer; min-height: 2rem; display: flex; align-items: center; font-size: 0.66rem; font-weight: 750; opacity: 0.8; }
+.pl-library-preview-original > section { margin-top: 0.4rem; }
