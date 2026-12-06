@@ -66,6 +66,7 @@ describe('library organization in the workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply edits' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Edit 2 prompts/ })).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Inspect API checklist' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByLabelText('Status').value || screen.getByDisplayValue('active')).toBeTruthy();
   });
 });

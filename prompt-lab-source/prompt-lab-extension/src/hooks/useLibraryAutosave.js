@@ -55,8 +55,14 @@ export default function useLibraryAutosave({
     return () => clearTimeout(timer);
   }, [ready, paused, context, owner, promptId, versionId, signature, completedRunId, failedHere, retryCount, result]);
 
+  // True while the editor holds edits for this prompt that the Library does
+  // not have yet: during the autosave delay, a paused run, or a failed save.
+  const dirty = Boolean(ready && promptId && baseline.current
+    && baseline.current.owner === owner && baseline.current.signature !== signature);
+
   return {
     status: failedHere ? result.status : 'idle',
+    dirty,
     retry: () => setRetryCount(current => current + 1),
   };
 }

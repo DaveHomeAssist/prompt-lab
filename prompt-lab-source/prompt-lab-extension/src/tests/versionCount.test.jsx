@@ -45,6 +45,8 @@ describe('version count', () => {
     render(<LibraryWorkspace lib={lib} loadEntry={vi.fn()} copy={vi.fn()} addToComposer={vi.fn()} sendToABTest={vi.fn()} onNewPrompt={vi.fn()} openBilling={vi.fn()} />);
     expect(screen.getByText('2 ver')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Counted prompt' }));
+    // The version count sits in Details; selection opens Content first.
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     const term = screen.getByText('Versions', { selector: 'dt' });
     expect(term.nextElementSibling).toHaveTextContent('2');
   });
