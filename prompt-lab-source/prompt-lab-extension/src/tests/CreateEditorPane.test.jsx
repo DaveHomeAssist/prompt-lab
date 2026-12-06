@@ -256,8 +256,44 @@ describe('CreateEditorPane', () => {
       expect(empty).toHaveTextContent('Expanded');
       expect(empty).toHaveTextContent('Refined');
       expect(empty).toHaveTextContent('Rebuilt');
-      expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
+      // First-run guidance stays reachable, but as one strip in the source
+      // pane, never inside the Result pane (a separate tab below 60rem).
+      expect(result).not.toContainElement(screen.getByTestId('write-onboarding'));
+      expect(screen.getByRole('region', { name: 'Source prompt' })).toContainElement(screen.getByTestId('write-onboarding'));
       expect(screen.queryByTestId('result-run-history')).not.toBeInTheDocument();
+    });
+
+    it('offers the activation runway actions in the source pane for a first-run user', () => {
+      const onLoadQuickStartPrompt = vi.fn();
+      const openSavePanel = vi.fn();
+      const props = { splitLayout: true, error: null, enhanced: '', currentEntry: null, editingId: null,
+        libraryCount: 0, evalRunCount: 0, suggestedSaveTitle: 'Untitled prompt', goldenResponse: null,
+        onLoadQuickStartPrompt, openSavePanel };
+      const view = renderPane({ ...props, raw: '', wc: 0 });
+      const runway = screen.getByTestId('write-onboarding');
+      expect(screen.getByRole('region', { name: 'Source prompt' })).toContainElement(runway);
+      expect(runway).toHaveTextContent('Activation runway · 0/3');
+      expect(screen.queryByText('Workbench flow')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Load Starter Draft', exact: true }));
+      expect(onLoadQuickStartPrompt).toHaveBeenCalledTimes(1);
+      view.unmount();
+      renderPane({ ...props, raw: 'A starter draft' });
+      expect(screen.getByTestId('write-onboarding')).toHaveTextContent('Activation runway · 1/3');
+      expect(screen.queryByRole('button', { name: 'Load Starter Draft' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Save First Prompt', exact: true }));
+      expect(openSavePanel).toHaveBeenCalledTimes(1);
+    });
+
+    it('retires the split activation runway after Dismiss or the first saved prompt', () => {
+      const props = { splitLayout: true, error: null, enhanced: '', currentEntry: null, editingId: null, raw: '', wc: 0 };
+      const view = renderPane({ ...props, libraryCount: 0 });
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss', exact: true }));
+      expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
+      expect(localStorage.getItem('pl2-write-onboarding-dismissed')).toBe('true');
+      view.unmount();
+      localStorage.clear();
+      renderPane({ ...props, libraryCount: 1 });
+      expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
     });
 
     it('keeps Recent Runs collapsed inside the empty result pane', () => {
