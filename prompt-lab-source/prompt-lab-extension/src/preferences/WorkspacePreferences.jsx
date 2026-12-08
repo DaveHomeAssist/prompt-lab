@@ -150,8 +150,8 @@ export function WorkspacePreferencesPortal() {
     const providerButton = [...dialog.querySelectorAll('button')].find((button) => (
       button.textContent.includes('Provider Settings')
     ));
-    if (providerButton) dialog.insertBefore(mount, providerButton);
-    else dialog.appendChild(mount);
+    if (providerButton) providerButton.parentNode.insertBefore(mount, providerButton);
+    else (dialog.querySelector('.pl-settings-body') || dialog).appendChild(mount);
     setHost(mount);
     return () => {
       mount.remove();

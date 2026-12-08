@@ -19,7 +19,7 @@ function focusableElements(container) {
  * Shared modal-dialog behavior: initial focus, Tab containment, Escape close,
  * and restoration to the control that opened the dialog.
  */
-export default function useDialogA11y({ open = true, onClose, initialFocusRef, returnFocusRef } = {}) {
+export default function useDialogA11y({ open = true, onClose, initialFocusRef, returnFocusRef, keepAppNavigation = false } = {}) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -44,6 +44,9 @@ export default function useDialogA11y({ open = true, onClose, initialFocusRef, r
         // A dialog's own scrim (aria-hidden, untabbable) stays clickable so a
         // tap outside the drawer can close it.
         if (sibling === branch || sibling.hasAttribute?.('data-dialog-scrim')) return;
+        // A page-like dialog (the phone Library inspector) leaves the visible
+        // bottom navigation usable instead of showing dead buttons under it.
+        if (keepAppNavigation && sibling.hasAttribute?.('data-app-navigation')) return;
         isolated.push({
           element: sibling,
           inert: sibling.inert,
@@ -98,7 +101,7 @@ export default function useDialogA11y({ open = true, onClose, initialFocusRef, r
         if (returnTarget?.isConnected) returnTarget.focus();
       });
     };
-  }, [initialFocusRef, open, returnFocusRef]);
+  }, [initialFocusRef, keepAppNavigation, open, returnFocusRef]);
 
   return dialogRef;
 }

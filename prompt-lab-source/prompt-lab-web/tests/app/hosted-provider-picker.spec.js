@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 
 const anthropicModels = [
   { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', input: 3, output: 15 },
@@ -72,7 +73,7 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole('dialog', { name: 'Provider Settings' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({
-      path: `/opt/cursor/artifacts/hosted-provider-picker-all-${width}.png`,
+      path: `${ARTIFACT_DIR}/hosted-provider-picker-all-${width}.png`,
       fullPage: true,
     });
   });
@@ -92,7 +93,7 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue('claude-sonnet-4-6');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({
-      path: `/opt/cursor/artifacts/hosted-provider-picker-anthropic-${width}.png`,
+      path: `${ARTIFACT_DIR}/hosted-provider-picker-anthropic-${width}.png`,
       fullPage: true,
     });
   });

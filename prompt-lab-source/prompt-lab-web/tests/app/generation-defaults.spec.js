@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 
 // Local twin of the generation-defaults check in
 // prompt-lab-extension/e2e/production-activation.spec.js.
@@ -11,7 +12,6 @@ import { expect, test } from '@playwright/test';
 // the removed "Format source as JSON" control must stay out of the panel.
 // Copy as… remains, and its accessible name includes "JSON messages".
 
-const ARTIFACT_DIR = '/opt/cursor/artifacts';
 
 for (const width of [375, 1440]) {
   test(`restored generation defaults stay in the panel at ${width}px`, async ({ page }) => {

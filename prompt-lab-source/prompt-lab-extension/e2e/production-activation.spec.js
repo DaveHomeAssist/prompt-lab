@@ -56,7 +56,12 @@ for (const width of [375, 1440]) {
         expect(calls, 'Only the two deliberate refinement requests are allowed').toBeLessThan(2);
         const payload = JSON.parse(request.postDataJSON().body);
         expect(payload.system).toContain('"primary_id":"expanded"');
-        expect(payload.system).toContain('"variants":[]');
+        // Three default results: Expanded is primary and the request asks for
+        // exactly the Refined and Rebuilt alternatives.
+        expect(payload.system).toContain('"variants":[{"id":"refined"');
+        expect(payload.system).toContain('"id":"rebuilt"');
+        expect(payload.system).toContain('Return exactly these alternatives: refined:');
+        expect(payload.system).toContain('| rebuilt:');
         expect(payload.system).not.toContain('Strict JSON');
         expect(payload.system).not.toContain('Tighter');
         const result = JSON.stringify({ title: 'Synthetic launch brief', enhanced: outputs[calls++], changes: ['Added measurable outcomes'], variants: [] });
@@ -128,6 +133,10 @@ for (const width of [375, 1440]) {
       await shortcuts.click();
       for (let i = 0; i < 2; i++) {
         phase(`refine ${i + 1}`);
+        // Below 60rem the Split Pane shows one pane at a time and jumps to
+        // Result when a refine finishes, so return to Source for the next run.
+        const sourcePane = page.getByRole('group', { name: 'Workspace pane' }).getByRole('button', { name: 'Source', exact: true });
+        if (await sourcePane.isVisible()) await sourcePane.click();
         await page.getByTestId('refine-action').click();
         await expect.poll(async () => (await runs()).filter(row => row.status === 'success').length).toBe(i + 1);
         await expect(editingContext).toContainText('Unsaved changes');

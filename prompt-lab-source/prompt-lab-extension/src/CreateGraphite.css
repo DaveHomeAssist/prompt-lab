@@ -97,6 +97,45 @@
   border-color: var(--create-line);
   color: var(--create-text);
 }
+/* First-run runway: one compact strip above the input, never a scroll driver. */
+.pl-create-graphite .pl-split-runway {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--create-line);
+  border-left: 3px solid var(--pl-brand-ember);
+  border-radius: var(--create-radius);
+  background: var(--create-raised);
+  color: var(--create-text);
+}
+.pl-create-graphite .pl-split-runway-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+.pl-create-graphite .pl-split-runway-copy { min-width: 0; flex: 1 1 14rem; }
+.pl-create-graphite .pl-split-runway-helper {
+  margin: 0.15rem 0 0;
+  color: var(--create-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.pl-create-graphite .pl-split-runway-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pl-create-graphite .pl-split-runway-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--create-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.pl-create-graphite .pl-split-runway-steps li[data-complete='true'] { color: var(--pl-brand-ember-bright); }
 @container create-split (max-width: 24rem) {
   .pl-create-graphite .pl-split-result-modes { grid-template-columns: 1fr; }
 }

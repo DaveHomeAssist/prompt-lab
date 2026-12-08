@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 
 // Hosted-web mirror of prompt-lab-extension/e2e/follow-up-provenance.spec.js.
 // The dev server consults window.__PROMPTLAB_PROVIDER_FIXTURE__ (providerFixture.js)
@@ -8,7 +9,7 @@ import { expect, test } from '@playwright/test';
 // and provider hosts, so suggestion text never leaves the browser and no key
 // is read or sent. Widths are the hosted phone and desktop viewports.
 
-const ARTIFACTS = '/opt/cursor/artifacts';
+const ARTIFACTS = ARTIFACT_DIR;
 const SOURCE_OUTPUT = 'Actual answer from the saved run';
 const SUGGESTION_TITLE = 'Next analysis';
 const SUGGESTION_PROMPT = 'Analyze the next step from the saved answer.';

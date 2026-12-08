@@ -370,6 +370,50 @@ export default function CreateEditorPane({
         />
       )}
 
+      {/* Split Pane keeps first-run guidance to one compact strip in the source
+          pane, so the action is reachable at every width (the Result pane is a
+          separate tab below 60rem) and it adds no scrolling. The stacked
+          layout keeps its fuller Workbench flow card below. */}
+      {splitLayout && showOnboardingCards && (
+        <section className="pl-split-runway" data-testid="write-onboarding" aria-label="Activation runway">
+          <div className="pl-split-runway-head">
+            <div className="pl-split-runway-copy">
+              <p className="pl-eyebrow">Activation runway · {completedActivationMilestones}/3</p>
+              <p className="pl-split-runway-helper">
+                {activationPrimaryAction?.helper || 'The first-run loop is complete. Keep iterating, comparing, and saving stronger prompts.'}
+              </p>
+            </div>
+            <div className="pl-split-runway-actions">
+              {activationPrimaryAction && typeof activationPrimaryAction.onClick === 'function' && (
+                <button
+                  type="button"
+                  onClick={activationPrimaryAction.onClick}
+                  className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${accentSolidClass}`}
+                >
+                  <Ic n={activationPrimaryAction.label === 'Open Evaluate' ? 'FlaskConical' : 'Wand2'} size={11} />
+                  {activationPrimaryAction.label}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOnboardingDismissed(true)}
+                className={`ui-control inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold ${m.btn} ${m.textAlt}`}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <ol className="pl-split-runway-steps" aria-label="First-run milestones">
+            {activationMilestones.map((step) => (
+              <li key={step.label} data-complete={step.complete ? 'true' : 'false'} title={step.description}>
+                <span aria-hidden="true">{step.complete ? '✓' : '·'}</span> {step.label}
+                <span className="sr-only">{step.complete ? ' (done)' : ' (to do)'}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
       {/* ── Input ── */}
       <div className={splitLayout ? 'pl-create-split-input' : undefined}>

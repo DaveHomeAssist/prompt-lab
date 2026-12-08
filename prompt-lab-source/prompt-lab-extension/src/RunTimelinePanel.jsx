@@ -556,13 +556,13 @@ export default function RunTimelinePanel({
         <>
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 className={`text-sm font-bold ${m.text}`}>{prompt ? 'Run History' : 'All saved runs'}</h2>
             <p className={`text-xs ${m.textMuted} truncate`}>
               {prompt?.title || 'All prompts · select a library entry to narrow this timeline'}
             </p>
           </div>
-          <span className={`text-xs ${m.textMuted}`}>{loading && evalRuns.length === 0 ? 'Loading…' : showingSummary}</span>
+          <span data-testid="run-timeline-count" className={`shrink-0 whitespace-nowrap text-xs ${m.textMuted}`}>{loading && evalRuns.length === 0 ? 'Loading…' : showingSummary}</span>
         </div>
 
         <section className={`${m.surface} ${ACCENT_PANEL_CLASS} rounded-xl p-4`}>

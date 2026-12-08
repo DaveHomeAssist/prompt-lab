@@ -60,6 +60,9 @@ export default function SettingsModal({
           <button type="button" onClick={closeDialog} aria-label="Close settings" className={`${m.textSub} min-h-11 min-w-11 rounded-lg p-2 hover:text-white`}><Ic n="X" size={15} /></button>
         </div>
         <p id="modal-settings-description" className="sr-only">Configure appearance, billing, insights, collections, and library data.</p>
+        {/* Wide screens flow these sections into two columns (index.css) so the
+            dialog fits without scrolling; phones keep one column. */}
+        <div className="pl-settings-body flex flex-col gap-4" data-testid="settings-body">
         {account && (account.manageAccount || account.signOut) && (
           <section aria-labelledby="modal-settings-account" data-testid="settings-account">
             <h3 id="modal-settings-account" className={`text-xs font-semibold ${m.textSub} uppercase tracking-wider mb-2`}>Account</h3>
@@ -210,6 +213,7 @@ export default function SettingsModal({
           <p className={`text-xs ${m.textSub}`}>Preview prompts, resolve conflicts, then apply the import. Cancel before Apply leaves workspace data unchanged.</p>
           {pendingImport && <button type="button" onClick={retryImport} className={`min-h-11 rounded-lg px-3 py-2 text-sm ${m.btn} ${m.textBody}`}>Retry import</button>}
           <button type="button" onClick={() => { if (window.confirm('Clear all prompts from the library?')) clearLibrary(); }} className="flex min-h-11 items-center gap-2 text-sm bg-red-600 hover:bg-red-500 text-white rounded-lg px-3 py-2 transition-colors"><Ic n="Trash2" size={12} />Clear All Prompts</button>
+        </div>
         </div>
       </div>
     </div>
