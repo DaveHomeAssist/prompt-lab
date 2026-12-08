@@ -44,9 +44,17 @@
 .pl-org-row { display: grid; gap: 0.35rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; padding: 0.55rem 0.7rem; }
 .pl-org-row label { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.78rem; }
 .pl-org-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.pl-custom-labels { display: grid; gap: 0.45rem; }
-.pl-custom-label-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-.pl-custom-label-row input { min-width: 0; flex: 1 1 8rem; }
+.pl-custom-labels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; min-width: 0; }
+.pl-custom-label-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; min-width: 0; }
+/* The Library rail is 12rem wide: an input's intrinsic size pushed Add label
+   and the color names past its clipped edge, so let the field shrink. */
+.pl-custom-label-row input { min-width: 0; width: 5rem; flex: 1 1 5rem; }
+.pl-custom-label-row > button, .pl-custom-label-row > select { flex: 0 0 auto; max-width: 100%; }
+.pl-custom-labels small { overflow-wrap: anywhere; font-size: 0.68rem; line-height: 1.4; opacity: 0.75; }
+/* Match the rail's compact type instead of browser-default 16px controls. */
+.pl-custom-labels input, .pl-custom-labels select { min-height: 2rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 8px; background: transparent; padding: 0.3rem 0.5rem; font-size: 0.74rem; }
+.pl-custom-label-row > button { min-height: 2rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 8px; padding: 0.3rem 0.55rem; font-size: 0.72rem; font-weight: 700; }
+.pl-custom-labels .pl-artwork-colors button { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.45rem; font-size: 0.7rem; }
 .pl-bulk-edit-grid { display: grid; gap: 0.55rem; }
 .pl-bulk-edit-grid label { display: grid; gap: 0.25rem; font-size: 0.75rem; }
 .pl-model-hint { font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase; }

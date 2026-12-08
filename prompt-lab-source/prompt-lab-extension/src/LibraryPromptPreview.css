@@ -4,3 +4,5 @@
 .pl-library-preview-note { font-size: 0.62rem; line-height: 1.45; opacity: 0.68; }
 .pl-library-preview-original > summary { cursor: pointer; min-height: 2rem; display: flex; align-items: center; font-size: 0.66rem; font-weight: 750; opacity: 0.8; }
 .pl-library-preview-original > section { margin-top: 0.4rem; }
+.pl-library-preview-original > summary::before { content: '▸'; margin-right: 0.35rem; font-size: 0.6rem; }
+.pl-library-preview-original[open] > summary::before { content: '▾'; }

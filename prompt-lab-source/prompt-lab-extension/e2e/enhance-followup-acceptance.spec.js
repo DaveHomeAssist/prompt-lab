@@ -71,7 +71,7 @@ for (const viewport of VIEWPORTS) {
         'follow-up': fixtureResponseFor({ system: 'FOLLOW-UP prompts' }),
       });
 
-      const shot = `/opt/cursor/artifacts/enhance-followup-extension-${viewport.width}.png`;
+      const shot = `${process.env.PROMPT_LAB_ARTIFACT_DIR || '/opt/cursor/artifacts'}/enhance-followup-extension-${viewport.width}.png`;
       const result = await runEnhanceFollowUpJourney(page, { screenshotPath: shot });
 
       expect(result.enhanced).toBe(ENHANCED);

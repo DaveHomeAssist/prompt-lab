@@ -393,6 +393,7 @@ export default function LibraryWorkspace({
   const importInputRef = useRef(null);
   const inspectorDialogRef = useDialogA11y({
     open: compact && Boolean(selectedId),
+    keepAppNavigation: true,
     onClose: () => {
       if (renameSessionRef.current?.source === 'inspector') finishRename(false, true);
       else closeInspector();
