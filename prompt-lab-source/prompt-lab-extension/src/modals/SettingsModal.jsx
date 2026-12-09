@@ -80,7 +80,7 @@ export default function SettingsModal({
           <label className={`flex min-h-11 items-center justify-between gap-3 text-sm ${m.textBody} cursor-pointer`}>
             <span>
               Two-pane Create workspace
-              <span className={`block text-xs ${m.textMuted}`}>Preview: source and result side by side</span>
+              <span className={`block text-xs ${m.textMuted}`}>Show source and result side by side in Enhance. Switch between them in narrow windows.</span>
             </span>
             <input
               type="checkbox"
