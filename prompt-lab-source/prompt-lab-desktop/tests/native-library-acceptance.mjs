@@ -136,8 +136,10 @@ export async function exerciseLibrary(api) {
   await waitFor(() => execute('return document.querySelector(`[aria-label="Saved prompts"]`)?.firstElementChild?.innerText.includes("Native matrix Beta");'), 'newly loaded old starter sorts first');
   if (await execute('return Boolean(document.querySelector(`[aria-label="Show Library drawer"]`));')) await click('[aria-label="Show Library drawer"]');
   await click('//button[normalize-space(.)="#native-matrix"]', 'xpath');
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Filter by status"]');
   await click('[aria-label="Filter by status"] option[value="active"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   await waitFor(() => execute('return document.querySelectorAll(`[aria-label="Saved prompts"] [role="listitem"]`).length === 1 && document.querySelector(`[aria-label="Saved prompts"]`)?.innerText.includes("Native matrix Alpha");'), 'native tag/status intersection');
   await click('//button[normalize-space(.)="Clear all"]', 'xpath');
   await fill('[data-testid="library-search"]', 'avery navigation');
