@@ -20,10 +20,21 @@ The shared React application lives in `prompt-lab-source/prompt-lab-extension/sr
 
 ## Development Workflows
 
+Use Node 22. From the Git root run the locked installs in [AGENTS.md](../AGENTS.md).
+
+```bash
+cd prompt-lab-source
+npm ci
+npm ci --prefix prompt-lab-extension
+npm ci --prefix prompt-lab-web
+npm ci --prefix prompt-lab-desktop
+```
+
+The development examples below start from the Git root after installation.
+
 ### Extension Development
 ```bash
 cd prompt-lab-source/prompt-lab-extension
-npm install
 npm run dev          # Vite dev server at localhost:5173
 npm test             # Vitest + React Testing Library
 npm run test:e2e     # Playwright smoke tests after build
@@ -33,15 +44,13 @@ npm run build        # Build to dist/ for Chrome loading
 ### Desktop Development
 ```bash
 cd prompt-lab-source/prompt-lab-desktop
-npm install
-cargo tauri dev      # Launch desktop app with hot reload
-cargo tauri build    # Cross-platform .app/.exe/.deb/.AppImage builds
+npm run tauri:dev      # Launch desktop app with hot reload
+npm run tauri:build    # Cross-platform .app/.exe/.deb/.AppImage builds
 ```
 
 ### Web Development
 ```bash
 cd prompt-lab-source/prompt-lab-web
-npm install
 npm run dev          # Vite dev server
 vercel dev           # Local proxy testing with /api/proxy
 npm run build        # Multi-page build (landing + /app/)

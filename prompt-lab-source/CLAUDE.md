@@ -1,5 +1,7 @@
 # Claude Code — PromptLab
 
+Read [the current root agent guide](../AGENTS.md) for setup, authorization, checks and direct fast-forward delivery.
+
 ## Dave OS — Architecture (2026-03-28)
 
 ### Agent roster
