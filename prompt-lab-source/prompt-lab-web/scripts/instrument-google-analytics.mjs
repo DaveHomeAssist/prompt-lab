@@ -2,6 +2,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 
 const GOOGLE_ANALYTICS_SCRIPT = '<script src="/google-analytics.js" defer></script>';
+const VERCEL_ANALYTICS_SCRIPT = '<script src="/vercel-analytics.js" defer></script>';
 const DEFAULT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 const GOOGLE_ANALYTICS_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self'; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com; object-src 'none'; base-uri 'self'; form-action 'self'";
 
@@ -11,8 +12,15 @@ function instrumentHtml(html) {
     /<script src="\/google-analytics\.js"(?: defer)?><\/script>/,
     GOOGLE_ANALYTICS_SCRIPT,
   );
-  if (withGoogleLoader.includes(GOOGLE_ANALYTICS_SCRIPT)) return withGoogleLoader;
-  return withGoogleLoader.replace(/<\/head>/i, `  ${GOOGLE_ANALYTICS_SCRIPT}\n</head>`);
+  const withGoogle = withGoogleLoader.includes(GOOGLE_ANALYTICS_SCRIPT)
+    ? withGoogleLoader
+    : withGoogleLoader.replace(/<\/head>/i, `  ${GOOGLE_ANALYTICS_SCRIPT}\n</head>`);
+  // Vercel Web Analytics loader rides along on every page that gets GA4.
+  if (withGoogle.includes(VERCEL_ANALYTICS_SCRIPT)) return withGoogle;
+  if (withGoogle.includes(GOOGLE_ANALYTICS_SCRIPT)) {
+    return withGoogle.replace(GOOGLE_ANALYTICS_SCRIPT, `${GOOGLE_ANALYTICS_SCRIPT}\n  ${VERCEL_ANALYTICS_SCRIPT}`);
+  }
+  return withGoogle.replace(/<\/head>/i, `  ${VERCEL_ANALYTICS_SCRIPT}\n</head>`);
 }
 
 async function findHtmlFiles(directory) {

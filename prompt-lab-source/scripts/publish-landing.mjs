@@ -45,6 +45,7 @@ const copyTargets = [
   ['packs/image-generation.json', 'packs/image-generation.json'],
   ['packs/prompt-engineering.json', 'packs/prompt-engineering.json'],
   ['google-analytics.js', 'google-analytics.js'],
+  ['vercel-analytics.js', 'vercel-analytics.js'],
   ['favicon.svg', 'favicon.svg'],
   ['hero-logo.png', 'hero-logo.png'],
   ['landing-product-shot.png', 'landing-product-shot.png'],
