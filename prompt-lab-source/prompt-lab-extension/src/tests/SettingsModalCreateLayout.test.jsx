@@ -27,9 +27,9 @@ function renderSettings(overrides = {}) {
 }
 
 describe('SettingsModal two-pane Create toggle', () => {
-  it('shows the installed build under About', () => {
+  it('shows the installed build beside the Settings title', () => {
     renderSettings();
-    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
     expect(screen.getByTestId('app-build')).toHaveTextContent(/^Prompt Lab v1\.9\.0/);
   });
 
