@@ -136,6 +136,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await withLibrary({ width: viewport.width, layout: 'list' }, async (page) => {
       await page.setViewportSize(viewport);
       await page.getByRole('button', { name: `Inspect ${entries[1].title}` }).click();
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       const panel = page.locator('#library-inspector-panel');
       const save = page.locator('.pl-library-inspector').getByRole('button', { name: 'Save details', exact: true });
       await expect(save).toBeDisabled();
@@ -159,6 +160,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
       await expect(save).toBeDisabled();
       await page.reload();
       await page.getByRole('button', { name: `Inspect ${entries[1].title}` }).click();
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       await expect(page.locator('#library-inspector-panel').getByLabel('Owner', { exact: true })).toHaveValue('Inspector placement fixture');
       expect(await page.evaluate(() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     });

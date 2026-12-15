@@ -44,7 +44,7 @@ export function forbiddenRequestCategory(rawUrl) {
     || host.includes('posthog')
     || host.includes('sentry')
     || host.includes('vercel-insights')
-    || path.includes('/_vercel/insights')
+    // /_vercel/insights is Vercel Web Analytics, restored Dec 14 2026; allowed.
     || path.includes('/_vercel/speed-insights')
   ) return 'telemetry';
 

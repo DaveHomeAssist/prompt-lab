@@ -279,7 +279,7 @@ test('preactivation confirms the documented Management API settings and read-onl
 });
 
 test('migration drift and unverified managed settings prevent rollout', async () => {
-  const missing = '20261117125000';
+  const missing = '20261204123128';
   assert.ok(schema.versions.includes(missing));
   const report = await runSyncPreflight({
     env: env(),
@@ -303,7 +303,7 @@ test('migration drift and unverified managed settings prevent rollout', async ()
   });
   const text = noSecrets(report);
   assert.equal(report.exitCode, 1);
-  assert.match(text, /FAIL {2}R2 {2}migration history {2}missing versions: 20261117125000.*Unexpected version count: 1/);
+  assert.match(text, new RegExp(`FAIL {2}R2 {2}migration history {2}missing versions: ${missing}.*Unexpected version count: 1`));
   assert.match(text, /FAIL {2}R3 {2}sign-ups off/);
   assert.match(text, /FAIL {2}R3 {2}anonymous sign-ins off/);
   assert.match(text, /FAIL {2}R3 {2}Realtime off/);

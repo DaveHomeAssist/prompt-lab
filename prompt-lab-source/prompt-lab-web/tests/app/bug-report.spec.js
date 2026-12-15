@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 
-const ARTIFACTS = '/opt/cursor/artifacts';
+const ARTIFACTS = ARTIFACT_DIR;
 const PROMPT = 'Draft prompt that must stay on this device.';
 const LIBRARY = 'Library item that must stay on this device.';
 const FAKE_KEY = 'sk-ant-api03-FAKEKEYONLY0001';

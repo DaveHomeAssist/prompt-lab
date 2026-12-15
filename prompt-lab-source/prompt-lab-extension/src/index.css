@@ -1008,6 +1008,14 @@ textarea:disabled {
 .pl-inspector-content-view section > div,
 .pl-variant-list section > div,
 .pl-version-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+/* Inspector copy actions were unstyled 16px text beside 11px headings. */
+.pl-inspector-content-view section > div > button,
+.pl-variant-list section > div > button,
+.pl-saved-notes > button { flex: 0 0 auto; min-height: 1.9rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 0.5rem; padding: 0.25rem 0.6rem; font-size: 0.66rem; font-weight: 750; line-height: 1.2; }
+.pl-inspector-content-view section > div > button:hover,
+.pl-variant-list section > div > button:hover,
+.pl-saved-notes > button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.pl-saved-notes > button { justify-self: start; }
 .pl-inspector-content-view h3,
 .pl-variant-list h3,
 .pl-saved-tests h3 { font-size: 0.7rem; font-weight: 800; }
@@ -1128,6 +1136,11 @@ textarea:disabled {
   .pl-library-workspace.has-inspector-selection > .pl-library-inspector { position: static; display: flex; width: 100%; min-height: calc(100vh - 8rem); box-shadow: none; }
   .pl-library-toolbar > select,
   .pl-library-toolbar > .pl-secondary-button { flex: 1 1 calc(50% - 0.25rem); min-height: 2.75rem; }
+  /* Fewer stacked rows before the first prompt: Views shares the search row
+     and Export, Packs and Import share one row instead of two. */
+  .pl-library-toolbar > .pl-secondary-button:first-child { flex: 0 0 auto; }
+  .pl-library-toolbar > .pl-library-search { flex: 1 1 10rem; min-height: 2.75rem; padding-block: 0.3rem; }
+  .pl-library-toolbar > .pl-secondary-button ~ .pl-secondary-button { flex: 1 1 calc(33.333% - 0.34rem); padding-inline: 0.4rem; }
   .pl-library-index-heading { align-items: flex-start; flex-direction: column; }
   .pl-library-index-actions { width: 100%; }
   .pl-library-index-actions .pl-primary-button { margin-left: auto; }
@@ -1372,9 +1385,30 @@ html[data-palette='ember'] .pl-app-shell[data-theme='light'] .pl-modal-panel,
   background: #fff;
   opacity: 1;
 }
+/* Phones: the persistent save receipt was a 140px two-line card above the
+   bottom bar. Keep it to one compact row; the title is still read in full. */
+@media (max-width: 640px) {
+  section.pl-save-receipt { flex-wrap: nowrap; gap: 0.5rem; margin: 0.4rem 0.5rem 0; padding: 0.4rem 0.4rem 0.4rem 0.7rem; }
+  section.pl-save-receipt > div:first-child { min-width: 0; flex: 1 1 auto; }
+  section.pl-save-receipt > div:first-child > p:first-child { overflow: hidden; font-size: 0.74rem; text-overflow: ellipsis; white-space: nowrap; }
+  section.pl-save-receipt > div:first-child > p + p { display: none; }
+  section.pl-save-receipt > div:last-child { flex: 0 0 auto; flex-wrap: nowrap; gap: 0.25rem; }
+}
+/* Settings: on wide screens the sections flow into two balanced columns so
+   the whole dialog fits without scrolling; phones keep the single column. */
+@media (min-width: 960px) {
+  .pl-modal-panel:has(> .pl-settings-body) { max-width: 52rem; gap: 0.5rem; padding-block: 1rem; }
+  .pl-settings-body.flex { display: block; column-count: 2; column-gap: 1.75rem; }
+  .pl-settings-body > * { break-inside: avoid; margin-bottom: 0.75rem; }
+  .pl-settings-body > :last-child { margin-bottom: 0; }
+  /* Text and alerts may split between its two fieldsets to balance the columns. */
+  .pl-settings-body > section:has(> .pl-workspace-preferences) { break-inside: auto; }
+  .pl-settings-body .pl-workspace-preferences > fieldset { break-inside: avoid; }
+  .pl-settings-body > .border-t { padding-top: 0.6rem; }
+}
 @media (max-width: 700px) { .pl-library-index .pl-library-search { min-width: 0; } }
 
-.pl-layout-toggle button { width: auto; min-width: 2rem; height: auto; min-height: 1.8rem; padding: 0.3rem 0.5rem; white-space: nowrap; }
+.pl-layout-toggle button { width: auto; min-width: 2rem; height: auto; min-height: 1.8rem; padding: 0.3rem 0.5rem; white-space: nowrap; font-size: 0.72rem; font-weight: 650; }
 .pl-artwork-details > summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.72rem; font-weight: 700; }
 .pl-artwork-details[open] > summary { margin-bottom: 0.5rem; }
 

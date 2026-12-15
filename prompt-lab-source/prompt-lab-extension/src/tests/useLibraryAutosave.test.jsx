@@ -43,6 +43,32 @@ describe('Library autosave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('reports unsaved edits until the Library has them, including while paused', async () => {
+    const entry = { ...initial, promptId: 'prompt', versionId: 'v1' };
+    const save = vi.fn().mockResolvedValue({ id: entry.promptId, versionId: 'v2' });
+    const { result, rerender } = renderHook(useLibraryAutosave, { initialProps: { ...entry, save } });
+    await tick();
+    expect(result.current.dirty).toBe(false);
+    rerender({ ...entry, save, signature: 'edit during a run', paused: true });
+    expect(result.current.dirty).toBe(true);
+    await tick();
+    expect(save).not.toHaveBeenCalled();
+    expect(result.current.dirty).toBe(true);
+    rerender({ ...entry, save, signature: 'edit during a run' });
+    await tick();
+    expect(save).toHaveBeenCalledTimes(1);
+    rerender({ ...entry, save, versionId: 'v2', signature: 'edit during a run' });
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('never reports a draft with no Library prompt as unsaved prompt edits', async () => {
+    const save = vi.fn();
+    const { result, rerender } = renderHook(useLibraryAutosave, { initialProps: { ...initial, save } });
+    await tick();
+    rerender({ ...initial, save, signature: 'new draft text' });
+    expect(result.current.dirty).toBe(false);
+  });
+
   it('cancels a pending edit when the editor switches to a different prompt', async () => {
     const entry = { ...initial, promptId: 'first', versionId: 'v1' };
     const save = vi.fn();

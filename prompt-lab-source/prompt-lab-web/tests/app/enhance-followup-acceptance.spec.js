@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 import {
   ENHANCED,
   FOLLOW_UP_PROMPT,
@@ -49,7 +50,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     await page.goto('/app/');
-    const shot = `/opt/cursor/artifacts/enhance-followup-web-${viewport.width}.png`;
+    const shot = `${ARTIFACT_DIR}/enhance-followup-web-${viewport.width}.png`;
     const result = await runEnhanceFollowUpJourney(page, { screenshotPath: shot });
 
     expect(result.enhanced).toBe(ENHANCED);

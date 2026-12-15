@@ -68,6 +68,7 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900], [3840, 1080]
 test('artwork image limits, failed Apply retry, inspector preservation and export', async () => fixture(1440, 900, async page => {
   const originalOwner = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].metadata.owner);
   await page.getByRole('button', { name: `Inspect ${entry.title}` }).click();
+  await page.getByRole('tab', { name: 'Details', exact: true }).click();
   await page.getByLabel('Owner', { exact: true }).fill('Pending owner');
   await page.getByRole('button', { name: `Change artwork for ${entry.title}` }).click();
   const picker = page.getByRole('dialog', { name: `Artwork for ${entry.title}` });

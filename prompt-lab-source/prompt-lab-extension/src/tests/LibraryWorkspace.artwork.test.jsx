@@ -79,6 +79,7 @@ describe('card artwork persistence', () => {
   it('keeps failed artwork for retry and rebases the inspector without saving its pending fields', async () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Handoff' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     const owner = screen.getByLabelText('Owner'); fireEvent.change(owner, { target: { value: 'Pending owner' } });
     save.mockResolvedValueOnce(false).mockResolvedValue(true);
     const dialog = open();
@@ -100,6 +101,7 @@ describe('card artwork persistence', () => {
   it('keeps a newer inspector icon when an emoji save finishes later', async () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Handoff' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     fireEvent.click(screen.getByText('Prompt artwork', { selector: 'summary' }));
     let resolve;
     save.mockImplementationOnce(() => new Promise(done => { resolve = done; }));

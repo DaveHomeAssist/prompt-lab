@@ -66,6 +66,7 @@ test('nested folder identity and artwork survive rename, save and export', async
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => page.evaluate(id => JSON.parse(localStorage.getItem('pl2-collection-folders')).find(folder => folder.id === id).collection, childId)).toBe('Operations/Shows');
   await page.getByRole('button', { name: 'Inspect Production handoff' }).click();
+  await page.getByRole('tab', { name: 'Details', exact: true }).click();
   await page.locator('.pl-inspector-content .pl-artwork-details > summary').click();
   await page.getByRole('button', { name: 'Prompt artwork: Star', exact: true }).click();
   await page.getByRole('button', { name: 'Save details', exact: true }).click();

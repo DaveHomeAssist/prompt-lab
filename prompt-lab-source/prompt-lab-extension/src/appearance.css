@@ -163,10 +163,14 @@ html {
   font-weight: 500;
 }
 
-.pl-workspace-preferences-check {
+/* Scoped under the panel so it outranks `.pl-workspace-preferences label`,
+   which otherwise stacked the checkbox above its centered caption. */
+.pl-workspace-preferences .pl-workspace-preferences-check {
   flex-direction: row;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
+  text-align: left;
 }
 
 .pl-workspace-preferences p {

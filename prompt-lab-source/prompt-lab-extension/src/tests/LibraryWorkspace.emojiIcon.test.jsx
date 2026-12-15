@@ -136,6 +136,7 @@ describe('prompt emoji icon persistence', () => {
     const view = await mount();
     const before = promptBody(storedLibrary()[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Handoff' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     fireEvent.change(screen.getByLabelText('Purpose'), { target: { value: 'Draft purpose that must stay unsaved' } });
     fireEvent.click(screen.getByText('Prompt artwork', { selector: 'summary' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Emoji', exact: true }));

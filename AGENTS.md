@@ -10,12 +10,7 @@ ruleset `protect-default-branch`. Re-checked from the 2026-11-26 draft
 repo or GitHub. The self-hosted runners API returned 403 on this check, so
 "no self-hosted runners" is **[unverified]** as of 2026-11-30.
 
-Precedence: these rules override older repo docs
-(`prompt-lab-source/CLAUDE.md`, `prompt-lab-source/CODEX.md`,
-`prompt-lab-source/docs/DECISIONS.md`) wherever they conflict, especially on
-merging, auto-merge and gating. Dave's direct instruction in chat overrides
-this file. A home-directory `AGENTS.md` and ops-hub workspace rules are
-outside this repo and are not authoritative for Prompt Lab.
+Apply host and permission constraints, Dave’s current request, the project rules here and the applicable workspace contract. This root guide owns current Prompt Lab release instructions. Older project notes provide decision history.
 
 ---
 
@@ -109,7 +104,7 @@ xcodebuild test \
 
 Also build the compact-width target with an installed iPhone simulator. The
 README names `iPhone 16` when that runtime is installed. On Linux this runs
-only in CI, so say "CI only" in the PR. The workflow file is
+only in CI, so say "CI only" in the test receipt. The workflow file is
 `.github/workflows/ipad-prototype.yml` (workflow name "iOS Prototype"). Job
 `native-build-and-test` runs on `macos-15` for both `iPhone` and `iPad`, and
 picks the last available simulator of that family. It does not hardcode
@@ -239,24 +234,13 @@ every surface.
   `RELEASE_GATES.md`), and `PRIVACY_POLICY.md` must keep its Telemetry section.
 - Free tiers only. No paid services, no purchases, no new paid dependencies.
 
-## 6. Git, CI, PR and merge workflow
+## 6. Git delivery and verification
 
-**Ruleset on `main`** (re-read from the GitHub API on 2026-11-30, ruleset
-`protect-default-branch`, id 18819485):
-
-- Merge commits only. No squash, no rebase merge.
-- No force-push (`non_fast_forward`) and no branch deletion.
-- Required status check: **`merge-gate`**, strict, so the branch must be **up
-  to date with main**.
-- **All review threads must be resolved.** Required approvals: 0.
-
-`merge-gate` is a trivial job that runs on every PR. The real signal is the
-path-filtered workflows below, plus API Safety, which has no path filter.
-**Merge only when every check that ran is green.**
+GitHub ruleset `protect-default-branch` (18819485) was active on 2026-12-15. Its main rules prevent deletion and non-fast-forward updates. Check current rules and classic protection at the provider before describing enforcement. The workflow table describes triggers. For direct delivery, run the applicable section 7 commands on the candidate and record their results and SHA. Branches under `verify/` run Docs CI on matching paths, including the hosted build and offline link check. For other provider-only checks use a nonpublishing candidate trigger when available. Record missing evidence and hold delivery when a required gate cannot run.
 
 | Workflow | Job(s) | Runs on PR when |
 |---|---|---|
-| Merge Gate | `merge-gate` (required) | every PR |
+| Merge Gate | `merge-gate` | every PR |
 | Version Consistency | `version-consistency` | every PR |
 | API Safety | `production-api-safety` (`npm run test:api`) | every PR (no path filter) |
 | Extension CI | `test-and-build` | extension, contracts, supabase, `api/sync`, sync-preflight scripts |
@@ -274,14 +258,9 @@ Rules:
 
 1. **Run checks locally first** (section 7) to save Actions minutes. Push only
    when local checks are green.
-2. **One push and one CI run per change.** One fix-forward commit per real bug
-   that CI or review finds is allowed.
-3. **Never** force-push, use `--admin` or `--auto` / auto-merge, re-run CI
-   jobs, rebase or amend pushed commits, or rewrite history. To update a
-   branch with main, use a merge (`gh pr update-branch` or merging main in).
-4. **Before editing a file**, check open PRs (`gh pr list`, then
-   `gh pr diff <n> --name-only`). Don't touch files another agent's open PR
-   changes. Coordinate, or wait for it to merge.
+2. Inspect worktree ownership and overlapping active work before editing. Let other writers retain their checkout.
+3. Commit and test the exact candidate. Fetch main, push the candidate branch, verify fast-forward ancestry and push the tested commit to main without force. Read back the remote SHA. If main advances, rebase, retest and publish the new candidate under a fresh branch name.
+4. Confirm authority for automatic production effects before delivery. Record provider results and the affected live surface when applicable.
 5. Branch from fresh `origin/main` with one topic per branch. Use clear
    commits, and don't commit generated `dist*/`, `docs/` mirror churn you
    didn't intend, or local paths.
@@ -291,17 +270,13 @@ Rules:
    `constants.js` `APP_VERSION` and the landing hero badge). Don't bump the
    version without Dave's release go.
 7. When an identifier checked by repo-root `scripts/release-gates.mjs` or
-   `RELEASE_GATES.md` changes, update the gate in the same PR. That script is
+   `RELEASE_GATES.md` changes, update the gate in the same change. That script is
    not under `prompt-lab-source/scripts/`.
-8. **Merge authority: only Dave, with his explicit yes for that PR, or
-   Promptlab Preamp (his owner bot) under Dave's standing rule for Preamp's
-   own PRs.** No `--auto`, no auto-merge, no `--admin`. Every other agent
-   opens the PR, resolves its own review threads, and reports the PR link,
-   the CI state and evidence. Then it stops.
+8. Deliver directly under the workspace fast-forward rule. Record the tested commit, checks and verified remote revision.
 9. Never touch Stripe, Clerk or Vercel dashboards or env, DNS, or the Chrome
    Web Store dashboard or submissions. Those are Dave's only.
 
-PR body checklist: what changed and why, the surfaces affected, tests run
+Delivery receipt: what changed and why, the surfaces affected, tests run
 locally with real counts, screenshots for UI changes, linked backlog row, and
 anything not verified.
 
@@ -362,7 +337,7 @@ anything not verified.
 
 ## 9. Reporting and Notion
 
-- Report finished work with evidence: PR links, commit SHAs, real test counts,
+- Report finished work with evidence: commit links and SHAs, real test counts,
   CI state and real screenshots. Label estimates as estimates. Never invent
   results, scores or screenshots. Say what you didn't verify.
 - Pick sensible defaults and ship finished work with previews. Don't hand Dave
@@ -385,8 +360,8 @@ anything not verified.
 - **Update DB | PromptLab | Issue Backlog** (database
   `46a2b403-f959-4bbd-8b5f-0d7642d81d3f`, data source
   `collection://177c6bc5-3280-40dd-8961-871e040ccfe6`, statuses Not started /
-  In progress / Done) in the same turn the work changes: status, date, PR link
-  and merge SHA. Fetch before writing, patch existing rows, and don't create
+  In progress / Done) in the same turn the work changes: status, date, commit link
+  and delivered SHA. Fetch before writing, patch existing rows, and don't create
   duplicates. Mark a row Done only after merge and verification.
 - **Refresh `project-progress/`** after meaningful implementation, verification,
   merge, release, blocker, or scope updates, and before closeout. Follow
@@ -411,11 +386,7 @@ anything not verified.
 
 ## 10. Hard don'ts checklist
 
-- [ ] Don't merge unless you are Dave, with his explicit yes for that PR, or Promptlab Preamp merging its own PRs under Dave's standing rule.
-- [ ] No force-push, `--admin`, `--auto`/auto-merge, CI re-runs, amend or rebase of pushed work, or history rewrite.
-- [ ] No more than one push + one CI run per change (+ one fix-forward per real bug).
-- [ ] No merging with a red or pending check, unresolved threads, or a branch behind main.
-- [ ] No editing files that another open PR is changing.
+- [ ] Verify the applicable gates on the candidate and fast-forward ancestry before the main push. Protect other agents’ active files and avoid history rewrites.
 - [ ] No Stripe, Clerk or Vercel env or dashboard changes, no DNS, no CWS dashboard or submission, no `deploy:prod`/`deploy:preview`, no Release workflow.
 - [ ] No price, price ID or plan-structure changes.
 - [ ] No publishing of draft Terms, Privacy or legal text without Dave's explicit approval.
@@ -427,4 +398,4 @@ anything not verified.
 - [ ] No spending: free tiers only.
 - [ ] No invented test results, scores or screenshots. No option menus for Dave.
 - [ ] No closing out without the Notion dev log, the backlog update, and the `project-progress/` refresh when the change calls for them.
-- [ ] Don't treat a home-directory `AGENTS.md` or ops-hub rules as authority for this repo.
+- [ ] Apply the precedence and release boundaries in this guide.

@@ -105,6 +105,10 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
 
       // Verify the deployed inspector using only this disposable synthetic profile.
       await page.getByRole('button', { name: 'Inspect QA Alpha', exact: true }).click();
+      // Selecting a prompt opens Content (latest enhanced text) first; the
+      // editable metadata and its Save details action live under Details.
+      await expect(page.locator('#library-inspector-panel')).toContainText('Latest enhanced');
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       const details = page.locator('#library-inspector-panel');
       const saveDetails = page.locator('.pl-library-inspector').getByRole('button', { name: 'Save details', exact: true });
       const saveBox = await saveDetails.boundingBox();
@@ -121,6 +125,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       await page.reload();
       await expect(page.getByTestId('global-new-prompt')).toBeVisible();
       await page.getByRole('button', { name: 'Inspect QA Alpha', exact: true }).click();
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       await expect(page.locator('#library-inspector-panel').getByRole('textbox', { name: 'Purpose', exact: true })).toHaveValue('Navigation and inspector placement');
       await page.getByRole('button', { name: 'Close prompt inspector', exact: true }).click();
       console.info(`[production-library ${viewport.width}] top Save details, sticky reachability and metadata reload passed`);
