@@ -28,7 +28,8 @@ export function requestedMaxTokens(body) {
   try {
     const parsed = typeof body === 'string' ? JSON.parse(body) : body;
     const nested = typeof parsed?.body === 'string' ? JSON.parse(parsed.body) : parsed?.body;
-    const value = Number(nested?.max_tokens ?? parsed?.max_tokens);
+    const payload = nested ?? parsed;
+    const value = Number(payload?.max_completion_tokens ?? payload?.max_tokens ?? payload?.generationConfig?.maxOutputTokens);
     return Number.isFinite(value) && value > 0 ? Math.floor(value) : null;
   } catch {
     return null;

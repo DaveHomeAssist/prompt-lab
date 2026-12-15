@@ -66,6 +66,11 @@ export function verifyLibraryInterchange(document, { nativeEdit = false, nativeP
   assert.equal(plan.runs[0].promptId, 'contract-parent');
   assert.equal(plan.runs[0].promptVersionId, 'parent-v2');
   assert.equal(plan.testCases[0].promptId, 'contract-parent');
+  assert.equal(plan.testCases[0].name, expected.testCases[0].name, 'Workspace test case name survives import');
+  assert.equal(plan.testCases[0].title, expected.testCases[0].name, 'A name-only workspace test case keeps that name as its title');
+  assert.equal(plan.testCases[0].input, expected.testCases[0].input);
+  assert.equal(plan.testCases[0].createdAt, expected.testCases[0].createdAt);
+  assert.equal(plan.testCases[0].updatedAt, expected.testCases[0].updatedAt);
   assert.deepEqual(plan.warnings, []);
   const repeated = prepareWorkspaceImport(source, plan);
   assert.deepEqual(repeated.library.map(row => row.id), plan.library.map(row => row.id), 'Repeated imports reuse prompt identities');

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { suggestTitleFromText } from '../lib/promptSchema.js';
 
 // Regression for "Failed enhance runs become the draft title and golden
@@ -132,6 +132,7 @@ vi.mock('../modals/PiiWarningModal.jsx', () => ({ default: () => null }));
 vi.mock('../modals/BillingModal.jsx', () => ({ default: () => null }));
 
 import App from '../App.jsx';
+import { LIBRARY_AUTOSAVE_DELAY_MS } from '../hooks/useLibraryAutosave.js';
 
 function arrange(overrides = {}) {
   for (const [name, patch] of Object.entries(overrides)) {
@@ -237,5 +238,46 @@ describe('App comparison fallback uses only the current prompt runs', () => {
     });
 
     expect(props.comparisonText).toBe(SUCCESS_TEXT);
+  });
+});
+
+
+describe('App Library autosave uses the current acknowledged persistence flow', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    for (const [name, factory] of Object.entries(mocks.defaults)) mocks[name].mockImplementation(factory);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('writes a completed result through the normal persistence flow only once', async () => {
+    const doSave = vi.fn().mockResolvedValue({ id: 'saved', versionId: 'v1' });
+    const refreshEvalRuns = vi.fn();
+    arrange({
+      useLibrary: { libReady: true },
+      useEditorState: { raw: RAW, enhanced: SUCCESS_TEXT, resultMeta: { runId: runs.success.id } },
+      usePersistenceFlow: { sessionRestored: true, doSave },
+      useExecutionFlow: { completedEnhance: { raw: RAW, editingId: null, runId: runs.success.id }, refreshEvalRuns },
+    });
+
+    await act(async () => vi.advanceTimersByTimeAsync(LIBRARY_AUTOSAVE_DELAY_MS * 2));
+    expect(doSave).toHaveBeenCalledTimes(1);
+    expect(doSave).toHaveBeenCalledWith(refreshEvalRuns, expect.objectContaining({
+      autosave: true, targetId: null, titleOverride: suggestTitleFromText(SUCCESS_TEXT),
+    }));
+  });
+
+  it.each(['restored', 'partial', 'stale'])('keeps a %s result out of the Library', async (kind) => {
+    const doSave = vi.fn();
+    arrange({
+      useLibrary: { libReady: true },
+      useEditorState: { raw: RAW, enhanced: SUCCESS_TEXT, resultMeta: { runId: runs.success.id, partial: kind === 'partial' } },
+      usePersistenceFlow: { sessionRestored: true, doSave },
+      useExecutionFlow: {
+        completedEnhance: kind === 'restored' ? null : { raw: RAW, editingId: null, runId: runs.success.id, stale: kind === 'stale' },
+      },
+    });
+
+    await act(async () => vi.advanceTimersByTimeAsync(LIBRARY_AUTOSAVE_DELAY_MS * 2));
+    expect(doSave).not.toHaveBeenCalled();
   });
 });

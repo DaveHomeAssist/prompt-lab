@@ -18,6 +18,13 @@ import { readListEnv } from './runtimeSafety.js';
 export const DEFAULT_WEB_ORIGIN = 'https://promptlab.tools';
 export const CHROME_EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
 export const LOCAL_WEB_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+// Tauri's webview origin is one of these three. They are not a wildcard, and
+// they are the desktop shell's own origin for /api/telemetry.
+export const TAURI_SHELL_ORIGINS = new Set([
+  'tauri://localhost',
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+]);
 
 const DEFAULT_ALLOW_METHODS = 'POST, OPTIONS';
 const DEFAULT_ALLOW_HEADERS = 'Content-Type';

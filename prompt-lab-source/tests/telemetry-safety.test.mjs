@@ -31,6 +31,8 @@ const ENV_KEYS = [
   'KV_REST_API_TOKEN',
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
+  'SUPABASE_URL',
+  'SUPABASE_SECRET_KEY',
 ];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -86,6 +88,11 @@ function validEvent(overrides = {}) {
     ...overrides,
   };
 }
+
+test.beforeEach(() => {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SECRET_KEY;
+});
 
 test.afterEach(() => {
   resetEnv();

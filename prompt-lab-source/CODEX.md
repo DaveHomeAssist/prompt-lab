@@ -1,5 +1,7 @@
 # Codex — PromptLab
 
+Read [the current root agent guide](../AGENTS.md) for setup, authorization, checks and direct fast-forward delivery.
+
 ## Codex branch conventions
 
 - Branch naming: `sprint-N-[description]` branched from task branch

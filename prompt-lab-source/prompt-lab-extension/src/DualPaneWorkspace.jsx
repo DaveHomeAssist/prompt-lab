@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import CopyAsMenu from './CopyAsMenu.jsx';
 import RunCostEstimate from './RunCostEstimate.jsx';
+import AuthoringModeControls from './AuthoringModeControls.jsx';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 
 const MIN_PANE_WIDTH = 28;
@@ -45,6 +46,10 @@ export default function DualPaneWorkspace({
   saving = false,
   mobilePane: controlledMobilePane,
   onMobilePaneChange,
+  m,
+  enhancedText = '',
+  onLoadTemplate,
+  onSaveTemplate,
 }) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(library[0]?.id || '');
@@ -185,7 +190,7 @@ export default function DualPaneWorkspace({
     const content = promptContent(selected);
     if (!content) return;
     try {
-      if (copy) await copy(content, `Copied ${selected.title}.`);
+      if (copy) await copy(content, `Copied ${selected.title}.`, selected.id ? { promptKey: `id:${selected.id}` } : undefined);
       else await navigator.clipboard.writeText(content);
       announce(`Copied ${selected.title}.`, !copy);
     } catch {
@@ -389,6 +394,16 @@ export default function DualPaneWorkspace({
           </div>
         </div>
       )}
+      <div className="px-3 py-2">
+        <AuthoringModeControls
+          m={m}
+          disabled={enhancing}
+          draftText={raw}
+          enhancedText={enhancedText}
+          onLoadTemplate={onLoadTemplate}
+          onSaveTemplate={onSaveTemplate}
+        />
+      </div>
       <div className="pl-dual-draft-toolbar" role="toolbar" aria-label="Draft actions">
         <button
           type="button"

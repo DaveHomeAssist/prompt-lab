@@ -79,6 +79,16 @@ describe('shared brand tokens', () => {
     expect(contrastRatio('#7e22ce', '#fffdfa')).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps the workspace and settings modal at full opacity with a solid card', () => {
+    expect(cssSource).toContain('.pl-modal-panel {\n  /* Resting opacity is 1.');
+    expect(cssSource).toContain('opacity: 1;\n  animation: pl-modal-in 180ms ease-out backwards;');
+    expect(cssSource).toContain('.pl-tab-panel {\n  opacity: 1;\n  animation: pl-fade-in 220ms ease-out backwards;');
+    expect(cssSource).toContain('.pl-modal-panel,\n  .pl-tab-panel {\n    animation: none !important;\n    opacity: 1 !important;');
+    expect(cssSource).toContain("html[data-palette='ember'] .pl-app-shell[data-theme='light'] .pl-modal-panel");
+    expect(cssSource).toContain('background: #fff;');
+    expect(cssSource).toContain('background: color-mix(in srgb, var(--pl-brand-ink) 92%, var(--pl-brand-paper));');
+  });
+
   it('uses plain-text enhancement mode labels that match the refined product voice', () => {
     expect(MODES.map((mode) => mode.label)).toEqual([
       'Balanced',

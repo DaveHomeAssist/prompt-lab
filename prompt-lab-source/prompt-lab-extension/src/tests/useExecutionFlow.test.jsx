@@ -190,6 +190,8 @@ describe('useExecutionFlow', () => {
   let idCounter;
 
   beforeEach(() => {
+    localStorage.removeItem('pl2-provider-settings');
+    localStorage.removeItem('pl2-generation-options-v1');
     vi.clearAllMocks();
     for (const key of Object.keys(testCasesByPrompt)) delete testCasesByPrompt[key];
     parseEnhancedPayload.mockImplementation((text) => ({
@@ -630,7 +632,7 @@ describe('useExecutionFlow', () => {
     expect(savedRuns[0]).toEqual(expect.objectContaining({
       status: 'blocked',
       provider: 'blocked',
-      model: 'claude-sonnet-4-6',
+      model: 'claude-fable-5-2',
       promptId: 'entry-1',
     }));
     // Blocked runs must still carry a valid output string for history display
@@ -766,6 +768,55 @@ describe('useExecutionFlow', () => {
     expect(callModel).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['openai', 'openaiModel', 'gpt-4o', 16384],
+    ['gemini', 'geminiModel', 'gemini-2.0-flash', 8192],
+    ['openrouter', 'openrouterModel', 'anthropic/claude-sonnet-4.6', 65536],
+    ['anthropic', 'anthropicModel', 'claude-sonnet-4-6', 65536],
+  ])('sizes enhance output for %s and sends that provider model', async (provider, field, model, budget) => {
+    localStorage.setItem('pl2-provider-settings', JSON.stringify({
+      provider,
+      [field]: model,
+      apiKey: 'sk-ant-present',
+      anthropicModel: 'claude-sonnet-4-6',
+    }));
+    callModel.mockResolvedValue({
+      text: 'A substantially different rewritten prompt with a concrete task, a required output, and an explicit constraint.',
+      provider,
+      model,
+    });
+    const { result } = renderExecutionFlow({ raw: 'x'.repeat(20000) });
+    await act(async () => { await result.current.enhanceWithMode('expanded'); });
+    expect(callModel.mock.calls[0][0]).toMatchObject({ provider, model, max_tokens: budget });
+    expect(callModel.mock.calls[0][0].max_tokens).toBeLessThanOrEqual(budget);
+  });
+
+  it('reclamps a prebuilt Claude payload to the selected OpenAI model', async () => {
+    localStorage.setItem('pl2-provider-settings', JSON.stringify({
+      provider: 'openai',
+      openaiModel: 'gpt-4o',
+      apiKey: 'sk-ant-present',
+      anthropicModel: 'claude-sonnet-4-6',
+    }));
+    callModel.mockResolvedValue({
+      text: 'A substantially different rewritten prompt with a concrete task and a required output format.',
+      provider: 'openai',
+      model: 'gpt-4o',
+    });
+    const { result } = renderExecutionFlow({ raw: 'Explain the design' });
+    await act(async () => {
+      await result.current.enhance({
+        model: 'claude-sonnet-4-6',
+        provider: 'anthropic',
+        max_tokens: 128000,
+        messages: [{ role: 'user', content: 'Explain the design in detail' }],
+      }, { modeId: 'expanded' });
+    });
+    expect(callModel.mock.calls[0][0].provider).toBe('openai');
+    expect(callModel.mock.calls[0][0].model).toBe('gpt-4o');
+    expect(callModel.mock.calls[0][0].max_tokens).toBe(16384);
+  });
+
   it('sizes the output budget for the selected provider, not the first configured key', async () => {
     localStorage.setItem('pl2-provider-settings', JSON.stringify({
       provider: 'openai',
@@ -781,14 +832,39 @@ describe('useExecutionFlow', () => {
     localStorage.removeItem('pl2-provider-settings');
   });
 
-  it('aborts old editor work, discards late success, and releases the dispatch guard', async () => {
+  // REVIEW-2026-11-25 High: typing during generation used to cancel it.
+  it('keeps an enhance running while the draft is edited and marks the result stale', async () => {
+    const pending = createDeferred();
+    callModel.mockReturnValueOnce(pending.promise);
+    const { result, notify } = renderExecutionFlow();
+    let request;
+    act(() => { request = result.current.enhance(); });
+    const signal = callModel.mock.calls[0][1].signal;
+    act(() => result.current.setRaw('Draft prompt, edited while it runs'));
+    expect(signal.aborted).toBe(false);
+    expect(result.current.loading).toBe(true);
+    await act(async () => {
+      pending.resolve({ text: 'Draft prompt rewritten with a specific objective and a structured output format.' });
+      await request;
+    });
+    expect(result.current.enhanced).toBe('Draft prompt rewritten with a specific objective and a structured output format.');
+    expect(result.current.resultStale).toBe(true);
+    expect(result.current.loading).toBe(false);
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/^Draft changed since this run/));
+    expect(saveEvalRun).toHaveBeenCalledWith(expect.objectContaining({ input: 'Draft prompt' }));
+    callModel.mockResolvedValue({ text: 'New prompt with a specific objective and a structured output format.' });
+    await act(async () => result.current.enhance());
+    expect(result.current.resultStale).toBe(false);
+  });
+
+  it('aborts old work when the prompt being edited changes, discards late success, and releases the dispatch guard', async () => {
     const pending = createDeferred();
     callModel.mockReturnValueOnce(pending.promise);
     const { result } = renderExecutionFlow();
     let request;
     act(() => { request = result.current.enhance(); });
     const signal = callModel.mock.calls[0][1].signal;
-    act(() => result.current.setRaw('A different prompt'));
+    act(() => result.current.setEditingId('entry-2'));
     expect(signal.aborted).toBe(true);
     expect(result.current.loading).toBe(false);
     await act(async () => { pending.resolve({ text: 'Old result' }); await request; });
@@ -798,5 +874,6 @@ describe('useExecutionFlow', () => {
     await act(async () => result.current.enhance());
     expect(callModel.mock.calls.length).toBeGreaterThan(1);
   });
+
 
 });

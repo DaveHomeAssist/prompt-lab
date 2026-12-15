@@ -59,6 +59,11 @@ function makeLib(overrides = {}) {
   };
 }
 
+// Selecting a prompt opens the Content tab; metadata fields live under Details.
+function openDetails() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+}
+
 function renderLibrary(options = {}) {
   const callbacks = {
     loadEntry: vi.fn(), copy: vi.fn(), addToComposer: vi.fn(), sendToABTest: vi.fn(),
@@ -99,7 +104,10 @@ describe('LibraryWorkspace', () => {
     expect(within(inspectButton).queryByRole('button')).not.toBeInTheDocument();
     fireEvent.click(inspectButton);
     expect(inspectButton).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('complementary', { name: 'Favorite prompt' })).toHaveTextContent('Handoff');
+    const inspector = screen.getByRole('complementary', { name: 'Favorite prompt' });
+    expect(inspector).toHaveTextContent('Create a reusable brief about {{topic}} in JSON.');
+    openDetails();
+    expect(inspector).toHaveTextContent('Handoff');
   });
 
   it('offers search, status filtering, visible filter chips, sort, and one clear action', () => {
@@ -148,6 +156,10 @@ describe('LibraryWorkspace', () => {
   it('edits full metadata and exposes content, variable, variant, note, test, and version inspectors', () => {
     const { lib } = renderLibrary();
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    // Selecting a prompt opens Content first; Details is one tab away.
+    expect(screen.getByRole('tab', { name: 'Content' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Prompt preview')).toHaveTextContent('Create a reusable brief about {{topic}} in JSON.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
 
     fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Prompt Team' } });
     fireEvent.change(screen.getByLabelText('Risk'), { target: { value: 'medium' } });
@@ -160,7 +172,7 @@ describe('LibraryWorkspace', () => {
     expect(updated.tags).toEqual(['template', 'reviewed']);
 
     const detailsTab = screen.getByRole('tab', { name: 'Details' });
-    fireEvent.keyDown(detailsTab.closest('[role="tablist"]'), { key: 'ArrowRight' });
+    fireEvent.keyDown(detailsTab.closest('[role="tablist"]'), { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'Content' })).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Variables' }));
@@ -277,16 +289,20 @@ describe('LibraryWorkspace', () => {
     const confirm = vi.spyOn(window, 'confirm');
     const { rerender, lib, callbacks } = renderLibrary();
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    openDetails();
     fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Unsaved owner' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Incomplete prompt' }));
+    openDetails();
     expect(screen.getByLabelText('Title')).toHaveValue('Incomplete prompt');
     expect(screen.getByLabelText('Owner')).toHaveValue('');
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    openDetails();
     expect(screen.getByLabelText('Owner')).toHaveValue('Unsaved owner');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close prompt inspector' }));
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    openDetails();
     expect(screen.getByLabelText('Owner')).toHaveValue('Unsaved owner');
 
     // A background change to the entry (Favorite toggle bumps updatedAt) keeps the draft.
@@ -305,12 +321,14 @@ describe('LibraryWorkspace', () => {
     const saveEntryDetails = vi.fn().mockResolvedValue(true);
     renderLibrary({ lib: makeLib({ saveEntryDetails }) });
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    openDetails();
     fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'New owner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
     await waitFor(() => expect(saveEntryDetails).toHaveBeenCalledWith('favorite', expect.any(Function)));
     // The mock library did not change, so a reopened prompt shows the stored entry, not the old draft.
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Incomplete prompt' }));
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    openDetails();
     expect(screen.getByLabelText('Owner')).toHaveValue('Dave');
   });
 
@@ -407,6 +425,48 @@ describe('LibraryWorkspace layout preference', () => {
     expect(within(tile).getByLabelText('Select Favorite prompt')).toBeInTheDocument();
     expect(within(tile).getByLabelText('Inspect Favorite prompt')).toBeInTheDocument();
   });
+  it('copies the inspected prompt under its own id, not the prompt open in Write', () => {
+    const { callbacks } = renderLibrary();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Favorite prompt' }));
+    expect(callbacks.copy).toHaveBeenCalledWith(
+      expect.stringContaining('{{topic}}'),
+      undefined,
+      { promptKey: 'id:favorite' },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    const inspector = screen.getByRole('complementary', { name: 'Favorite prompt' });
+    fireEvent.click(within(inspector).getByRole('button', { name: 'Copy', exact: true }));
+    expect(callbacks.copy).toHaveBeenLastCalledWith(
+      expect.stringContaining('{{topic}}'),
+      undefined,
+      { promptKey: 'id:favorite' },
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy original' }));
+    expect(callbacks.copy).toHaveBeenLastCalledWith(
+      'Draft a brief about {{topic}}',
+      undefined,
+      { promptKey: 'id:favorite' },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copy enhanced' }));
+    expect(callbacks.copy).toHaveBeenLastCalledWith(
+      'Create a reusable brief about {{topic}} in JSON.',
+      undefined,
+      { promptKey: 'id:favorite' },
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Variants' }));
+    const variant = within(inspector).getByText('Briefly explain {{topic}}.').closest('section');
+    fireEvent.click(within(variant).getByRole('button', { name: 'Copy' }));
+    expect(callbacks.copy).toHaveBeenLastCalledWith(
+      'Briefly explain {{topic}}.',
+      undefined,
+      { promptKey: 'id:favorite' },
+    );
+  });
+
   it('sorts newly loaded starter prompts before newer-authored older imports', () => {
     const starter = { ...entries[1], id: 'starter', title: 'Loaded starter', createdAt: '2020-01-01T00:00:00Z', updatedAt: '2020-01-01T00:00:00Z', metadata: { packLoadedAt: '2026-09-05T00:00:00Z' } };
     renderLibrary({ lib: makeLib({ library: [entries[0], starter] }) });
@@ -602,9 +662,11 @@ it('records shared recent artwork only after a collection save succeeds', async 
   fireEvent.click(screen.getByRole('button', { name: 'Manage collections' }));
   fireEvent.click(screen.getByRole('button', { name: 'Artwork', exact: true }));
   fireEvent.click(screen.getByText('Collection artwork', { selector: 'summary' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Emoji', exact: true }));
   fireEvent.change(screen.getByLabelText('Collection artwork emoji'), { target: { value: '🧪' } });
   await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
   expect(localStorage.getItem('pl2-recent-artwork')).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Icons', exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Collection artwork: Star', exact: true }));
   await waitFor(() => expect(JSON.parse(localStorage.getItem('pl2-recent-artwork'))[0].icon).toBe('Star'));
 });

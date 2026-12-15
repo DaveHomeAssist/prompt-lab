@@ -1,8 +1,10 @@
+import { FLAGSHIP_MODELS } from '../extension/lib/modelDefaults.js';
+
 // ── Shared constants ─────────────────────────────────────────────────────────
 
 export const APP_VERSION = '1.9.0';
 
-export const DEFAULT_ENHANCE_MODEL = 'claude-sonnet-4-6';
+export const DEFAULT_ENHANCE_MODEL = FLAGSHIP_MODELS.anthropic;
 
 /**
  * Default Golden Response regression threshold (DHA-13).

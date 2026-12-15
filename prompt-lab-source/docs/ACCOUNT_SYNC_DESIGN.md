@@ -1,6 +1,6 @@
 # Account sync design (hosted, Supabase + Clerk)
 
-Status: on `main` behind `VITE_PL_ACCOUNT_SYNC`, which is off by default. Supabase project `promptlab-sync` (ref `djoboqvwuojhpqnubnpc`, us-east-1, Free, $0/month) was created and the migration applied on Sun Nov 1 2026 (R1, R2). Sync UI built and `test:sync` runs in CI. Remaining rollout steps need Dave's Clerk and Vercel dashboards (R3 to R9). Updated Nov 1 2026, ET.
+Status: staged on `main` behind `VITE_PL_ACCOUNT_SYNC`. Production account sync was disabled at the November 27, 2026 checkpoint. The [rollout](#14-rollout) distinguishes merged work, the original database setup, and the remaining hosted acceptance checks.
 
 Request: Dave, relayed 6:09 AM ET: real sync for every user. That is, every promptlab.tools user signs in on web, the extension and desktop, their Library follows them across devices automatically, and clearing site data loses nothing.
 
@@ -156,12 +156,12 @@ Already on Clerk (`@clerk/clerk-react`). `App` passes `clerkUser` and `clerkGetT
 ## 9. Sign-out, account switch, delete and export
 
 - **Sign-out** stops sync and keeps all local data. Queue, shadow and cursor stay scoped to that user id.
-- **Different account on the same device:** `pl2-sync-owner` records the account the local Library was merged with. Another account gets status `owner-mismatch` and nothing is uploaded or merged. The choice UI (keep separate, merge or start empty) is not built.
-- **Delete my synced data:** `sync_delete_my_data()` erases the caller's rows and conflict copies, even while sync is paused; rate-limit counters, download budgets and the first-seen record stay (R-10), and the call itself is limited to 2 a minute and 10 a day. Local data stays. UI not built.
+- **Different account on the same device:** `pl2-sync-owner` records the account the local Library was merged with. Another account gets status `owner-mismatch` and nothing is uploaded or merged. **Keep separate** records that decline (`pl2-sync-kept-separate`) and leaves both libraries as they are. Merge and start empty are not built.
+- **Delete my synced data:** `sync_delete_my_data()` erases the caller's rows and conflict copies, even while sync is paused; rate-limit counters, download budgets and the first-seen record stay (R-10), and the call itself is limited to 2 a minute and 10 a day. The sync panel asks for confirmation, then suspends uploads on this device and calls that RPC with an empty body so only the signed-in user's rows are deleted. Local data stays, and this device does not upload it again. A failed erase lifts the suspension.
 - **Account deletion** (review F-09): [`api/sync/clerk-webhook.js`](../api/sync/clerk-webhook.js) handles Clerk `user.deleted`. It verifies the Svix signature (HMAC-SHA256, 5-minute tolerance, constant-time compare) before parsing, then calls `sync_admin_delete_user` with the server-only secret key. Non-2xx responses make Clerk retry, and the delete is idempotent. Off (503) until its env vars exist.
   - Raw body (re-review R-07): the deployed Node entry point reads the raw request stream itself and verifies the HMAC over those exact bytes. If a runtime has already drained the stream it accepts only an unparsed Buffer or string body; a framework-parsed object is refused (400), never re-serialized. It also exports `config = { api: { bodyParser: false } }` for runtimes that honor it.
   - `sync_admin_delete_user` takes the same per-user advisory lock as `sync_push`, so a push in flight cannot land after the erase (re-review, low).
-- **Export:** `exportAccountData()` (account rows plus conflict copies, as JSON) and the device snapshot file (`snapshotFileText`). Buttons not built.
+- **Export:** `exportAccountData()` (account rows plus conflict copies, as JSON) and the device snapshot file (`snapshotFileText`). **Export synced Library** downloads that account JSON. The snapshot-file button is not built.
 
 ## 10. Security summary
 
@@ -225,7 +225,7 @@ Estimates, from the payload format and this design's polling. These are not meas
 | Desktop PKCE and token exchange in Rust, loopback state/path checks, keychain, token bridge with client_id/scope checks and rate limit, CSP overlay | Built; Rust module logic compiled and tested standalone with the same crates (the Tauri command wrappers and a full Tauri build need webkit2gtk, not on the build box) |
 | Desktop ticket to Clerk session (clerk-js non-browser mode) | Not built |
 | UI: status bar, sign-in prompt, "close and reopen the panel" hint, conflict copies with restore (the status bar keeps an "N conflict copies" link, counted on the device from sync results, until the list is opened; re-review 5), owner-mismatch block, sign-out keeping local data ([`AccountSync.jsx`](../prompt-lab-extension/src/AccountSync.jsx)) | Built; flag off |
-| UI: owner-mismatch choice (keep separate, merge, start empty), delete-my-data, export and snapshot-restore buttons | Not built (engine and RPCs exist) |
+| UI: Keep separate, delete-my-data (confirm, signed-in user only) and Export synced Library | Built; flag off. Merge, start empty and the snapshot-file button are not built |
 | Runs, evals, Scratch, settings | Not synced |
 | Telemetry of sync status counts | Not built |
 
@@ -246,23 +246,41 @@ Worth reusing from #248:
 - the strict-durability IndexedDB outbox idea, if the localStorage queue proves too small;
 - the pack and import fixtures for first-run de-duplication tests.
 
-## 14. Rollout (each step needs Dave)
+## 14. Rollout
 
-1. **R1.** Done Nov 1 2026: `promptlab-sync`, ref `djoboqvwuojhpqnubnpc`, us-east-1, Free org, `get_cost` $0/month.
-2. **R2.** Done Nov 1 2026: migration applied. Advisors: security lint 0029 (7 WARN) lists the seven client RPCs, which are the intended API (definer functions with caller checks, see section 10); performance: 2 INFO unused-index notices on the empty tables. Confirm in the dashboard that `sync` is not in the exposed schemas.
+### November 27, 2026 checkpoint
+
+Production ran [`7d558b28`](https://github.com/DaveHomeAssist/prompt-lab/commit/7d558b289984fb21499e6c71f4389dbfcc71fa47), which contains the sync engine and database migrations, the [safe pull cursor](https://github.com/DaveHomeAssist/prompt-lab/commit/777cec92), the preflight and Library controls from [#334](https://github.com/DaveHomeAssist/prompt-lab/pull/334), and the outbox recovery changes from [#342](https://github.com/DaveHomeAssist/prompt-lab/pull/342). The Vercel production environment has Clerk sign-in settings. The Supabase sync settings and build flag are absent. The original project's API hostname did not resolve, and the connected Supabase account could not inspect the project. Its provider state, migration inventory, and contents need live verification.
+
+The later production deployment at [`872ab199`](https://github.com/DaveHomeAssist/prompt-lab/commit/872ab1991ac97566b49d19d197e3fd7ef9b7673f) includes the large Library first-upload recovery from [#347](https://github.com/DaveHomeAssist/prompt-lab/pull/347) and the independently verified Clerk signup settings from [#348](https://github.com/DaveHomeAssist/prompt-lab/pull/348). Hosted activation and the signed-in restore still depend on access to the intended Supabase project.
+
+### December 4, 2026 database checkpoint
+
+The original project recorded the reviewed safe pull cursor migration as `20261204123128`. Its deployed function body matched the repository SQL. The earlier filename used version `20261117125000`. Before pushing migrations to another existing database, check its ledger for the earlier version and compare its function definition with the [reviewed SQL](../supabase/migrations/20261204123128_sync_pull_safe_prefix.sql). If that database already recorded the earlier version, reconcile its migration history through the Supabase CLI after verifying the match. Fresh databases use the recorded production version.
+
+### Provider setup and release order
+
+1. **R1.** Restore access to the original `promptlab-sync` project or select its replacement in the intended Supabase organization. The original project was created November 1, 2026 in `us-east-1` on Free (ref `djoboqvwuojhpqnubnpc`). Record the verified owner, region, and cost for the active project. Confirm its contents and migration history before using it.
+2. **R2.** The base migration was applied to the original project on November 1. Use the [migration history readback](https://supabase.com/docs/reference/api/v1-list-migration-history) to compare recorded versions with `supabase/migrations`, including the [safe pull cursor SQL](../supabase/migrations/20261204123128_sync_pull_safe_prefix.sql). Reconcile any migration ledger drift against the actual schema before applying missing migrations in order. Verify forced RLS, client RPC grants, and that `sync` is outside the exposed schemas. Review provider advisors against the documented RPC design in section 10.
 3. **R3.** Supabase Auth: turn off "Allow new users to sign up" and anonymous sign-ins. Leave Realtime off.
 4. **R4.** Clerk: open "Connect with Supabase", which adds `role: authenticated` to session tokens. In Supabase, add the Clerk third-party provider with domain `clerk.promptlab.tools`. Production instance only. Do not use a JWT template.
-5. **R5.** Clerk: confirm bot protection and email verification for sign-up.
+5. **R5.** Confirm legacy bot sign-up protection and required sign-up email verification through the [Clerk Frontend API](https://clerk.com/docs/reference/frontend-api/2025-11-10/). The preflight reads the production instance without a secret key, including while Supabase is paused. If the instance switches to a different bot protection mode, verify that mode in the Clerk dashboard.
 6. **R6.** Vercel env:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (public).
    - `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `CLERK_WEBHOOK_SIGNING_SECRET` (Sensitive, production only).
-   - `VITE_PL_ACCOUNT_SYNC=on` last.
-7. **R7.** Clerk webhook endpoint `https://promptlab.tools/api/sync/clerk-webhook` for `user.deleted`.
+   - Keep `VITE_PL_ACCOUNT_SYNC` off in production through the preflight and isolated web acceptance. Set it as part of R12.
+7. **R7.** In the [Clerk Webhooks dashboard](https://clerk.com/docs/guides/development/webhooks/overview), confirm the `https://promptlab.tools/api/sync/clerk-webhook` endpoint subscribes to `user.deleted`. Verify delivery to the isolated deployment and erasure from its test database with a disposable test account during isolated acceptance.
 8. **R8.** Desktop: a Clerk OAuth application (public client, PKCE, loopback redirect), the Native API setting, then Vercel env `PL_DESKTOP_OAUTH_CLIENT_ID` (that app's client id) and `PL_ACCOUNT_SYNC_DESKTOP=on`, then build the session step. Optional: `PL_DESKTOP_OAUTH_SCOPES`.
 9. **R9.** Extension: add the published extension id to Clerk `allowed_origins`; CWS permission justification for `cookies` and the new hosts; then a sync build.
 10. **R10.** Approve the privacy and terms additions in [ACCOUNT_SYNC_PRIVACY_NOTE.md](ACCOUNT_SYNC_PRIVACY_NOTE.md); they are not on the live pages.
 11. **R11.** Backups: set up the weekly export in [ACCOUNT_SYNC_BACKUP_RUNBOOK.md](ACCOUNT_SYNC_BACKUP_RUNBOOK.md).
-12. **R12.** Flip the flag for web first, then the extension, then desktop.
+12. **R12.** Enable web first after the provider, backup, and policy checks pass. Require the web acceptance below before enabling the extension or desktop. Record the launch policy separately from deployment. D-016 records optional hosted storage, and the draft for automatic sync on every sign-in still needs a recorded decision.
+
+### Web acceptance
+
+1. Run `npm run test:sync` on the candidate revision. With production sync off or unset, run `npm run sync:preflight` using a project-scoped `SUPABASE_ACCESS_TOKEN` with Migrations, Database, Auth Config, and Realtime Config read permissions. The preflight compares migration versions and reads the [auth settings](https://supabase.com/docs/reference/api/v1-get-auth-service-config), [Clerk issuer registration](https://supabase.com/docs/reference/api/v1-list-project-tpa-integrations), [Realtime settings](https://supabase.com/docs/reference/api/v1-get-realtime-config), and database catalogs. Exit code 1 means a check failed. Exit code 2 means a required read could not complete. Exit code 0 means the automated checks passed and the dashboard and signed-in checks still apply. Verify R1 through R7 directly, including the Clerk session role and webhook delivery. Repeat the backup and restore run against a scratch database with the same provider role and pooler configuration.
+2. On an isolated web deployment with sync enabled, run `npm run sync:preflight -- --enabled` against that environment. Use disposable signed-in accounts and a synthetic Library with more than 500 prompts, collections, folders, profiles, and a trash entry. Verify the upload count and content hashes with the account export. Sign into an empty browser profile and compare the restored entries and structure with that export. Verify a second account has its own empty Library and cannot see the first one's prompts.
+3. After production activation, repeat the signed-in restore with the owner's backed-up Library. Compare counts, IDs, and content hashes, confirm the import preview adds only missing entries, and retain the private backup through acceptance. Record production deployment revision, provider preflight and signed-in restore results. Verify the extension and desktop independently before their respective releases.
 
 Rollback: kill switch (`enabled = off`) for an immediate server pause; unset `VITE_PL_ACCOUNT_SYNC` and redeploy to remove the client. Local data is never deleted by either.
 
@@ -280,6 +298,7 @@ Proposed `D-0xx`, for Dave to accept or edit: hosted account sync (Supabase Free
 | Engine end to end | `supabase/tests/sync-engine.e2e.test.mjs` | two devices, first-run merge, dedupe, snapshot and restore, edits, conflicts, delete, offline, fresh device, second user, owner mismatch, manifest repair, paused, quota, oversize, paging through byte-capped reads, export via RPC |
 | Client units | `prompt-lab-extension/src/tests/accountSync.test.js` (vitest) | flag off by default, hash, backoff, queue, model, transport headers and list-conflicts RPC, desktop commands never handle secrets, page continuation, extension token cache in session storage, restore merge, status map, bridge |
 | API and build | `tests/clerk-sync-webhook.test.mjs`, `tests/desktop-token-bridge.test.mjs`, `tests/account-sync-build.test.mjs` | signature verification, raw-body Node path, bridge client_id/scope/revocation checks and rate limits, CSP and manifest changes only with the flag |
+| Rollout preflight | `scripts/sync-preflight.mjs` (`npm run sync:preflight`) | Read-only R2–R7 checks with separate flag modes. Reports failures and incomplete provider reads as nonzero, and identifies dashboard and signed-in checks that remain manual |
 | Desktop Rust | `src-tauri/src/account_auth.rs` `#[cfg(test)]` (run standalone) | callback classification, listener ignores bad path/state and keeps waiting, timeout, PKCE vector (RFC 7636), code exchange keeps the refresh token in the store, refresh rotation and forget-on-refusal |
 
 Run: `npm run test:sync` from `prompt-lab-source` (Node 22).

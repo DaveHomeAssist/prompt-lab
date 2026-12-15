@@ -1,5 +1,3 @@
-import { DEFAULT_ENHANCE_MODEL } from '../constants.js';
-
 /** @typedef {{ id: string, role: 'user'|'assistant', content: string, provider?: string, model?: string, draft?: string, ownerKey?: string }} ChatMessage */
 export const CHAT_MAX_CHARS = 24000;
 export const CHAT_MAX_MESSAGES = 24;
@@ -12,7 +10,6 @@ export function buildChatPayload({ messages = [], input = '', prompt = '', inclu
     + (includePrompt && prompt ? `\n\nCurrent prompt reference:\n${prompt}` : '');
   const history = messages.map(({ role, content }) => ({ role, content }));
   const payload = {
-    model: DEFAULT_ENHANCE_MODEL,
     max_tokens: 1024,
     system,
     messages: [...history, { role: 'user', content: input }],

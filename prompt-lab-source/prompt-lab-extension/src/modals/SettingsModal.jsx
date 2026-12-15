@@ -62,6 +62,9 @@ export default function SettingsModal({
           <button type="button" onClick={closeDialog} aria-label="Close settings" className={`${m.textSub} min-h-11 min-w-11 rounded-lg p-2 hover:text-white`}><Ic n="X" size={15} /></button>
         </div>
         <p id="modal-settings-description" className="sr-only">Configure appearance, billing, insights, collections, and library data. About shows the installed build.</p>
+        {/* Wide screens flow these sections into two columns (index.css) so the
+            dialog fits without scrolling; phones keep one column. */}
+        <div className="pl-settings-body flex flex-col gap-4" data-testid="settings-body">
         {account && (account.manageAccount || account.signOut) && (
           <section aria-labelledby="modal-settings-account" data-testid="settings-account">
             <h3 id="modal-settings-account" className={`text-xs font-semibold ${m.textSub} uppercase tracking-wider mb-2`}>Account</h3>
@@ -138,7 +141,7 @@ export default function SettingsModal({
               <div>
                 <p className={`text-xs font-semibold uppercase tracking-wider ${m.textSub}`}>Insights</p>
                 <p className={`mt-1 text-xs leading-relaxed ${m.textMuted}`}>
-                  Share lightweight usage events and an optional contact email so Prompt Lab can understand activation, upgrade, and retention patterns.
+                  Usage analytics are off until you turn them on. Events are event names and a random id, plus an optional contact email. Prompt text is not included.
                 </p>
               </div>
               <label className="flex min-h-11 min-w-11 items-center justify-center">
@@ -217,6 +220,7 @@ export default function SettingsModal({
           <h3 id="modal-settings-about" className={`text-xs font-semibold ${m.textSub} uppercase tracking-wider mb-1`}>About</h3>
           <p data-testid="app-build" className={`font-mono text-[11px] ${m.textMuted}`}>Prompt Lab v{APP_VERSION}{BUILD_IDENTITY}</p>
         </section>
+        </div>
       </div>
     </div>
   );

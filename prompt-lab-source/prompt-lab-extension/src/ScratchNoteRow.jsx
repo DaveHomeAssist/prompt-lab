@@ -31,13 +31,17 @@ export function formatRelativeTime(value) {
 // One note in a Scratch list. Compact rows are a single line: color dot,
 // title, pin and, when there is room, a grey relative date. Detailed rows add
 // the content preview and status underneath.
-export default function ScratchNoteRow({ m = {}, pad, active = false, isDark = true, density = 'compact', showDate = true, onSelect }) {
+export default function ScratchNoteRow({ m = {}, pad, active = false, isDark = true, density = 'compact', showDate = true, onSelect, onRename }) {
   const titleClass = active ? (isDark ? 'text-orange-200' : 'text-orange-800') : m.text || '';
   const compact = density !== 'detailed';
   return (
     <button
       type="button"
       onClick={() => onSelect(pad.id)}
+      onDoubleClick={(event) => {
+        event.preventDefault();
+        onRename?.(pad);
+      }}
       aria-current={active ? 'page' : undefined}
       title={compact ? `${pad.name} · ${formatRelativeTime(pad.updatedAt)}` : undefined}
       data-density={compact ? 'compact' : 'detailed'}

@@ -366,9 +366,8 @@ export default function BillingModal({
 
         {showPurchase && (
           <p data-testid="billing-terms" className={`mt-2 text-[11px] leading-relaxed ${m.textMuted}`}>
-            New Pro subscriptions renew automatically at {PRICE_COPY.monthlyPerPeriod} or {PRICE_COPY.annualPerPeriod} until you cancel. Existing annual subscriptions retain their current price. Cancel anytime in Manage Purchases;
-            Pro stays active until the end of the period you paid for. Full refunds are available within 14 days of
-            your first payment or an annual renewal, and a refund ends Pro. By subscribing you agree to the{' '}
+            New Pro subscriptions renew automatically at {PRICE_COPY.monthlyPerPeriod} or {PRICE_COPY.annualPerPeriod} until you cancel. Existing annual subscriptions retain their current price. Subscriptions bought in the 2026 Black Friday promotion renew at {PRICE_COPY.annualPerPeriod}. Cancel anytime in Manage Purchases;
+            Pro stays active until the end of the period you paid for. Refunds follow the law that applies to the purchase, and a full refund ends Pro. By subscribing you agree to the{' '}
             <a
               href={TERMS_URL}
               target="_blank"

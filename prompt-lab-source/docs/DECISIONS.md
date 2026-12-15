@@ -216,7 +216,7 @@ Owner: Dave
 Date opened: 2026-03-27
 Date resolved: 2026-03-30
 
-Context: D-R03 resolved the pricing structure (free / $9 per month / $100 annual) but did not define which features live behind the paywall. This must be decided before any gating logic is implemented.
+Context: Pro is $9 per month or $79 per year, and legacy $99/yr subscribers keep their price. D-R03 resolved an earlier pricing structure but did not define which features live behind the paywall. This must be decided before any gating logic is implemented.
 
 Options:
 - Gate by usage limits (number of prompts, runs per day, library size)
@@ -224,7 +224,7 @@ Options:
 - Gate by provider access (free tier limited to one provider)
 - Hybrid (usage + feature gates)
 
-Decision: Hybrid — free tier gets all providers + basic editor + single runs + library (50 prompts) + basic history. Paid tier gates A/B testing, side-by-side diff viewer, batch runs, collections, CSV/JSON export, priority support.
+Decision: Hybrid — free tier gets all providers + basic editor + single runs + library (50 prompts) + basic history. Pro gates Compare, batch runs, and collections. The diff viewer is free on every plan.
 
 Rationale: Free users need multi-provider access to experience the core value (comparing LLM outputs). Gating the analysis and workflow tools creates a natural upgrade moment: "I want to run these head-to-head automatically" triggers A/B testing paywall. A lightweight Stripe billing path with local plan caching keeps the app auth-light while still capturing customer/subscription data.
 
@@ -247,7 +247,7 @@ Context: Dave's Scratch intake list (October 21 to 26) was rated and specified i
 
 Decision: Dave approved the go with every recommended option. D-INT-1: a live-preview Markdown editor for Scratch, storage stays Markdown, spike first. D-INT-2: retire Dual Pane as a destination once Scratch beside Write ships; its routes open Write. D-INT-3: feedback stays local (append to a feedback note, copy as Markdown). D-INT-4: generic prompt mode means a General enhance mode with no coding or agent assumptions; verify the existing General task and General target options first. D-INT-5: slice order 0, 1, 2, 3, 6, 4, 5, 7. D-INT-6: show build date and revision now; tag 1.8.0 when the release gates pass, then move source to 1.9.0-dev.
 
-Consequences: Slice 0 and Slice 1 start now. Each slice still ships through its own pull request, checks and production verification. Issue Backlog rows were created for the new slices on 2026-10-26.
+Consequences: Slice 0 and Slice 1 start now. At adoption, each slice shipped through a pull request. Current delivery follows [the root guide](../../AGENTS.md), with scoped checks and production verification. Issue Backlog rows were created for the new slices on 2026-10-26.
 
 ---
 

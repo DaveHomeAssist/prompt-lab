@@ -13,6 +13,10 @@ export const ASSUMED_OUTPUT_TOKENS = 800;
 // USD per 1,000,000 tokens. `local: true` means the model runs on the user's
 // machine, so the table estimates the provider charge as zero.
 export const MODEL_PRICE_ESTIMATES = Object.freeze({
+  'claude-fable-5-2': Object.freeze({ provider: 'anthropic', inputPerMillionUsd: 8, outputPerMillionUsd: 40 }),
+  'gpt-6.2-astra': Object.freeze({ provider: 'openai', inputPerMillionUsd: 8, outputPerMillionUsd: 40 }),
+  'gemini-4-carbon': Object.freeze({ provider: 'gemini', inputPerMillionUsd: 4, outputPerMillionUsd: 20 }),
+  'anthropic/claude-fable-5.2': Object.freeze({ provider: 'openrouter', inputPerMillionUsd: 8, outputPerMillionUsd: 40 }),
   'claude-sonnet-4-6': Object.freeze({ provider: 'anthropic', inputPerMillionUsd: 3, outputPerMillionUsd: 15 }),
   'claude-haiku-4-5': Object.freeze({ provider: 'anthropic', inputPerMillionUsd: 1, outputPerMillionUsd: 5 }),
   'claude-opus-4-6': Object.freeze({ provider: 'anthropic', inputPerMillionUsd: 5, outputPerMillionUsd: 25 }),

@@ -1,8 +1,9 @@
+import { DEFAULT_ENHANCE_MODEL } from './constants.js';
 import { useEffect, useState } from 'react';
 import { describeRunEstimate, estimateRunCost } from '../../shared/modelPriceEstimates.js';
 import { getActiveProvider, watchActiveProvider } from './lib/platform.js';
 
-const FALLBACK = Object.freeze({ provider: 'anthropic', model: 'claude-sonnet-4-6' });
+const FALLBACK = Object.freeze({ provider: 'anthropic', model: DEFAULT_ENHANCE_MODEL });
 
 // Extension settings live in chrome.storage.local (extension/options.js) and are
 // read by the background worker. Desktop and web go through the same helper.

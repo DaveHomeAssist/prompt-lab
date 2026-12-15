@@ -32,7 +32,8 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900], [3840, 1080]
     test(`Artwork picker ${width}x${height} ${theme}`, async () => fixture(width, height, async page => {
       if (await page.locator('.pl-app-shell').getAttribute('data-theme') !== theme) await switchTheme(page, theme);
       await expect(page.locator('.pl-app-shell')).toHaveAttribute('data-theme', theme);
-      for (const view of ['List view', 'Tile view', 'Compact view', 'Gallery view']) {
+      for (const [index, view] of ['List view', 'Tile view', 'Compact view', 'Gallery view'].entries()) {
+        const emoji = index % 2 ? '👩🏽‍💻' : '🧪';
         await (await libraryViewButton(page, view)).click();
         await closeLibraryFilters(page);
         const trigger = page.getByRole('button', { name: `Change artwork for ${entry.title}` });
@@ -40,11 +41,12 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900], [3840, 1080]
         await trigger.press('Enter');
         const picker = page.getByRole('dialog', { name: `Artwork for ${entry.title}` });
         await expect(picker).toBeVisible();
-        await picker.getByLabel('Prompt artwork emoji').fill('👩🏽‍💻');
-        await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+        await picker.getByRole('tab', { name: 'Emoji', exact: true }).click();
+        await picker.getByLabel('Prompt artwork emoji').fill(emoji);
         await expect(picker).not.toBeVisible(); await expect(trigger).toBeFocused();
-        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].metadata.artwork.emoji)).toBe('👩🏽‍💻');
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].metadata.artwork.emoji)).toBe(emoji);
         await trigger.click();
+        await picker.getByRole('tab', { name: 'Icons', exact: true }).click();
         await picker.getByRole('button', { name: 'Prompt artwork: Clock', exact: true }).click();
         await page.keyboard.press('Escape'); await expect(picker).not.toBeVisible(); await expect(trigger).toBeFocused();
         const dimensions = await page.evaluate(() => ({ w: document.documentElement.scrollWidth - document.documentElement.clientWidth, h: document.documentElement.scrollHeight - document.documentElement.clientHeight }));
@@ -56,7 +58,7 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900], [3840, 1080]
       const picker = page.getByRole('dialog', { name: `Artwork for ${entry.title}` });
       const box = await picker.boundingBox(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width); expect(box.y + box.height).toBeLessThanOrEqual(height);
       await picker.getByRole('button', { name: 'Clear artwork', exact: true }).click();
-      await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+      await expect(picker).not.toBeVisible();
       await (await libraryViewButton(page, 'Gallery view')).click();
       await closeLibraryFilters(page);
       await page.getByRole('button', { name: `Add image for ${entry.title}` }).click();
@@ -70,9 +72,11 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900], [3840, 1080]
 test('artwork image limits, failed Apply retry, inspector preservation and export', async () => fixture(1440, 900, async page => {
   const originalOwner = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].metadata.owner);
   await page.getByRole('button', { name: `Inspect ${entry.title}` }).click();
+  await page.getByRole('tab', { name: 'Details', exact: true }).click();
   await page.getByLabel('Owner', { exact: true }).fill('Pending owner');
   await page.getByRole('button', { name: `Change artwork for ${entry.title}` }).click();
   const picker = page.getByRole('dialog', { name: `Artwork for ${entry.title}` });
+  await picker.getByRole('tab', { name: 'Image', exact: true }).click();
   const upload = picker.getByLabel('Prompt artwork image');
   await upload.setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
   await expect(picker.getByRole('alert')).toContainText('up to 64 KB');
@@ -108,6 +112,7 @@ for (const [width, height] of [[375,812], [1440,900], [320,256]]) {
     await page.evaluate(() => localStorage.setItem('pl2-recent-artwork', JSON.stringify(['FileText','Folder','Code','Wand2','FlaskConical','BookmarkPlus','Star','Layers','Braces','Zap','Clock','GitBranch'].map(icon => ({ icon, image: '' })))));
     await page.getByRole('button', { name: `Change artwork for ${entry.title}` }).click();
     const picker = page.getByRole('dialog', { name: `Artwork for ${entry.title}` });
+    await picker.getByRole('tab', { name: 'Recent', exact: true }).click();
     await picker.getByRole('button', { name: 'Pin recent Clock', exact: true }).click();
     await expect(picker.getByRole('button', { name: 'Unpin recent Clock' })).toHaveAttribute('aria-pressed', 'true');
     await expect(picker.getByRole('button', { name: 'Unpin recent Clock' })).toBeFocused();
@@ -117,6 +122,7 @@ for (const [width, height] of [[375,812], [1440,900], [320,256]]) {
     await picker.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.reload();
     await page.getByRole('button', { name: `Change artwork for ${entry.title}` }).click();
+    await picker.getByRole('tab', { name: 'Recent', exact: true }).click();
     await expect(picker.getByRole('button', { name: 'Unpin recent Clock' })).toBeVisible();
     await picker.getByRole('button', { name: 'Clear recently used' }).click();
     await expect(picker.getByRole('button', { name: /^Use recent / })).toHaveCount(1);
@@ -125,9 +131,10 @@ for (const [width, height] of [[375,812], [1440,900], [320,256]]) {
     else await second.getByRole('tab', { name: 'Library', exact: true }).click();
     await second.getByRole('button', { name: `Change artwork for ${entry.title}` }).click();
     const secondPicker = second.getByRole('dialog', { name: `Artwork for ${entry.title}` });
+    await secondPicker.getByRole('tab', { name: 'Recent', exact: true }).click();
     await secondPicker.getByRole('button', { name: 'Remove recent Clock', exact: true }).click();
     await expect(picker.getByRole('button', { name: /^Use recent / })).toHaveCount(0);
-    await expect(secondPicker.getByLabel('Prompt artwork emoji')).toBeFocused();
+    await expect(secondPicker.getByRole('tab', { name: 'Recent', exact: true })).toBeFocused();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].metadata.artwork.icon)).toBe('Clock');
     await page.keyboard.press('Escape');
   }));

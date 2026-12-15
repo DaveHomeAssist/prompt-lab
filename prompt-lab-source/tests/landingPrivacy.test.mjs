@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { TELEMETRY_EVENT_SCHEMAS } from '../shared/telemetrySchema.js';
+import { BUG_REPORT_LIMITS } from '../shared/bugReportText.js';
+import { HOSTED_PROVIDER_CATALOGUE } from '../prompt-lab-extension/src/lib/hostedModels.js';
 
 const privacy = await readFile(new URL('../prompt-lab-web/public/privacy.html', import.meta.url), 'utf8');
 const webEntry = await readFile(new URL('../prompt-lab-web/app/main-web.jsx', import.meta.url), 'utf8');
@@ -19,7 +22,11 @@ test('privacy discloses consent-gated, content-free landing attribution', () => 
   assert.match(privacy, /Google Analytics 4/);
   assert.match(privacy, /Google Analytics may set its own cookies after you allow analytics/);
   assert.match(privacy, /same-origin session storage/);
-  assert.match(privacy, /Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are never included/);
+  assert.match(privacy, /Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are not included/);
+  assert.match(privacy, /random device id/);
+  assert.match(privacy, /event name/);
+  assert.match(privacy, /David Robertson, an individual/);
+  assert.doesNotMatch(privacy, /\bnever\b/i);
 });
 
 // M-4: the Data Export section promised "library, experiments, and settings"
@@ -61,8 +68,9 @@ test('privacy discloses Free account billing validation and separates local and 
   assert.doesNotMatch(privacy, /Prompt Lab is open source/);
 });
 
-// PRIV-02: the retention and deletion promises must match the shipped code.
-test('privacy states the 180-day retention and the deletion routes the code ships', async () => {
+// PRIV-02: public copy states the deletion route the code ships. Supabase
+// usage rows name the 90-day purge. The Redis profile TTL stays unnamed.
+test('privacy states neutral retention and the deletion routes the code ships', async () => {
   const store = await readFile(new URL('../api/_lib/telemetryStore.js', import.meta.url), 'utf8');
   const api = await readFile(new URL('../api/telemetry.js', import.meta.url), 'utf8');
   const hook = await readFile(new URL('../prompt-lab-extension/src/hooks/useTelemetryState.js', import.meta.url), 'utf8');
@@ -74,12 +82,84 @@ test('privacy states the 180-day retention and the deletion routes the code ship
   assert.match(hook, /telemetry\?action=withdraw/);
 
   for (const doc of [privacy, extensionPolicy]) {
-    assert.match(doc, /expire 180 days after the last event/);
-    assert.match(doc, /2,000 most recent events/);
-    assert.match(doc, /asks its server to delete the device profile, the contact record created from that device/);
+    assert.match(doc, /as needed to operate the service/);
+    assert.doesNotMatch(doc, /180 days/);
+    assert.doesNotMatch(doc, /2,000 most recent events/);
+    assert.match(doc, /asks its server to delete the device\s+profile, the contact record created from that device/);
+    assert.match(doc, /Limited Use/);
     assert.match(doc, /avbydave@gmail\.com/);
+    assert.match(doc, /David Robertson, an individual/);
     // The public contact address is the only email address the policy names.
     const emails = new Set(doc.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []);
     assert.deepEqual([...emails], ['avbydave@gmail.com']);
   }
+});
+
+function withCommas(value) {
+  return Number(value).toLocaleString('en-US');
+}
+
+test('privacy matches telemetry rows, bug reports, hosted processors, and the current version', async () => {
+  const extensionPolicy = await readFile(new URL('../prompt-lab-extension/PRIVACY_POLICY.md', import.meta.url), 'utf8');
+  const store = await readFile(new URL('../api/_lib/telemetryStore.js', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../api/telemetry.js', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261130120000_telemetry_events.sql', import.meta.url), 'utf8');
+  const bugApi = await readFile(new URL('../api/bug-report.js', import.meta.url), 'utf8');
+  const redaction = await readFile(new URL('../prompt-lab-extension/src/lib/bugReporter.js', import.meta.url), 'utf8');
+  const runtime = await readFile(new URL('../api/_lib/runtimeSafety.js', import.meta.url), 'utf8');
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+
+  assert.match(store, /export const TELEMETRY_RETENTION_DAYS = 90;/);
+  assert.match(store, /country: \/\^\[A-Z\]\{2\}\$\/\.test\(code\) \? code : null/);
+  assert.match(migration, /where day < \(\(timezone\('utc', now\(\)\)\)::date - 90\)/);
+  assert.match(api, /isFeatureEnabled\('PROMPTLAB_TELEMETRY_ENABLED'\)/);
+  assert.match(runtime, /const ENABLED_VALUES = new Set\(\['1', 'true', 'yes', 'on'\]\)/);
+  assert.match(bugApi, /export const GITHUB_REPO = 'DaveHomeAssist\/prompt-lab'/);
+  assert.match(bugApi, /\/api\/bug-report/);
+  assert.match(redaction, /shared\/pii-patterns\.json/);
+  assert.deepEqual(
+    HOSTED_PROVIDER_CATALOGUE.map((provider) => provider.id).filter((id) => id !== 'anthropic'),
+    ['openai', 'gemini', 'openrouter'],
+  );
+
+  for (const doc of [privacy, extensionPolicy]) {
+    const flat = doc.replace(/\s+/g, ' ');
+    assert.match(flat, /Last updated:?\*{0,2} November 30, 2026/);
+    assert.match(flat, /PROMPTLAB_TELEMETRY_ENABLED/);
+    assert.match(flat, /off until it is set/);
+    assert.match(flat, /set to on, true, yes, or 1/);
+    assert.match(flat, /telemetry_events/);
+    assert.match(flat, /two-letter country code/);
+    assert.match(flat, /older than 90 days are deleted/);
+    assert.match(flat, /does not include prompt text, model responses, the session id, an email address, or an IP address/);
+    assert.match(flat, /When Redis is configured/);
+    assert.match(flat, /\/api\/bug-report/);
+    assert.match(flat, /DaveHomeAssist\/prompt-lab/);
+    assert.match(flat, /shared\/pii-patterns\.json/);
+    assert.match(flat, /prefilled GitHub issue/);
+    assert.match(flat, /An email address is optional/);
+    assert.match(flat, /OpenAI, Google Gemini, and OpenRouter/);
+    assert.match(flat, /third-party processor/);
+    assert.match(flat, /operator-managed provider credential on the server/);
+    assert.match(flat, new RegExp(`up to ${BUG_REPORT_LIMITS.summary} characters`));
+    assert.match(flat, new RegExp(`up to ${withCommas(BUG_REPORT_LIMITS.steps)} characters`));
+    assert.match(flat, new RegExp(`up to ${BUG_REPORT_LIMITS.email} characters`));
+    assert.match(flat, new RegExp(`${withCommas(BUG_REPORT_LIMITS.field)} characters`));
+    assert.match(flat, new RegExp(`${BUG_REPORT_LIMITS.libraryTitle} characters`));
+    assert.match(flat, new RegExp(`${BUG_REPORT_LIMITS.context} characters`));
+    assert.match(flat, new RegExp(`${BUG_REPORT_LIMITS.contextShort} characters`));
+    assert.match(flat, new RegExp(`${withCommas(BUG_REPORT_LIMITS.issueBody)} characters`));
+    assert.match(flat, new RegExp(`${withCommas(BUG_REPORT_LIMITS.issueUrlBody)} characters`));
+    for (const eventName of Object.keys(TELEMETRY_EVENT_SCHEMAS)) {
+      assert.match(flat, new RegExp(eventName.replace(/\./g, '\\.')));
+    }
+    assert.doesNotMatch(flat, /180 days/);
+    const emails = new Set(doc.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []);
+    assert.deepEqual([...emails], ['avbydave@gmail.com']);
+  }
+
+  assert.match(privacy, new RegExp(`Prompt Lab v${pkg.version}`));
+  assert.doesNotMatch(privacy, /v1\.7\.1/);
+  assert.equal(pkg.version, '1.9.0');
+  assert.doesNotMatch(privacy, /\bnever\b/i);
 });

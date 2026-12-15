@@ -12,8 +12,8 @@ import {
   persistTelemetryEvent,
   TelemetryRequestError,
 } from './_lib/telemetryStore.js';
-import { assertProductionConfig } from './_lib/assertProductionConfig.js';
-import { corsRejectionResponse } from './_lib/allowedOrigins.js';
+import { hasTelemetryStoreConfig } from './_lib/assertProductionConfig.js';
+import { TAURI_SHELL_ORIGINS, corsRejectionResponse, getRequestOrigin, isAllowedRequestOrigin } from './_lib/allowedOrigins.js';
 import { isExternalFetchTimeout, isFeatureEnabled } from './_lib/runtimeSafety.js';
 
 // Terminal response for telemetry-off deployments: clients must treat this as
@@ -69,9 +69,13 @@ async function handleWithdrawal(request) {
 }
 
 export default async function handler(request) {
-  // Same origin policy as /api/proxy: unlisted (or missing) origins are
-  // rejected before any body is read, and never receive Allow-Origin.
-  const corsRejection = corsRejectionResponse(request);
+  // Same origin policy as /api/proxy, plus the desktop webview origins.
+  // Unlisted (or missing) origins are rejected before any body is read, and
+  // never receive Allow-Origin.
+  const origin = getRequestOrigin(request);
+  const corsRejection = isAllowedRequestOrigin(request) || TAURI_SHELL_ORIGINS.has(origin)
+    ? null
+    : corsRejectionResponse(request);
   if (corsRejection) return corsRejection;
 
   if (request.method === 'OPTIONS') return optionsResponse(request);
@@ -87,9 +91,9 @@ export default async function handler(request) {
     return telemetryDisabledResponse('Telemetry is disabled.', request);
   }
 
-  try {
-    assertProductionConfig({ durableStore: true });
-  } catch {
+  // Production fails closed until Redis or the Supabase usage table is configured.
+  // Outside production the store falls back to the console when neither is set.
+  if (process.env.NODE_ENV === 'production' && !hasTelemetryStoreConfig()) {
     return telemetryDisabledResponse('Telemetry storage is not configured.', request);
   }
 
@@ -126,7 +130,9 @@ export default async function handler(request) {
         })
       : normalizeTelemetryEvent(body);
 
-    const result = await persistTelemetryEvent(payload, telemetryConfig);
+    const result = await persistTelemetryEvent(payload, telemetryConfig, {
+      country: request.headers.get('x-vercel-ip-country'),
+    });
     return jsonResponse(result, 200, {
       'X-RateLimit-Remaining': String(rateLimit.remaining),
     }, request);

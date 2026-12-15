@@ -157,6 +157,20 @@ describe('Library drawer width', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '160');
   });
 
+  it('uses the closed phone drawer when the rail is a covering sheet', () => {
+    window.matchMedia = vi.fn().mockImplementation(query => ({
+      matches: String(query).includes('max-width: 700px'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    renderLibrary({ compact: false });
+    expect(document.getElementById('library-drawer')).toHaveAttribute('hidden');
+    expect(screen.getByRole('button', { name: 'Show Library drawer' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Library views' })).toBeNull();
+    delete window.matchMedia;
+  });
+
   it('has no handle while the drawer is hidden or on phone layouts', () => {
     localStorage.setItem('pl2-library-drawer', 'false');
     renderLibrary();

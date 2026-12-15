@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import MarkdownPreview from './MarkdownPreview.jsx';
 import HostedQuotaBadge from './HostedQuotaBadge.jsx';
+import ProviderModelControl from './ProviderModelControl.jsx';
 
 export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, onUseReply, onOpenSettings }) {
   const end = useRef(null);
@@ -30,6 +31,7 @@ export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, 
       <div className="pl-chat-context">
         <div className="pl-chat-heading"><strong>Think it through</strong><button type="button" onClick={chat.clear} className="ui-control pl-secondary-button">New chat</button></div>
         <p className={m.textSub}>Chat stays in this page session. Reload clears it.</p>
+        <ProviderModelControl m={m} disabled={chat.loading} />
         <button type="button" className="pl-text-button" onClick={onOpenSettings}>Provider Settings</button>
         <label><input type="checkbox" checked={chat.includePrompt} onChange={event => chat.setIncludePrompt(event.target.checked)} /> Include current prompt</label>
         <p className={m.textSub}>Changing prompt context starts a new chat.</p>
