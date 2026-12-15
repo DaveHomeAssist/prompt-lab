@@ -61,3 +61,14 @@ test('the Library loads the PromptLab app library on start and never writes to i
   assert.match(html, /const synced = syncFromApp\(\);/);
   assert.doesNotMatch(html, /localStorage\.(setItem|removeItem|clear)\b/, 'the Library must only read the app library');
 });
+
+test('Thread Namer defaults to current OpenAI and Gemini models with a generous output budget', async () => {
+  const html = await readFile(new URL('thread-namer.html', prototypesUrl), 'utf8');
+  assert.match(html, /openai: \[\s*\{ id: 'gpt-6\.2-astra'/);
+  assert.match(html, /gemini: \[\s*\{ id: 'gemini-4-carbon'/);
+  assert.match(html, /const OUTPUT_TOKENS = 32000;/);
+  assert.match(html, /const CUSTOM_OUTPUT_TOKENS = 8192;/, 'custom models get a cap older models accept');
+  assert.equal((html.match(/gpt-4\.1-mini|gemini-2\.5-flash/g) || []).length, 2, 'the retired IDs appear only in RETIRED_DEFAULTS');
+  assert.doesNotMatch(html, /effort: 'low'/);
+});
+

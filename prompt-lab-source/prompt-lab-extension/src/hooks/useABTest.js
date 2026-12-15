@@ -1,3 +1,4 @@
+import { DEFAULT_ENHANCE_MODEL } from '../constants.js';
 import { useEffect, useRef, useState } from 'react';
 import { callModel } from '../api.js';
 import { extractTextFromAnthropic, isTransientError } from '../promptUtils.js';
@@ -140,7 +141,7 @@ export default function useABTest({ notify, profileSendRef }) {
     const selection = abProviders[id] ? { ...abProviders[id] } : null;
     const source = abSource[id] ? { ...abSource[id] } : null;
     const payload = applyProfilePreamble({
-      model: selection?.model || 'claude-sonnet-4-6', max_tokens: outputBudget,
+      model: selection?.model || DEFAULT_ENHANCE_MODEL, max_tokens: outputBudget,
       messages: [{ role: 'user', content: state.prompt }],
       ...(selection?.provider ? { provider: selection.provider } : {}),
     }, profileSendRef?.current?.profile, { disabled: Boolean(profileSendRef?.current?.disabled) }).payload;

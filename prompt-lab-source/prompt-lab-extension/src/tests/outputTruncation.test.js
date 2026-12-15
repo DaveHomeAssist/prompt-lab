@@ -4,7 +4,7 @@ import { callProvider as callExtensionProvider } from '../../extension/lib/provi
 import { parseEnhancedPayload, stitchContinuation } from '../promptUtils.js';
 import { normalizeError } from '../lib/errorTaxonomy.js';
 import {
-  hostedOutputCap, isOutputTruncated, maxOutputTokens, nextOutputBudget, responseWasTruncated,
+  hostedOutputCap, hostedSharedOutputCap, isOutputTruncated, maxOutputTokens, nextOutputBudget, responseWasTruncated,
 } from '../../../shared/outputLimits.js';
 
 const CUT = '{"schema_version":2,"primary_id":"expanded","enhanced":"# handle-intake and route the request';
@@ -195,6 +195,11 @@ describe('output budgets stay inside published limits', () => {
     expect(hostedOutputCap('claude-sonnet-4-6', '16384')).toBe(16384);
     expect(hostedOutputCap('claude-sonnet-4-6', '200000')).toBe(128000);
     expect(hostedOutputCap('claude-3-haiku')).toBe(4096);
+    expect(hostedSharedOutputCap('anthropic', 'claude-sonnet-4-6')).toBe(8192);
+    expect(hostedSharedOutputCap('openai', 'gpt-4o-mini')).toBe(8192);
+    expect(hostedSharedOutputCap('openai', 'gpt-4o-mini', '16384')).toBe(16384);
+    expect(hostedSharedOutputCap('gemini', 'gemini-2.5-flash')).toBe(8192);
+    expect(hostedSharedOutputCap('openrouter', 'openai/gpt-4o-mini', '200000')).toBe(16384);
     expect(maxOutputTokens('ollama', 'llama3.2')).toBe(32768);
   });
 });

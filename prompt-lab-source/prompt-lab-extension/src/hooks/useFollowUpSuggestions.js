@@ -37,6 +37,11 @@ export default function useFollowUpSuggestions({ raw, enhanced, source = null })
     const sourceSnapshot = source ? JSON.parse(JSON.stringify(source)) : { kind: enhanced ? 'enhanced-prompt' : 'draft-prompt' };
     const execute = async (approvedPayload) => {
       if (owner.current !== ownerKey || active.current) return;
+      try {
+        window.dispatchEvent(new CustomEvent('promptlab:usage-event', { detail: { event: 'follow_up_run' } }));
+      } catch {
+        // Usage recording is optional; the suggestion request still runs.
+      }
       const attempt = { id: crypto.randomUUID(), controller: new AbortController() };
       active.current = attempt;
       const isCurrent = () => active.current === attempt && owner.current === ownerKey && !attempt.controller.signal.aborted;

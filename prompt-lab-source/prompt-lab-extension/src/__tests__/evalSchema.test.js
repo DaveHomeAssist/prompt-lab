@@ -31,6 +31,29 @@ describe('normalizeTestCaseRecord', () => {
     expect(record.expectedTraits).toEqual(['concise', 'clear']);
     expect(record.expectedExclusions).toEqual(['verbose']);
   });
+
+  it('keeps a contract name and uses it as the title when title is absent', () => {
+    const record = normalizeTestCaseRecord({
+      id: 'contract-case',
+      promptId: 'contract-parent',
+      input: 'Synthetic incident',
+      name: 'Incident',
+      createdAt: '2026-07-27T09:19:00.123Z',
+      updatedAt: '2026-07-27T09:19:00.123Z',
+    });
+    expect(record.name).toBe('Incident');
+    expect(record.title).toBe('Incident');
+    expect(record.promptId).toBe('contract-parent');
+    expect(record.input).toBe('Synthetic incident');
+    expect(record.createdAt).toBe('2026-07-27T09:19:00.123Z');
+    expect(record.updatedAt).toBe('2026-07-27T09:19:00.123Z');
+  });
+
+  it('does not invent a name for title-only records', () => {
+    const record = normalizeTestCaseRecord({ title: 'Handoff', input: 'x' });
+    expect(record.title).toBe('Handoff');
+    expect(record.name).toBeUndefined();
+  });
 });
 
 describe('filterEvalRuns', () => {

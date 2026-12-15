@@ -25,6 +25,7 @@ test('renames from the card and inspector and keeps unrelated Details edits', as
   await page.goto('/app/#/library');
   await titleText(page).click();
   await expect(heading(page)).toBeVisible();
+  await page.getByRole('tab', { name: 'Details', exact: true }).click();
   const purpose = page.getByRole('textbox', { name: 'Purpose' });
   const detailsTitle = page.getByRole('textbox', { name: 'Title', exact: true });
   await purpose.fill('Unsaved purpose');
@@ -49,6 +50,7 @@ test('renames from the card and inspector and keeps unrelated Details edits', as
   await expect(purpose).toHaveValue('Unsaved purpose');
   await page.reload();
   await card(page, 'Final release review').click();
+  await page.getByRole('tab', { name: 'Details', exact: true }).click();
   await expect(detailsTitle).toHaveValue('Final release review');
   await expect(purpose).toHaveValue('Release QA');
   expect(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth && document.documentElement.scrollHeight === innerHeight)).toBe(true);

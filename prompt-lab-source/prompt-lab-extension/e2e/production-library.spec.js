@@ -105,6 +105,10 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
 
       // Verify the deployed inspector using only this disposable synthetic profile.
       await page.getByRole('button', { name: 'Inspect QA Alpha', exact: true }).click();
+      // Selecting a prompt opens Content (latest enhanced text) first; the
+      // editable metadata and its Save details action live under Details.
+      await expect(page.locator('#library-inspector-panel')).toContainText('Latest enhanced');
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       const details = page.locator('#library-inspector-panel');
       const saveDetails = page.locator('.pl-library-inspector').getByRole('button', { name: 'Save details', exact: true });
       const saveBox = await saveDetails.boundingBox();
@@ -121,34 +125,37 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       await page.reload();
       await expect(page.getByTestId('global-new-prompt')).toBeVisible();
       await page.getByRole('button', { name: 'Inspect QA Alpha', exact: true }).click();
+      await page.getByRole('tab', { name: 'Details', exact: true }).click();
       await expect(page.locator('#library-inspector-panel').getByRole('textbox', { name: 'Purpose', exact: true })).toHaveValue('Navigation and inspector placement');
       await page.getByRole('button', { name: 'Close prompt inspector', exact: true }).click();
       console.info(`[production-library ${viewport.width}] top Save details, sticky reachability and metadata reload passed`);
 
       // Artwork acceptance uses only this disposable browser's synthetic Library.
       const artworkTrigger = page.getByRole('button', { name: 'Change artwork for QA Alpha', exact: true });
-      for (const view of ['List view', 'Tile view', 'Compact view', 'Gallery view']) {
+      for (const [index, view] of ['List view', 'Tile view', 'Compact view', 'Gallery view'].entries()) {
+        const emoji = index % 2 ? '👩🏽‍💻' : '🧪';
         await page.getByRole('button', { name: view, exact: true }).click();
         await artworkTrigger.focus(); await artworkTrigger.press('Enter');
         const artworkDialog = page.getByRole('dialog', { name: 'Artwork for QA Alpha', exact: true });
-        await artworkDialog.getByLabel('Prompt artwork emoji').fill('👩🏽‍💻');
-        await artworkDialog.getByRole('button', { name: 'Apply', exact: true }).click();
+        await artworkDialog.getByRole('tab', { name: 'Emoji', exact: true }).click();
+        await artworkDialog.getByLabel('Prompt artwork emoji').fill(emoji);
         await expect(artworkDialog).toHaveCount(0); await expect(artworkTrigger).toBeFocused();
-        expect((await storedState(page)).library.find(row => row.id === 'qa-alpha').metadata.artwork.emoji).toBe('👩🏽‍💻');
+        expect((await storedState(page)).library.find(row => row.id === 'qa-alpha').metadata.artwork.emoji).toBe(emoji);
         await artworkTrigger.click(); await page.keyboard.press('Escape');
         await expect(artworkDialog).toHaveCount(0); await expect(artworkTrigger).toBeFocused();
       }
       await page.getByRole('button', { name: 'List view', exact: true }).click();
       await page.getByRole('button', { name: 'Change artwork for QA Beta', exact: true }).click();
       const reuseDialog = page.getByRole('dialog', { name: 'Artwork for QA Beta', exact: true });
+      await reuseDialog.getByRole('tab', { name: 'Recent', exact: true }).click();
       await reuseDialog.getByRole('button', { name: 'Pin recent 👩🏽‍💻', exact: true }).click();
       await expect(reuseDialog.getByRole('button', { name: 'Unpin recent 👩🏽‍💻', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await reuseDialog.getByRole('button', { name: 'Use recent 👩🏽‍💻', exact: true }).click();
-      await reuseDialog.getByRole('button', { name: 'Apply', exact: true }).click();
       await expect(reuseDialog).toHaveCount(0);
       expect((await storedState(page)).library.find(row => row.id === 'qa-beta').metadata.artwork.emoji).toBe('👩🏽‍💻');
       expect((await storedState(page)).library.find(row => row.id === 'qa-beta').metadata.artwork).not.toHaveProperty('pinned');
       await page.getByRole('button', { name: 'Change artwork for QA Beta', exact: true }).click();
+      await reuseDialog.getByRole('tab', { name: 'Recent', exact: true }).click();
       await reuseDialog.getByRole('button', { name: 'Remove recent 👩🏽‍💻', exact: true }).click();
       await expect(reuseDialog.getByRole('button', { name: 'Use recent 👩🏽‍💻', exact: true })).toHaveCount(0);
       await reuseDialog.getByRole('button', { name: 'Cancel', exact: true }).click();

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { ARTIFACT_DIR } from './artifact-dir.js';
 
 // Local twin of the generation-defaults check in
 // prompt-lab-extension/e2e/production-activation.spec.js.
@@ -11,7 +12,6 @@ import { expect, test } from '@playwright/test';
 // the removed "Format source as JSON" control must stay out of the panel.
 // Copy as… remains, and its accessible name includes "JSON messages".
 
-const ARTIFACT_DIR = '/opt/cursor/artifacts';
 
 for (const width of [375, 1440]) {
   test(`restored generation defaults stay in the panel at ${width}px`, async ({ page }) => {
@@ -26,12 +26,15 @@ for (const width of [375, 1440]) {
     await page.goto('/app/');
     await expect(page.getByTestId('prompt-input')).toBeVisible();
 
+    await expect(page.getByRole('radio', { name: 'General' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Image' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Code' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'API provider' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Expanded' })).toBeChecked();
+    await expect(page.getByRole('radiogroup', { name: 'Preferred primary candidate' }).getByRole('radio')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
     const generationOptions = page.locator('details').filter({ hasText: 'Generation options' });
     await generationOptions.locator('summary').click();
-    const strategies = generationOptions.getByLabel('Preferred primary candidate');
-    await expect(strategies).toHaveValue('expanded');
-    await expect(strategies.locator('option')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
-    await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).not.toBeChecked();
+    await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).toBeChecked();
     await expect(generationOptions.getByRole('button', { name: 'Shorten source' })).toBeVisible();
     await expect(generationOptions.getByRole('button', { name: /JSON/i })).toHaveCount(0);
 

@@ -44,10 +44,10 @@ describe('useABTest', () => {
     });
     await act(async () => { await Promise.all([result.current.runAB('a'), result.current.runAB('b')]); });
     expect(callModel).toHaveBeenNthCalledWith(1, {
-      model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: 'Prompt A' }],
+      model: 'claude-fable-5-2', max_tokens: 4096, messages: [{ role: 'user', content: 'Prompt A' }],
     }, { signal: expect.any(AbortSignal) });
     expect(callModel).toHaveBeenNthCalledWith(2, {
-      model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: 'Prompt B' }],
+      model: 'claude-fable-5-2', max_tokens: 4096, messages: [{ role: 'user', content: 'Prompt B' }],
     }, { signal: expect.any(AbortSignal) });
     expect(result.current.abA.response).toBe('Response for A');
     expect(result.current.abB.response).toBe('Response for B');

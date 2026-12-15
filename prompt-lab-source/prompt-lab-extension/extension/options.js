@@ -1,3 +1,4 @@
+import { needsReasoningTestBudget } from './lib/modelDefaults.js';
 import { DEFAULTS, PROVIDER_SETTINGS_KEYS, VALID_PROVIDERS, migrateLegacyDefaults } from './lib/providerRegistry.js';
 
 const els = {
@@ -181,15 +182,15 @@ function loadSettings() {
 
       // Anthropic
       if (storedKeys.apiKey) els.anthropicKey.placeholder = maskKey(storedKeys.apiKey);
-      if (store.anthropicModel) els.anthropicModel.value = store.anthropicModel;
+      els.anthropicModel.value = store.anthropicModel || DEFAULTS.anthropicModel;
 
       // OpenAI
       if (storedKeys.openaiApiKey) els.openaiKey.placeholder = maskKey(storedKeys.openaiApiKey);
-      if (store.openaiModel) els.openaiModel.value = store.openaiModel;
+      els.openaiModel.value = store.openaiModel || DEFAULTS.openaiModel;
 
       // Gemini
       if (storedKeys.geminiApiKey) els.geminiKey.placeholder = maskKey(storedKeys.geminiApiKey);
-      if (store.geminiModel) els.geminiModel.value = store.geminiModel;
+      els.geminiModel.value = store.geminiModel || DEFAULTS.geminiModel;
 
       // OpenRouter
       if (storedKeys.openrouterApiKey) els.openrouterKey.placeholder = maskKey(storedKeys.openrouterApiKey);
@@ -314,9 +315,10 @@ async function testConnection() {
   setStatus('Testing…', 'warn');
 
   try {
+    const model = getActiveModel();
     const payload = {
-      model: getActiveModel(),
-      max_tokens: 16,
+      model,
+      max_tokens: needsReasoningTestBudget(model) ? 2048 : 16,
       messages: [{ role: 'user', content: 'Reply with exactly: ok' }],
     };
 
@@ -354,7 +356,7 @@ function getActiveModel() {
     case 'gemini': return els.geminiModel.value;
     case 'openrouter': return els.openrouterModel.value.trim() || DEFAULTS.openrouterModel;
     case 'ollama': return getOllamaModelValue();
-    default: return 'claude-sonnet-4-6';
+    default: return DEFAULTS.anthropicModel;
   }
 }
 

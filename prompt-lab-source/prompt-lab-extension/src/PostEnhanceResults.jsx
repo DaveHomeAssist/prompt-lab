@@ -48,9 +48,12 @@ export default function PostEnhanceResults({
   saveBarTarget = null,
 }) {
   const assumptionsHeadingRef = useRef(null);
+  const keepResultRef = useRef(null);
   const [view, setView] = useState('improved');
   const [preview, setPreview] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [assumptionsOpen, setAssumptionsOpen] = useState(true);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(null);
   const [showFullSummary, setShowFullSummary] = useState(false);
   const savePendingRef = useRef(false);
@@ -80,6 +83,15 @@ export default function PostEnhanceResults({
     });
   }, [lastSaveReceipt, editingId]);
   useEffect(() => setShowFullSummary(false), [normalized.runId]);
+  useEffect(() => {
+    if (confirmClose) keepResultRef.current?.focus();
+  }, [confirmClose]);
+  const revealAssumptions = () => {
+    setAssumptionsOpen(true);
+    const heading = assumptionsHeadingRef.current;
+    heading?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    heading?.focus?.({ preventScroll: true });
+  };
   const saving = Boolean(lib?.saving || saveFeedback?.state === 'pending');
   const changedSinceSave = saveFeedback?.state === 'saved' && (
     saveFeedback.content !== selected.content || saveFeedback.raw !== raw
@@ -185,7 +197,7 @@ export default function PostEnhanceResults({
       <header className="pl-results-verdict">
         <span className="sr-only">Results</span>
         <div className="min-w-0">
-          <p className="pl-eyebrow">What changed</p><h2 id="result-verdict-title" className={`pl-result-summary${summaryClamped && !showFullSummary ? ' is-clamped' : ''}`}>{visibleVerdict}</h2>
+          <p className="pl-eyebrow">What changed</p><h2 id="result-verdict-title" tabIndex={-1} className={`pl-result-summary${summaryClamped && !showFullSummary ? ' is-clamped' : ''}`}>{visibleVerdict}</h2>
           {summaryClamped && <button type="button" className="pl-text-button" aria-expanded={showFullSummary} onClick={() => setShowFullSummary(value => !value)}>{showFullSummary ? 'Show less' : 'Show full summary'}</button>}
           <div className="pl-result-metrics" aria-label="Run details">
             {provider && <span>{provider}</span>}{model && <span>{model}</span>}
@@ -202,11 +214,7 @@ export default function PostEnhanceResults({
               <button
                 type="button"
                 data-testid="review-assumptions"
-                onClick={() => {
-                  const heading = assumptionsHeadingRef.current;
-                  heading?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-                  heading?.focus?.({ preventScroll: true });
-                }}
+                onClick={revealAssumptions}
                 className="pl-secondary-button"
               >
                 <Ic n="Eye" size={13} /> Review assumptions · {assumptions.length}
@@ -221,7 +229,6 @@ export default function PostEnhanceResults({
           {normalized.schemaVersion === 2 && normalized.candidates.length === 1 && ['expanded', 'refined', 'rebuilt'].includes(primaryId) && (
             <button type="button" className="pl-secondary-button" onClick={() => enhance(undefined, { options: { alternatives: true } })}>Re-run with alternatives</button>
           )}
-          <button type="button" onClick={dismiss} className="pl-icon-button" aria-label="Discard results and keep them available to restore"><Ic n="X" size={15} /></button>
         </div>
       </header>
       <div className={`pl-results-body ${compact ? 'is-compact' : ''}${normalized.candidates.length === 1 ? ' is-single' : ''}`}>
@@ -288,13 +295,18 @@ export default function PostEnhanceResults({
           {!normalized.partial && normalized.metadataIncomplete && <p role="status" data-testid="metadata-incomplete-notice" className="pl-result-notice">The prompt above is complete, but supporting metadata was cut off. Review the full diff; assumptions and change notes may be missing.{hostedCap && normalized.requestedOutputTokens && hostedCap < normalized.requestedOutputTokens ? ` (hosted cap ${hostedCap.toLocaleString()} tokens; this run asked for ${normalized.requestedOutputTokens.toLocaleString()}).` : ''} <button type="button" className="pl-text-button" onClick={() => setView('changes')}>Open diff</button></p>}
           {view === 'compare' && <div id="result-panel-compare" role="tabpanel" aria-labelledby="result-tab-compare" className="pl-side-by-side"><div><p className="pl-eyebrow">Original</p><pre>{raw}</pre></div><div><p className="pl-eyebrow">{selected.label}</p><pre>{selected.content}</pre></div></div>}
           {assumptions.length > 0 && (
-            <section className="pl-result-section">
-              <div className="pl-section-heading"><div><p className="pl-eyebrow">Assumptions</p><h3 ref={assumptionsHeadingRef} tabIndex={-1}>Review what the model inferred</h3></div><span>{assumptions.length}</span></div>
-              <div className="pl-assumption-list">{assumptions.map(assumption => {
+            <section className="pl-result-section" id="result-assumptions">
+              <div className="pl-section-heading">
+                <div><p className="pl-eyebrow">Assumptions</p><h3 ref={assumptionsHeadingRef} tabIndex={-1}>Review what the model inferred</h3></div>
+                <button type="button" className="pl-secondary-button" data-testid="hide-assumptions" aria-expanded={assumptionsOpen} aria-controls="result-assumption-list" onClick={() => setAssumptionsOpen(open => !open)}>
+                  {assumptionsOpen ? 'Hide assumptions' : 'Show assumptions'} · {assumptions.length}
+                </button>
+              </div>
+              {assumptionsOpen && <div id="result-assumption-list" className="pl-assumption-list">{assumptions.map(assumption => {
                 const hasStructuredEdit = reversibleEdits.some(edit => edit.after === assumption.addedText);
                 const canRevert = !hasStructuredEdit && Boolean(assumption.addedText && selected.content.includes(assumption.addedText));
                 return <div key={assumption.id} className="pl-assumption-row"><p>{assumption.text}</p>{assumption.addedText && <button type="button" disabled={!canRevert} onClick={() => revertAssumption(assumption)}>{hasStructuredEdit ? 'Managed below' : 'Revert'}</button>}</div>;
-              })}</div>
+              })}</div>}
             </section>
           )}
           {reversibleEdits.length > 0 && (
@@ -311,6 +323,30 @@ export default function PostEnhanceResults({
               <li key={run.id}><span>{new Date(run.createdAt || run.timestamp || Date.now()).toLocaleString()}</span><strong>{run.selectedCandidateId || run.mode || run.status || 'enhance'}</strong><small>{run.provider || 'provider'}{run.model ? ` · ${run.model}` : ''}</small></li>
             ))}</ol></details>
           )}
+          <div className="pl-result-dismiss" data-testid="result-dismiss">
+            {confirmClose ? (
+              <div
+                role="group"
+                aria-label="Confirm closing the whole result"
+                className="pl-result-close-confirm"
+                onKeyDown={event => {
+                  if (event.key !== 'Escape') return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setConfirmClose(false);
+                }}
+              >
+                <p id="close-result-title">Close the whole result?</p>
+                <p>This hides every candidate. You can restore it from the recovery banner. Hiding assumptions leaves the result in place.</p>
+                <div className="pl-result-close-actions">
+                  <button type="button" ref={keepResultRef} className="pl-secondary-button" onClick={() => setConfirmClose(false)}>Keep result</button>
+                  <button type="button" className="pl-secondary-button" onClick={() => { setConfirmClose(false); dismiss?.(); }}>Close the whole result</button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="pl-secondary-button" data-testid="close-result" onClick={() => setConfirmClose(true)}>Close result</button>
+            )}
+          </div>
         </div>
       </div>
 

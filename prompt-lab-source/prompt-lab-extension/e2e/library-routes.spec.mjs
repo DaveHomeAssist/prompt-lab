@@ -289,48 +289,56 @@ test('R25 inspector opens with all seven tabs and closes', async () => withPanel
 // ── Row 26 · Edit metadata ────────────────────────────────────────────────
 test('R26 Save details persists metadata edits', async () => withPanel({}, async ({ page }) => {
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   await purposeField(page).fill('Edited purpose');
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect.poll(async () => (await stored(page)).find(entry => entry.id === 'bravo')?.metadata?.purpose).toBe('Edited purpose');
   await reloadIntoLibrary(page);
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   await expect(purposeField(page)).toHaveValue('Edited purpose');
 }));
 
 test('R26 @finding switching prompts keeps or warns about unsaved details', async () => withPanel({}, async ({ page, dialogs }) => {
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   await purposeField(page).fill('Unsaved purpose');
   await inspect(page, 'Delta archive');
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   const kept = await purposeField(page).inputValue() === 'Unsaved purpose';
   expect(kept || dialogs.length > 0, `draft kept: ${kept}, dialogs: ${JSON.stringify(dialogs)}`).toBe(true);
 }));
 
 test('R26 @finding closing the inspector keeps or warns about unsaved details', async () => withPanel({}, async ({ page, dialogs }) => {
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   await purposeField(page).fill('Unsaved purpose');
   await page.getByRole('button', { name: 'Close prompt inspector' }).click();
   await inspect(page, 'Bravo checklist');
+  await inspectorTab(page, 'Details').click();
   const kept = await purposeField(page).inputValue() === 'Unsaved purpose';
   expect(kept || dialogs.length > 0, `draft kept: ${kept}, dialogs: ${JSON.stringify(dialogs)}`).toBe(true);
 }));
 
 test('R26 @finding toggling Favorite in the inspector keeps unsaved details', async () => withPanel({}, async ({ page }) => {
   await inspect(page, 'Alpha handoff');
+  await inspectorTab(page, 'Details').click();
   await purposeField(page).fill('Unsaved purpose');
   await page.locator('.pl-library-inspector footer').getByRole('button', { name: 'Unfavorite prompt' }).click();
   await expect(purposeField(page)).toHaveValue('Unsaved purpose');
 }));
 
 // ── Rows 27 to 30 · Inspector tabs ────────────────────────────────────────
-test('R27 Content tab shows original and saved output', async () => withPanel({}, async ({ page }) => {
+test('R27 selecting a prompt opens Content with the latest enhanced text first', async () => withPanel({}, async ({ page }) => {
   await inspect(page, 'Alpha handoff');
-  await inspectorTab(page, 'Content').click();
+  await expect(inspectorTab(page, 'Content')).toHaveAttribute('aria-selected', 'true');
   const panel = page.locator('#library-inspector-panel');
+  await expect(panel.getByLabel('Prompt preview')).toContainText('Write a production handoff for {{show}}.');
+  await expect(panel.getByRole('button', { name: 'Copy enhanced' })).toBeVisible();
+  await panel.getByText('Original prompt', { exact: true }).click();
   await expect(panel).toContainText('Write the handoff for {{show}}.');
-  await expect(panel).toContainText('Write a production handoff for {{show}}.');
   await expect(panel.getByRole('button', { name: 'Copy original' })).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Copy output' })).toBeVisible();
 }));
 
 test('R28 Variables, Variants and Notes tabs render seeded content', async () => withPanel({}, async ({ page }) => {

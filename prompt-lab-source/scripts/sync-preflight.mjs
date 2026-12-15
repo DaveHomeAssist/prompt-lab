@@ -194,7 +194,8 @@ export async function runSyncPreflight({
     }
     for (const name of publicTables) {
       const rel = name.slice('public.'.length);
-      const checked = await probe(`${browserUrl}/rest/v1/${rel}?select=user_id&limit=0`, { headers });
+      const column = rel === 'telemetry_events' ? 'install_id' : 'user_id';
+      const checked = await probe(`${browserUrl}/rest/v1/${rel}?select=${column}&limit=0`, { headers });
       if (!checked) break;
       const { response, text } = checked;
       const code = responseJson(text)?.code;
@@ -258,7 +259,7 @@ export async function runSyncPreflight({
       from pg_catalog.pg_class c
       join pg_catalog.pg_namespace n on n.oid = c.relnamespace
       where c.relkind = 'r'
-        and ((n.nspname = 'public' and c.relname in ('sync_items', 'sync_conflicts'))
+        and ((n.nspname = 'public' and c.relname in ('sync_items', 'sync_conflicts', 'telemetry_events'))
           or (n.nspname = 'sync' and c.relname in ('settings', 'rate', 'egress', 'accounts')))
     `);
     const policyResponse = await query(`

@@ -1,3 +1,4 @@
+import { DEFAULT_ENHANCE_MODEL } from '../../constants.js';
 // Build and read a highlight enhance using the same generation prompt, output
 // budget, and response parser as Create. The caller supplies the provider
 // call (the extension worker uses extension/lib/providers.js; desktop uses
@@ -38,7 +39,7 @@ export function buildHighlightPayload(text, generation, route = {}) {
     ...normalizeGenerationOptions(generation),
   });
   const provider = route.provider || 'anthropic';
-  const model = route.model || 'claude-sonnet-4-6';
+  const model = route.model || DEFAULT_ENHANCE_MODEL;
   return {
     model,
     max_tokens: generationOutputBudget(text, options, { provider, model }),

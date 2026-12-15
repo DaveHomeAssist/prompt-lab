@@ -11,7 +11,7 @@ The extension, hosted `/app/` workbench, and Tauri desktop app reuse the same Re
 - Rule-based prompt linting with quick-fix suggestions
 - PII scanning and redaction before send
 - Prompt library with tags, search, collections, and drag-and-drop reorder
-- A/B prompt testing with side-by-side comparison
+- Compare, with side-by-side prompt testing
 - Drag-and-drop prompt composer
 - Experiment history with IndexedDB persistence
 - Variable templates with fill-before-send
@@ -104,7 +104,6 @@ The GitHub Pages workflow still builds the generated `docs/` mirror, but product
 - Landing: <https://promptlab.tools/>
 - Web app: <https://promptlab.tools/app/>
 - Current shared package/source version: `1.7.1` (unreleased)
-- Next feature release: `1.8.0` (promotion blocked on the release-versioning controls)
 - Latest source tag: `v1.7.0`
 - Latest GitHub Release: `v1.5.0-desktop-preview` (prerelease)
 

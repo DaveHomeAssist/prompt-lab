@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderDefaults {
-    static let model = "claude-sonnet-4-6"
+    static let model = "claude-fable-5-2"
     static let maxTokens = 4_096
     static let temperature = 0.4
 }

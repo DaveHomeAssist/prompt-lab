@@ -34,8 +34,7 @@ export default function ArtworkPopover({ entry, trigger, onSave, onClose }) {
     window.addEventListener('resize', place);
     return () => { observer.disconnect(); window.removeEventListener('resize', place); dialog.close(); trigger?.isConnected && trigger.focus(); };
   }, [trigger]);
-  // Emoji picks and clears are queued so a following Apply cannot overlap the
-  // library write. Icon and image drafts still wait for Apply.
+  // Emoji actions close after the write succeeds. Icon and image drafts wait for Apply.
   const persist = (artwork, { close = false } = {}) => {
     pendingSaves.current += 1;
     savingRef.current = true;
@@ -64,12 +63,10 @@ export default function ArtworkPopover({ entry, trigger, onSave, onClose }) {
     return run;
   };
   const updateDraft = (artwork, meta) => {
-    const previous = safeArtwork(draftRef.current);
     const next = safeArtwork(artwork);
     draftRef.current = next;
     setDraft(next);
-    if (!meta?.emojiCommit || (previous.emoji || '') === (next.emoji || '')) return;
-    void persist(next);
+    if (meta?.emojiCommit) void persist(next, { close: true });
   };
   const apply = () => {
     if (!ready) return;
@@ -77,8 +74,10 @@ export default function ArtworkPopover({ entry, trigger, onSave, onClose }) {
   };
   return createPortal(<dialog ref={dialogRef} className="pl-artwork-popover" aria-label={`Artwork for ${entry.title}`} onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); if (!savingRef.current) onClose(); } }} onCancel={event => { event.preventDefault(); if (!savingRef.current) onClose(); }}>
     <header><strong>Prompt artwork</strong><span>{entry.title}</span></header>
-    <ArtworkControls value={draft} onChange={updateDraft} onReadyChange={setReady} disabled={saving} label="Prompt artwork" suggestions={suggestions} />
-    {error && <p role="alert">{error}</p>}
+    <div className="pl-artwork-popover-body">
+      <ArtworkControls value={draft} onChange={updateDraft} onReadyChange={setReady} disabled={saving} label="Prompt artwork" suggestions={suggestions} />
+      {error && <p role="alert">{error}</p>}
+    </div>
     <footer><button type="button" disabled={saving} onClick={onClose}>Cancel</button><button type="button" disabled={saving || !ready} onClick={apply}>{saving ? 'Saving…' : 'Apply'}</button></footer>
   </dialog>, trigger.closest('.pl-app-shell') || document.body);
 }

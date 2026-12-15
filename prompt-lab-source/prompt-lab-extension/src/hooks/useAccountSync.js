@@ -1,7 +1,8 @@
 // Runs account sync while a user is signed in and the build enables it.
 // With VITE_PL_ACCOUNT_SYNC unset (the default) this hook does nothing.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { notifyLocalWrite, onLocalWrite } from '../lib/storage.js';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { logWarn } from '../lib/logger.js';
+import { notifyLocalWrite, onLocalWrite, saveJson, storageKeys } from '../lib/storage.js';
 import { readSyncConfig } from '../lib/sync/syncConfig.js';
 import { readAccountAuth, subscribeAccountAuth } from '../lib/sync/accountAuthBridge.js';
 import { areUploadsSuspended, createSyncEngine, forgetUploadsSuspended, isKeptSeparate, rememberKeptSeparate, rememberUploadsSuspended, KEPT_SEPARATE_KEY, UPLOADS_SUSPENDED_KEY } from '../lib/sync/syncEngine.js';
@@ -21,6 +22,19 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
   const [bridged, setBridged] = useState(readAccountAuth);
   useEffect(() => (config.enabled ? subscribeAccountAuth(setBridged) : undefined), [config.enabled]);
   const userId = clerkUser?.id || bridged.userId || '';
+  // The hosted Library hydrates in a passive effect. Start a fresh signed-in
+  // browser empty so its first merge cannot upload the device-only examples.
+  const hostedUserId = clerkUser?.id;
+  useLayoutEffect(() => {
+    if (!config.enabled || !hostedUserId) return;
+    try {
+      if (window.localStorage.getItem(storageKeys.library) === null) {
+        saveJson(storageKeys.library, []);
+      }
+    } catch (error) {
+      logWarn('initialize hosted Library', error);
+    }
+  }, [config.enabled, hostedUserId]);
   const getToken = clerkUser ? clerkGetToken : bridged.getToken;
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;

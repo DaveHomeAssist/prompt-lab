@@ -56,7 +56,7 @@ describe('model arena (multi-provider A/B)', () => {
     })));
   });
 
-  it('keeps the legacy default payload when no provider is selected', async () => {
+  it('uses the flagship default when no provider is selected', async () => {
     callModel.mockResolvedValue({ provider: 'anthropic', model: 'claude-sonnet-4-6', content: [{ text: 'out' }] });
     const { result } = renderHook(() => useABTest({ notify: vi.fn() }));
 
@@ -64,7 +64,7 @@ describe('model arena (multi-provider A/B)', () => {
     await act(async () => { await result.current.runAB('b'); });
 
     const payload = callModel.mock.calls[0][0];
-    expect(payload.model).toBe('claude-sonnet-4-6');
+    expect(payload.model).toBe('claude-fable-5-2');
     expect(payload).not.toHaveProperty('provider');
     await waitFor(() => expect(saveEvalRun).toHaveBeenCalledWith(expect.objectContaining({
       promptId: null,

@@ -1,3 +1,4 @@
+import { FLAGSHIP_MODELS, openAiUsesCompletionTokenLimit, resolveRequestModel } from '../../extension/lib/modelDefaults.js';
 import { isOutputTruncated } from '../../../shared/outputLimits.js';
 
 /**
@@ -211,7 +212,7 @@ const PROVIDERS = Object.freeze({
   anthropic: {
     id: 'anthropic',
     label: 'Anthropic',
-    defaultModel: 'claude-sonnet-4-6',
+    defaultModel: FLAGSHIP_MODELS.anthropic,
     apiKeyField: 'apiKey',
     // Every settings field that holds a secret (R-27). Never journaled, logged or exported.
     secretFields: ['apiKey'],
@@ -222,7 +223,7 @@ const PROVIDERS = Object.freeze({
     endpoint: 'https://api.anthropic.com/v1/messages',
 
     resolveModel(payload, settings) {
-      return settings.anthropicModel || payload?.model || this.defaultModel;
+      return resolveRequestModel(this.id, payload, settings.anthropicModel, this.defaultModel);
     },
 
     buildHeaders(settings) {
@@ -283,7 +284,7 @@ const PROVIDERS = Object.freeze({
     requiresApiKey: false,
 
     resolveModel(payload, settings) {
-      return settings.ollamaModel || payload?.model || this.defaultModel;
+      return resolveRequestModel(this.id, payload, settings.ollamaModel, this.defaultModel);
     },
 
     resolveEndpoint(settings) {
@@ -326,7 +327,7 @@ const PROVIDERS = Object.freeze({
   openai: {
     id: 'openai',
     label: 'OpenAI',
-    defaultModel: 'gpt-4o',
+    defaultModel: FLAGSHIP_MODELS.openai,
     apiKeyField: 'openaiApiKey',
     // Every settings field that holds a secret (R-27). Never journaled, logged or exported.
     secretFields: ['openaiApiKey'],
@@ -337,7 +338,7 @@ const PROVIDERS = Object.freeze({
     endpoint: 'https://api.openai.com/v1/chat/completions',
 
     resolveModel(payload, settings) {
-      return settings.openaiModel || payload?.model || this.defaultModel;
+      return resolveRequestModel(this.id, payload, settings.openaiModel, this.defaultModel);
     },
 
     buildHeaders(settings) {
@@ -348,14 +349,17 @@ const PROVIDERS = Object.freeze({
     },
 
     buildPayload(payload, settings, options = {}) {
+      const model = this.resolveModel(payload, settings);
+      const reasoning = openAiUsesCompletionTokenLimit(model);
+      const tokenField = reasoning ? 'max_completion_tokens' : 'max_tokens';
       const body = {
-        model: this.resolveModel(payload, settings),
-        max_tokens: payload.max_tokens || 1500,
+        model,
+        [tokenField]: payload.max_tokens || 1500,
         messages: toChatMessages(payload),
         stream: !!options.stream,
       };
       if (options.stream) body.stream_options = { include_usage: true };
-      if (typeof payload.temperature === 'number') body.temperature = payload.temperature;
+      if (!reasoning && typeof payload.temperature === 'number') body.temperature = payload.temperature;
       return body;
     },
 
@@ -380,7 +384,7 @@ const PROVIDERS = Object.freeze({
   gemini: {
     id: 'gemini',
     label: 'Gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: FLAGSHIP_MODELS.gemini,
     apiKeyField: 'geminiApiKey',
     // Every settings field that holds a secret (R-27). Never journaled, logged or exported.
     secretFields: ['geminiApiKey'],
@@ -390,7 +394,7 @@ const PROVIDERS = Object.freeze({
     requiresApiKey: true,
 
     resolveModel(payload, settings) {
-      return settings.geminiModel || payload?.model || this.defaultModel;
+      return resolveRequestModel(this.id, payload, settings.geminiModel, this.defaultModel);
     },
 
     resolveEndpoint(settings, payload) {
@@ -415,7 +419,7 @@ const PROVIDERS = Object.freeze({
         body.generationConfig.responseMimeType = 'application/json';
       }
       if (payload.max_tokens) body.generationConfig.maxOutputTokens = payload.max_tokens;
-      if (typeof payload.temperature === 'number') body.generationConfig.temperature = payload.temperature;
+      if (modelId !== FLAGSHIP_MODELS.gemini && typeof payload.temperature === 'number') body.generationConfig.temperature = payload.temperature;
       if (modelId.includes('2.5')) {
         body.generationConfig.thinkingConfig = { thinkingBudget: 1024 };
       }
@@ -425,7 +429,7 @@ const PROVIDERS = Object.freeze({
     normalizeResponse(data, _requestBody, resolvedModel) {
       const candidate = data?.candidates?.[0];
       const finishReason = candidate?.finishReason;
-      const text = candidate?.content?.parts?.map((part) => part.text || '').join('');
+      const text = candidate?.content?.parts?.filter((part) => !part.thought).map((part) => part.text || '').join('');
       if (!text) {
         if (isOutputTruncated('gemini', finishReason)) {
           const error = new Error('Response was cut off at the output limit');
@@ -461,7 +465,7 @@ const PROVIDERS = Object.freeze({
   openrouter: {
     id: 'openrouter',
     label: 'OpenRouter',
-    defaultModel: 'anthropic/claude-sonnet-4.6',
+    defaultModel: FLAGSHIP_MODELS.openrouter,
     apiKeyField: 'openrouterApiKey',
     // Every settings field that holds a secret (R-27). Never journaled, logged or exported.
     secretFields: ['openrouterApiKey'],
@@ -472,7 +476,7 @@ const PROVIDERS = Object.freeze({
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
 
     resolveModel(payload, settings) {
-      return settings.openrouterModel || payload?.model || this.defaultModel;
+      return resolveRequestModel(this.id, payload, settings.openrouterModel, this.defaultModel);
     },
 
     buildHeaders(settings) {
@@ -492,7 +496,7 @@ const PROVIDERS = Object.freeze({
         stream: !!options.stream,
       };
       if (options.stream) body.stream_options = { include_usage: true };
-      if (typeof payload.temperature === 'number') body.temperature = payload.temperature;
+      if (body.model !== FLAGSHIP_MODELS.openrouter && typeof payload.temperature === 'number') body.temperature = payload.temperature;
       return body;
     },
 

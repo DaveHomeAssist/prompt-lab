@@ -9,11 +9,13 @@ import {
 } from './_lib/runtimeSafety.js';
 import { corsHeadersForRequest, corsRejectionResponse } from './_lib/allowedOrigins.js';
 import { isHostedOwner } from './_lib/hostedOwner.js';
-import { HOSTED_MODELS, HOSTED_DEFAULT_MODEL } from '../prompt-lab-extension/src/lib/hostedModels.js';
+import { anthropicRejectsSamplingParams } from '../prompt-lab-extension/extension/lib/providerRegistry.js';
+import { HOSTED_MODELS, HOSTED_DEFAULT_MODEL, hostedProviderById } from '../prompt-lab-extension/src/lib/hostedModels.js';
 import { hostedOutputCap, maxOutputTokens } from '../shared/outputLimits.js';
 import {
   BUDGET_TRANSACTION_SCRIPT,
   budgetRefusalScope,
+  createChatSseUsageReader,
   createSseUsageReader,
   pricingFor,
   readBudgetConfig,
@@ -21,6 +23,14 @@ import {
   reserveBudget,
   usageCostMicros,
 } from './_lib/hostedBudget.js';
+import {
+  allowedExtraModels,
+  buildProviderCapabilities,
+  hostedServerKey,
+  reportedUsage,
+  resolveExtraTarget,
+  shapeExtraBody,
+} from './_lib/hostedRelay.js';
 
 const SHARED_KEY_PLACEHOLDER = '__plb_hosted_shared_key__';
 const SUPPORTED_HOST = 'api.anthropic.com';
@@ -106,12 +116,19 @@ function pruneMap(map, now) {
   }
 }
 
-function normalizeHeaders(headers) {
+const EXTRA_HEADER_ALLOW = Object.freeze({
+  openai: new Set(['accept', 'authorization', 'content-type']),
+  openrouter: new Set(['accept', 'authorization', 'content-type', 'http-referer', 'x-title']),
+  gemini: new Set(['accept', 'content-type']),
+});
+
+function normalizeHeaders(headers, provider = 'anthropic') {
+  const allowed = provider === 'anthropic' ? ALLOWED_UPSTREAM_HEADERS : EXTRA_HEADER_ALLOW[provider];
   const normalized = {};
   for (const [key, value] of Object.entries(headers || {})) {
     if (value == null) continue;
     const normalizedKey = String(key).toLowerCase();
-    if (!ALLOWED_UPSTREAM_HEADERS.has(normalizedKey)) continue;
+    if (!allowed.has(normalizedKey)) continue;
     normalized[normalizedKey] = String(value);
   }
   normalized['content-type'] = 'application/json';
@@ -322,6 +339,33 @@ function getServerKey(host) {
   return '';
 }
 
+// Anthropic keeps validateTargetUrl. Any other host is an extra provider, or
+// the same refusal the Anthropic-only proxy already returned.
+function resolveTarget(targetUrl) {
+  let parsed;
+  try {
+    parsed = new URL(targetUrl);
+  } catch {
+    throw new Error('Invalid targetUrl');
+  }
+  if (
+    parsed.origin === SUPPORTED_ORIGIN
+    && parsed.pathname === SUPPORTED_PATH
+    && !parsed.username
+    && !parsed.password
+    && !parsed.search
+    && !parsed.hash
+  ) {
+    return { provider: 'anthropic', url: parsed, model: '' };
+  }
+  if (parsed.origin === SUPPORTED_ORIGIN || parsed.hostname === SUPPORTED_HOST) {
+    throw new Error('Hosted Prompt Lab only supports the Anthropic Messages endpoint.');
+  }
+  const extra = resolveExtraTarget(parsed);
+  if (extra) return extra;
+  throw new Error('Hosted Prompt Lab only supports the Anthropic Messages endpoint.');
+}
+
 function jsonResponse(body, status, extraHeaders = {}, request = null) {
   return new Response(JSON.stringify(body), {
     status,
@@ -331,28 +375,6 @@ function jsonResponse(body, status, extraHeaders = {}, request = null) {
       ...extraHeaders,
     },
   });
-}
-
-function validateTargetUrl(targetUrl) {
-  let parsed;
-  try {
-    parsed = new URL(targetUrl);
-  } catch {
-    throw new Error('Invalid targetUrl');
-  }
-
-  if (
-    parsed.origin !== SUPPORTED_ORIGIN
-    || parsed.pathname !== SUPPORTED_PATH
-    || parsed.username
-    || parsed.password
-    || parsed.search
-    || parsed.hash
-  ) {
-    throw new Error('Hosted Prompt Lab only supports the Anthropic Messages endpoint.');
-  }
-
-  return parsed;
 }
 
 function textBlocks(content, label) {
@@ -416,6 +438,11 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
     throw new Error('This model is not available for hosted use. Choose a model in Provider Settings.');
   }
   payload.model = requestedModel || defaultModel;
+  if (anthropicRejectsSamplingParams(payload.model)) {
+    delete payload.temperature;
+    delete payload.top_p;
+    delete payload.top_k;
+  }
   const hostedMaxTokens = Math.max(1, getHostedMaxTokens(payload.model, sharedKey));
   payload.max_tokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? Math.min(Math.floor(requestedMaxTokens), hostedMaxTokens)
@@ -430,30 +457,56 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
   };
 }
 
-function resolveAuth(headers) {
-  const sanitized = stripPlaceholderAuth(normalizeHeaders(headers));
+function resolveAuth(headers, target) {
+  const sanitized = stripPlaceholderAuth(normalizeHeaders(headers, target.provider));
+  let usingSharedKey = !hasAuth(sanitized);
+  if (target.provider === 'gemini') {
+    const queryKey = target.url.searchParams.get('key');
+    if (queryKey && !isPlaceholderValue(queryKey)) usingSharedKey = false;
+  }
   return {
     headers: sanitized,
-    usingSharedKey: !hasAuth(sanitized),
+    usingSharedKey,
   };
 }
 
-function injectServerKey(url, headers, usingSharedKey) {
-  if (!usingSharedKey) {
-    return { url, headers };
-  }
-
-  const serverKey = getServerKey(new URL(url).hostname);
-  if (!serverKey) {
-    throw new Error('Hosted Anthropic key is not configured.');
-  }
-
+function geminiUpstream(url, headers, key) {
+  const next = new URL(url.toString());
+  next.searchParams.delete('key');
+  if (!key) throw new Error('Hosted Google Gemini key is not configured.');
   return {
-    url,
-    headers: {
-      ...headers,
-      'x-api-key': serverKey,
-    },
+    url: next.toString(),
+    headers: { ...headers, 'x-goog-api-key': key },
+  };
+}
+
+function injectServerKey(target, headers, usingSharedKey) {
+  if (target.provider === 'gemini') {
+    const queryKey = target.url.searchParams.get('key');
+    const key = usingSharedKey
+      ? hostedServerKey('gemini')
+      : (queryKey && !isPlaceholderValue(queryKey) ? queryKey : '');
+    return geminiUpstream(target.url, headers, key);
+  }
+
+  if (!usingSharedKey) {
+    return { url: target.url.toString(), headers };
+  }
+
+  if (target.provider === 'anthropic') {
+    const serverKey = getServerKey(target.url.hostname);
+    if (!serverKey) throw new Error('Hosted Anthropic key is not configured.');
+    return {
+      url: target.url.toString(),
+      headers: { ...headers, 'x-api-key': serverKey },
+    };
+  }
+
+  const serverKey = hostedServerKey(target.provider);
+  if (!serverKey) throw new Error(`Hosted ${target.provider} key is not configured.`);
+  return {
+    url: target.url.toString(),
+    headers: { ...headers, authorization: `Bearer ${serverKey}` },
   };
 }
 
@@ -502,8 +555,10 @@ async function settleQuietly(hold, actualMicros) {
 // final reported usage before the response closes. A cancelled stream never
 // reaches flush, and a stream that ends without its closing usage settles
 // nothing, so in both cases the reservation stands.
-function meteredBody(body, hold, rates) {
-  const reader = createSseUsageReader();
+function meteredBody(body, hold, rates, provider) {
+  const reader = provider === 'openai' || provider === 'openrouter'
+    ? createChatSseUsageReader()
+    : createSseUsageReader();
   const decoder = new TextDecoder();
   return body.pipeThrough(new TransformStream({
     transform(chunk, controller) {
@@ -539,10 +594,12 @@ export default async function handler(request) {
 
   if (request.method === 'GET') {
     const allowed = getAllowedModels();
+    const models = HOSTED_MODELS.filter(model => allowed.includes(model.id)).map(model => ({
+      ...model, input: pricingFor(model.id).input, output: pricingFor(model.id).output,
+    }));
     return jsonResponse({
-      models: HOSTED_MODELS.filter(model => allowed.includes(model.id)).map(model => ({
-        ...model, input: pricingFor(model.id).input, output: pricingFor(model.id).output,
-      })),
+      models,
+      providers: buildProviderCapabilities({ anthropicModels: models }),
     }, 200, { 'Cache-Control': 'no-store' }, request);
   }
 
@@ -589,14 +646,21 @@ export default async function handler(request) {
     return jsonResponse({ error: 'Missing targetUrl' }, 400, {}, request);
   }
 
-  let parsedUrl;
+  let target;
   try {
-    parsedUrl = validateTargetUrl(targetUrl);
+    target = resolveTarget(targetUrl);
   } catch (error) {
     return jsonResponse({ error: error.message || 'Invalid targetUrl' }, 403, {}, request);
   }
 
-  const auth = resolveAuth(headers);
+  const auth = resolveAuth(headers, target);
+
+  if (auth.usingSharedKey && target.provider !== 'anthropic' && !hostedServerKey(target.provider)) {
+    const provider = hostedProviderById(target.provider);
+    return jsonResponse({
+      error: `Hosted ${provider.label} is not configured. Add your own API key in Provider Settings.`,
+    }, 403, {}, request);
+  }
 
   const sharedKeyEnabled = isFeatureEnabled('HOSTED_SHARED_KEY_ENABLED');
   if (auth.usingSharedKey && !sharedKeyEnabled) {
@@ -607,14 +671,20 @@ export default async function handler(request) {
 
   let sanitizedBody;
   try {
-    sanitizedBody = sanitizeAnthropicBody(body, { sharedKey: auth.usingSharedKey });
+    sanitizedBody = target.provider === 'anthropic'
+      ? sanitizeAnthropicBody(body, { sharedKey: auth.usingSharedKey })
+      : shapeExtraBody(body, target, {
+        allowedModels: allowedExtraModels(target.provider),
+        sharedKey: auth.usingSharedKey,
+        maxInputChars: Math.max(1, getHostedMaxInputChars()),
+      });
   } catch (error) {
     return jsonResponse({ error: error.message || 'Invalid provider request body' }, 400, {}, request);
   }
 
   let injected;
   try {
-    injected = injectServerKey(parsedUrl.toString(), auth.headers, auth.usingSharedKey);
+    injected = injectServerKey(target, auth.headers, auth.usingSharedKey);
   } catch (error) {
     return jsonResponse({ error: error.message || 'Hosted provider key is unavailable.' }, 503, {}, request);
   }
@@ -633,7 +703,10 @@ export default async function handler(request) {
       try {
         budgetHold = await reserveBudget({
           config: budgetConfig,
-          reserve: reservationMicros(budgetRates, sanitizedBody),
+          reserve: reservationMicros(budgetRates, {
+            bodyBytes: sanitizedBody.bodyBytes,
+            maxTokens: sanitizedBody.reserveTokens ?? sanitizedBody.maxTokens,
+          }),
           ip: clientIp,
           owner,
           transact: transactBudget,
@@ -731,14 +804,16 @@ export default async function handler(request) {
       body: sanitizedBody.body,
       signal: request.signal,
     }, {
-      service: 'Anthropic',
-      timeoutMs: readBoundedIntEnv('PROMPTLAB_ANTHROPIC_TIMEOUT_MS', ANTHROPIC_TIMEOUT_MS, { max: 55_000 }),
+      service: target.provider === 'anthropic' ? 'Anthropic' : target.provider,
+      timeoutMs: target.provider === 'anthropic'
+        ? readBoundedIntEnv('PROMPTLAB_ANTHROPIC_TIMEOUT_MS', ANTHROPIC_TIMEOUT_MS, { max: 55_000 })
+        : ANTHROPIC_TIMEOUT_MS,
     });
 
     const responseHeaders = {
       'Content-Type': upstream.headers.get('Content-Type') || 'application/json',
       ...corsHeadersForRequest(request),
-      'X-Hosted-Provider': 'anthropic',
+      'X-Hosted-Provider': target.provider,
       'X-Hosted-Model': sanitizedBody.model,
       'X-Hosted-Max-Tokens': String(sanitizedBody.maxTokens),
       'X-Hosted-Access': owner ? 'owner' : 'standard',
@@ -769,14 +844,14 @@ export default async function handler(request) {
     } else if (budgetHold) {
       const streamed = (upstream.headers.get('Content-Type') || '').includes('text/event-stream');
       if (streamed && upstream.body) {
-        return new Response(meteredBody(upstream.body, budgetHold, budgetRates), {
+        return new Response(meteredBody(upstream.body, budgetHold, budgetRates, target.provider), {
           status: upstream.status,
           headers: responseHeaders,
         });
       }
       const text = await upstream.text();
       let usage = null;
-      try { usage = JSON.parse(text)?.usage ?? null; } catch { usage = null; }
+      try { usage = reportedUsage(target.provider, JSON.parse(text)); } catch { usage = null; }
       if (usage) await settleQuietly(budgetHold, usageCostMicros(budgetRates, usage));
       return new Response(text, { status: upstream.status, headers: responseHeaders });
     }

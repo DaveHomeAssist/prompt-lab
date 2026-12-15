@@ -74,6 +74,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
   }, []);
   const pendingSaveRef = useRef(null);
   const saveContextRef = useRef(0);
+  const loadedDraftRevision = useRef(0);
   const editorTitleBeforeDetailsRef = useRef(null);
 
   const setVarVals = (valueOrUpdater) => {
@@ -243,6 +244,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
 
     if (target === 'editor') {
       saveContextRef.current += 1;
+      loadedDraftRevision.current += 1;
       editorTitleBeforeDetailsRef.current = null;
       activeEntryRef.current = normalized;
       setEditingId(normalized.id);
@@ -426,6 +428,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     const restoredEntry = normalizeEntry(lib.restoreVersion(entryId, version));
     if (!restoredEntry || editingId !== restoredEntry.id) return restoredEntry;
     saveContextRef.current += 1;
+    loadedDraftRevision.current += 1;
 
     // Restoration already wrote the library record. Synchronize the loaded
     // editor without routing through the normal load path, which would bump
@@ -467,7 +470,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
   };
 
   const doSave = (onSaved, overrides = {}) => {
-    if (pendingSaveRef.current) return pendingSaveRef.current;
+    if (pendingSaveRef.current) return overrides.autosave ? null : pendingSaveRef.current;
     const saveContext = saveContextRef.current;
     setLastSaveReceipt(null);
     const contentSource = saveSourceEntry ? normalizeEntry(saveSourceEntry) : null;
@@ -526,6 +529,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
       ...(followUpOrigin && !contentSource ? { followUpOrigin } : {}),
     };
     const saved = lib.doSave({
+      ...(overrides.autosave ? { autosave: true } : {}),
       raw: originalValue,
       enhanced: enhancedValue,
       variants: variantsValue,
@@ -570,7 +574,11 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
           setEditingId(saved.id);
           setEditingVersionId(saved.versionId || null);
         }
-        setSaveTitle(saved.title || titleValue);
+        if (overrides.autosave) {
+          setSaveTitle(current => current === saveTitle ? (saved.title || titleValue) : current);
+        } else {
+          setSaveTitle(saved.title || titleValue);
+        }
         const savedSourceNoteId = contentSource?.sourceNoteId ?? sourceNoteId;
         const receipt = createSaveReceipt(saved, {
           action: targetId && saved.savedAsNew !== true ? 'version' : 'new',
@@ -585,6 +593,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
           onSaved(saved.id);
         }
       }
+      if (overrides.autosave) return saved;
       restoreEditorTitle();
       setSaveTargetId(null);
       setSaveSourceEntry(null);
@@ -649,7 +658,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     lastSaveReceipt,
     dismissSaveReceipt: () => setLastSaveReceipt(null),
     showDiff, setShowDiff,
-    sharedHashPending, draftCheckpoint,
+    sharedHashPending, draftCheckpoint, sessionRestored, loadedDraftRevision: loadedDraftRevision.current,
     showNewColl, setShowNewColl,
     newCollName, setNewCollName,
     varVals, setVarVals,

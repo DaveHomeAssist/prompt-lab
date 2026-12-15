@@ -314,7 +314,12 @@ async function click(selector, using) {
       const box = target.getBoundingClientRect();
       const x = (Math.max(0, box.left) + Math.min(innerWidth, box.right)) / 2;
       const y = (Math.max(0, box.top) + Math.min(innerHeight, box.bottom)) / 2;
-      const cover = document.elementFromPoint(x, y);
+      let cover = document.elementFromPoint(x, y);
+      const rail = cover?.closest?.('.pl-library-rail');
+      if (rail && !target.closest('.pl-library-rail')) {
+        rail.querySelector('[aria-label="Hide Library drawer"]')?.click();
+        cover = document.elementFromPoint(x, y);
+      }
       const toolbar = cover?.closest('.pl-library-toolbar');
       const scroller = target.closest('.pl-library-index');
       if (toolbar && scroller && !target.contains(cover)) {
@@ -358,7 +363,12 @@ async function focusForTyping(selector, id) {
         const box = target.getBoundingClientRect();
         const x = (Math.max(0, box.left) + Math.min(innerWidth, box.right)) / 2;
         const y = (Math.max(0, box.top) + Math.min(innerHeight, box.bottom)) / 2;
-        const cover = document.elementFromPoint(x, y);
+        let cover = document.elementFromPoint(x, y);
+        const rail = cover?.closest?.('.pl-library-rail');
+        if (rail && !target.closest('.pl-library-rail')) {
+          rail.querySelector('[aria-label="Hide Library drawer"]')?.click();
+          cover = document.elementFromPoint(x, y);
+        }
         return { uncovered: target.contains(cover), x, y, cover: cover?.tagName + '.' + cover?.className };
       `, [ref]);
       lastHit = hit;
@@ -1139,9 +1149,8 @@ try {
     await assertSeededSettings('exercise after seeding');
     await startFixture('success');
     await fill('[data-testid="prompt-input"]', 'Summarize this synthetic native acceptance note.');
-    await enhance('fixture enhancement', () => execute('return document.body.innerText.includes("Fixture enhanced prompt");'));
     // Fault injection belongs only to this disposable fixture profile. Abort
-    // real strict transactions, then retry through the same visible save flow.
+    // the completed run's automatic write, then retry through the Save button.
     await execute(`
       window.__nativeLibraryDurability = { fail: true, aborted: 0, completed: 0, prematureReceipt: false };
       const libraryTransactions = new WeakSet();
@@ -1171,8 +1180,8 @@ try {
       }).observe(document.body, { childList: true, subtree: true });
       return true;
     `);
-    await click('[data-testid="save-to-library"]');
-    await waitFor(() => execute('return document.querySelector("[data-testid=library-save-error]")?.textContent.includes("Save failed");'), 'durable save failure visible');
+    await enhance('fixture enhancement', () => execute('return document.body.innerText.includes("Fixture enhanced prompt");'));
+    await waitFor(() => execute('return document.querySelector("[data-testid=library-save-error]")?.textContent.includes("Save failed");'), 'durable autosave failure visible');
     const staged = (await readLibrary()).find(row => row.original === 'Summarize this synthetic native acceptance note.');
     assert.ok(staged?.id, 'Failed durable write keeps recoverable staged content');
     assert.equal(await execute('return Boolean(document.querySelector("#save-receipt-title"));'), false, 'Aborted commit must not produce a Saved receipt');

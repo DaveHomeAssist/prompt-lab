@@ -73,7 +73,6 @@ struct AnthropicProviderClient: ProviderClient {
                         AnthropicRequestBody(
                             model: modelID,
                             maxTokens: ProviderDefaults.maxTokens,
-                            temperature: ProviderDefaults.temperature,
                             system: SystemPromptBuilder.build(mode: request.mode, tags: request.tags),
                             messages: [.init(role: "user", content: request.prompt)],
                             stream: true
@@ -195,7 +194,6 @@ struct RecordedAnthropicProviderClient: ProviderClient {
 private struct AnthropicRequestBody: Encodable {
     let model: String
     let maxTokens: Int
-    let temperature: Double
     let system: String
     let messages: [Message]
     let stream: Bool
@@ -208,7 +206,6 @@ private struct AnthropicRequestBody: Encodable {
     enum CodingKeys: String, CodingKey {
         case model
         case maxTokens = "max_tokens"
-        case temperature
         case system
         case messages
         case stream

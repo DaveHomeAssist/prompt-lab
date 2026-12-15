@@ -7,13 +7,18 @@ import { PROVIDER_SETTINGS_CHANGED } from './providerSettingsEvents.js';
  */
 import { callProvider, listOllamaModels as listModels } from './providers.js';
 import { DEFAULTS, migrateLegacyDefaults, normalizeProvider } from './providerRegistry.js';
+import {
+  HOSTED_KEY_FIELDS,
+  HOSTED_MODEL_FIELDS,
+  hostedProviderById,
+  hostedProviderChoice,
+} from './hostedModels.js';
 import { createProxyFetch } from './proxyFetch.js';
 import { clearHostedQuota } from './hostedQuota.js';
 import { diagnostics, registerDiagnosticSource } from './diagnostics.js';
 registerDiagnosticSource(import.meta.url);
 
 const SETTINGS_KEY = 'pl2-provider-settings';
-const HOSTED_PROVIDER = 'anthropic';
 export const HOSTED_KEY_PLACEHOLDER = '__plb_hosted_shared_key__';
 
 const IS_WEB = typeof import.meta !== 'undefined'
@@ -26,10 +31,13 @@ function getFetchImpl(provider) {
 
 function normalizeHostedSettings(settings = {}) {
   if (!IS_WEB) return settings;
+  const provider = hostedProviderChoice(settings.provider);
+  const field = HOSTED_MODEL_FIELDS[provider] || HOSTED_MODEL_FIELDS.anthropic;
+  const fallback = hostedProviderById(provider)?.defaultModel || DEFAULTS[field] || DEFAULTS.anthropicModel;
   return {
     ...settings,
-    provider: HOSTED_PROVIDER,
-    anthropicModel: settings.anthropicModel || DEFAULTS.anthropicModel,
+    provider,
+    [field]: settings[field] || fallback,
   };
 }
 
@@ -59,14 +67,18 @@ export function saveSettings(settings) {
 function withDemoKeys(settings, provider) {
   if (!IS_WEB) return settings;
   const s = { ...settings };
-  if (provider === HOSTED_PROVIDER && !s.apiKey) s.apiKey = HOSTED_KEY_PLACEHOLDER;
+  const field = HOSTED_KEY_FIELDS[provider];
+  if (field && !s[field]) s[field] = HOSTED_KEY_PLACEHOLDER;
   return s;
 }
 
 export async function callModelDirect(payload, { settingsOverride, onChunk, signal } = {}) {
   const s = normalizeHostedSettings(settingsOverride || loadSettings());
-  // A payload-level provider (e.g. an arena column) overrides the settings default; hosted web stays proxied.
-  const provider = IS_WEB ? HOSTED_PROVIDER : normalizeProvider(payload?.provider || s.provider);
+  // A payload-level provider (e.g. an arena column) overrides the settings default.
+  // Hosted web stays on a proxied provider. Ollama and unknown ids stay on Anthropic.
+  const provider = IS_WEB
+    ? hostedProviderChoice(payload?.provider || s.provider)
+    : normalizeProvider(payload?.provider || s.provider);
   const finish = diagnostics().begin('model', { provider });
   try {
     const result = await callProvider({
@@ -88,7 +100,10 @@ export async function callModelDirect(payload, { settingsOverride, onChunk, sign
 export async function getConfiguredProvidersDirect() {
   const s = loadSettings();
   if (IS_WEB) {
-    return [{ provider: HOSTED_PROVIDER, model: s.anthropicModel || DEFAULTS.anthropicModel }];
+    const provider = hostedProviderChoice(s.provider);
+    const field = HOSTED_MODEL_FIELDS[provider] || HOSTED_MODEL_FIELDS.anthropic;
+    const fallback = hostedProviderById(provider)?.defaultModel || DEFAULTS.anthropicModel;
+    return [{ provider, model: s[field] || fallback }];
   }
   const providers = [];
   if (s.apiKey) providers.push({ provider: 'anthropic', model: s.anthropicModel || DEFAULTS.anthropicModel });

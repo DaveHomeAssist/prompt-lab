@@ -20,6 +20,12 @@ const ORIGINAL_FETCH = globalThis.fetch;
 const ENV_KEYS = [
   'NODE_ENV',
   'ANTHROPIC_API_KEY',
+  'OPENAI_API_KEY',
+  'GEMINI_API_KEY',
+  'OPENROUTER_API_KEY',
+  'HOSTED_ALLOWED_OPENAI_MODELS',
+  'HOSTED_ALLOWED_GEMINI_MODELS',
+  'HOSTED_ALLOWED_OPENROUTER_MODELS',
   'HOSTED_PROXY_ENABLED',
   'HOSTED_SHARED_KEY_ENABLED',
   'PROMPTLAB_WEB_ORIGIN',
@@ -311,6 +317,9 @@ test('proxy preflight is origin-specific and fails closed when the route is disa
 
 test('proxy restricts endpoints and models while clamping token budgets', async () => {
   process.env.ANTHROPIC_API_KEY = 'server-key';
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   process.env.HOSTED_ALLOWED_ANTHROPIC_MODELS = 'claude-sonnet-4-6';
   process.env.HOSTED_MAX_TOKENS = '1024';
   process.env.HOSTED_DEMO_DAILY_LIMIT = '10';
@@ -330,7 +339,8 @@ test('proxy restricts endpoints and models while clamping token budgets', async 
     targetUrl: 'https://api.openai.com/v1/chat/completions',
   }));
   assert.equal(blocked.status, 403);
-  assert.match(await blocked.text(), /Anthropic Messages endpoint/i);
+  assert.match(await blocked.text(), /Hosted OpenAI is not configured/i);
+  assert.equal(captured.length, 0);
 
   for (const targetUrl of [
     'https://api.anthropic.com/v1/organizations',
@@ -1232,4 +1242,282 @@ test('every selectable model is refused before upstream when the cycle budget ca
     assert.equal(response.status, 429, id);
     assert.equal((await response.json()).code, 'hosted_budget_limit');
   }
+});
+
+function extraEnv(provider) {
+  resetEnv();
+  process.env.HOSTED_PROXY_ENABLED = 'true';
+  process.env.HOSTED_SHARED_KEY_ENABLED = 'true';
+  process.env.ANTHROPIC_API_KEY = 'anthropic-server-key';
+  process.env.HOSTED_DEMO_DAILY_LIMIT = '10';
+  process.env.HOSTED_BURST_LIMIT = '30';
+  if (provider === 'openai' || provider === 'all') process.env.OPENAI_API_KEY = 'openai-server-key';
+  if (provider === 'gemini' || provider === 'all') process.env.GEMINI_API_KEY = 'gemini-server-key';
+  if (provider === 'openrouter' || provider === 'all') process.env.OPENROUTER_API_KEY = 'openrouter-server-key';
+}
+
+test('hosted capabilities list live providers and never include key values', async () => {
+  extraEnv('openai');
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
+  globalThis.fetch = assert.fail;
+  const handler = await loadHandler();
+  const response = await handler(new Request('https://promptlab.tools/api/proxy'));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  const text = JSON.stringify(body);
+  assert.equal(text.includes('openai-server-key'), false);
+  assert.equal(text.includes('anthropic-server-key'), false);
+  assert.equal(text.includes('OPENAI_API_KEY'), false);
+  const byId = Object.fromEntries(body.providers.map(provider => [provider.id, provider]));
+  assert.equal(byId.anthropic.live, true);
+  assert.equal(byId.anthropic.default, true);
+  assert.equal(byId.anthropic.defaultModel, 'claude-fable-5-2');
+  assert.equal(byId.openai.live, true);
+  assert.equal(byId.openai.defaultModel, 'gpt-6.2-astra');
+  assert.deepEqual(byId.openai.models.map(model => model.id), ['gpt-6.2-astra', 'gpt-4o-mini', 'gpt-4o']);
+  assert.equal(byId.gemini.live, false);
+  assert.equal(byId.gemini.requiresKey, true);
+  assert.equal(byId.gemini.models[0].id, 'gemini-4-carbon');
+  assert.equal(byId.openrouter.live, false);
+  assert.equal(byId.openrouter.requiresKey, true);
+  assert.equal(byId.openrouter.models[0].id, 'anthropic/claude-fable-5.2');
+  assert.deepEqual(body.models.map(model => model.id), body.providers.find(provider => provider.id === 'anthropic').models.map(model => model.id));
+});
+
+test('an unset extra provider is refused before any upstream call', async () => {
+  extraEnv('anthropic');
+  delete process.env.OPENAI_API_KEY;
+  globalThis.fetch = assert.fail;
+  const handler = await loadHandler();
+  const response = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: { model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hello' }] },
+  }));
+  assert.equal(response.status, 403);
+  assert.match(await response.text(), /Hosted OpenAI is not configured/i);
+});
+
+test('shared-key OpenAI, Gemini and OpenRouter requests are shaped and keep the hosted limits', async () => {
+  extraEnv('all');
+  process.env.HOSTED_MAX_TOKENS = '1024';
+  process.env.HOSTED_DEMO_DAILY_LIMIT = '1';
+  const sent = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({
+      usage: { prompt_tokens: 3, completion_tokens: 4 },
+      choices: [{ message: { content: 'ok' } }],
+    }), { headers: { 'Content-Type': 'application/json' } });
+  };
+  const handler = await loadHandler();
+
+  const openai = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions?x=1',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: {
+      model: 'gpt-4o-mini',
+      max_tokens: 8000,
+      temperature: 0.2,
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }],
+      tools: [{ type: 'function' }],
+    },
+  }));
+  assert.equal(openai.status, 403, 'query strings stay off the OpenAI endpoint');
+
+  const shaped = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: {
+      model: 'gpt-4o-mini',
+      max_tokens: 8000,
+      temperature: 0.2,
+      stream: true,
+      stream_options: { include_usage: true },
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }],
+      tools: [{ type: 'function' }],
+    },
+  }));
+  assert.equal(shaped.status, 200);
+  assert.equal(shaped.headers.get('X-Hosted-Provider'), 'openai');
+  assert.equal(shaped.headers.get('X-Hosted-Model'), 'gpt-4o-mini');
+  assert.equal(sent[0].url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(sent[0].headers.authorization, 'Bearer openai-server-key');
+  assert.equal(sent[0].body.model, 'gpt-4o-mini');
+  assert.equal(sent[0].body.max_tokens, 1024);
+  assert.equal(sent[0].body.temperature, 0.2);
+  assert.deepEqual(sent[0].body.messages, [{ role: 'user', content: 'hello' }]);
+  assert.deepEqual(sent[0].body.stream_options, { include_usage: true });
+  assert.equal(Object.hasOwn(sent[0].body, 'tools'), false);
+  assert.equal(JSON.stringify(sent[0]).includes('openai-server-key'), true);
+  assert.equal((await shaped.text()).includes('openai-server-key'), false);
+
+  const gemini = await handler(makeRequest({
+    clientIp: '203.0.113.11',
+    targetUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=__plb_hosted_shared_key__',
+    body: {
+      contents: [{ role: 'user', parts: [{ text: 'hello' }] }],
+      systemInstruction: { parts: [{ text: 'Be brief' }] },
+      generationConfig: { maxOutputTokens: 9000, temperature: 0.1, thinkingConfig: { thinkingBudget: 5000 } },
+      tools: [{ googleSearch: {} }],
+    },
+  }));
+  assert.equal(gemini.status, 200);
+  assert.equal(gemini.headers.get('X-Hosted-Provider'), 'gemini');
+  assert.equal(sent[1].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+  assert.equal(sent[1].headers['x-goog-api-key'], 'gemini-server-key');
+  assert.equal(sent[1].url.includes('gemini-server-key'), false);
+  assert.equal(sent[1].url.includes('key='), false);
+  assert.equal(sent[1].body.generationConfig.maxOutputTokens, 1024);
+  assert.equal(sent[1].body.generationConfig.thinkingConfig.thinkingBudget, 1024);
+  assert.deepEqual(sent[1].body.contents, [{ role: 'user', parts: [{ text: 'hello' }] }]);
+  assert.equal(Object.hasOwn(sent[1].body, 'tools'), false);
+
+  const openrouter = await handler(makeRequest({
+    clientIp: '203.0.113.12',
+    targetUrl: 'https://openrouter.ai/api/v1/chat/completions',
+    headers: {
+      authorization: 'Bearer __plb_hosted_shared_key__',
+      'HTTP-Referer': 'https://promptlab.tools',
+      'X-Title': 'Prompt Lab',
+    },
+    body: {
+      model: 'openai/gpt-4o-mini',
+      max_tokens: 50,
+      messages: [{ role: 'user', content: 'hello' }],
+    },
+  }));
+  assert.equal(openrouter.status, 200);
+  assert.equal(sent[2].headers.authorization, 'Bearer openrouter-server-key');
+  assert.equal(sent[2].headers['http-referer'], 'https://promptlab.tools');
+  assert.equal(sent[2].headers['x-title'], 'Prompt Lab');
+  assert.equal(sent[2].body.model, 'openai/gpt-4o-mini');
+  assert.equal(sent[2].body.max_tokens, 50);
+
+  const overQuota = await handler(makeRequest({
+    clientIp: '203.0.113.12',
+    targetUrl: 'https://openrouter.ai/api/v1/chat/completions',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: { model: 'openai/gpt-4o-mini', messages: [{ role: 'user', content: 'again' }] },
+  }));
+  assert.equal(overQuota.status, 429);
+  assert.equal((await overQuota.json()).code, 'hosted_demo_limit');
+  assert.equal(sent.length, 3);
+
+  const anthropic = await handler(makeRequest({
+    clientIp: '203.0.113.13',
+    headers: { 'x-api-key': '__plb_hosted_shared_key__', 'anthropic-version': '2023-06-01' },
+    body: { model: 'claude-sonnet-4-6', max_tokens: 8000, messages: [{ role: 'user', content: 'hello' }] },
+  }));
+  assert.equal(anthropic.status, 200);
+  assert.equal(anthropic.headers.get('X-Hosted-Provider'), 'anthropic');
+  assert.equal(sent[3].url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(sent[3].headers['x-api-key'], 'anthropic-server-key');
+  assert.equal(sent[3].headers.authorization, undefined);
+  assert.equal(sent[3].body.model, 'claude-sonnet-4-6');
+  assert.equal(sent[3].body.max_tokens, 1024);
+});
+
+test('a caller OpenAI key is forwarded and an unpriced model never calls upstream', async () => {
+  extraEnv('openai');
+  const sent = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+    return new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+  };
+  const handler = await loadHandler();
+  const ownKey = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer user-openai-key' },
+    body: { model: 'gpt-4o-mini', max_tokens: 20, messages: [{ role: 'user', content: 'hello' }] },
+  }));
+  assert.equal(ownKey.status, 200);
+  assert.equal(sent[0].headers.authorization, 'Bearer user-openai-key');
+  assert.equal(sent[0].headers.authorization.includes('openai-server-key'), false);
+  const refused = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: { model: 'gpt-4.1', messages: [{ role: 'user', content: 'hello' }] },
+  }));
+  assert.equal(refused.status, 400);
+  assert.match(await refused.text(), /not available for hosted use/i);
+  assert.equal(sent.length, 1);
+});
+
+test('shared-key OpenAI draws on the same cycle budget and does not call upstream when it cannot pay', async () => {
+  extraEnv('openai');
+  process.env.NODE_ENV = 'test';
+  process.env.HOSTED_CYCLE_BUDGET_USD = '0.000001';
+  globalThis.fetch = assert.fail;
+  const handler = await loadHandler();
+  const response = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer __plb_hosted_shared_key__' },
+    body: { model: 'gpt-4o-mini', max_tokens: 64, messages: [{ role: 'user', content: 'hello' }] },
+  }));
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).code, 'hosted_budget_limit');
+});
+
+test('a filtered allow-list advertises a default that is still allowed', async () => {
+  extraEnv('openai');
+  process.env.HOSTED_ALLOWED_OPENAI_MODELS = 'gpt-4o';
+  globalThis.fetch = assert.fail;
+  const handler = await loadHandler();
+  const body = await (await handler(new Request('https://promptlab.tools/api/proxy'))).json();
+  const openai = body.providers.find(provider => provider.id === 'openai');
+  assert.deepEqual(openai.models.map(model => model.id), ['gpt-4o']);
+  assert.equal(openai.defaultModel, 'gpt-4o');
+});
+
+test('gemini flash budget uses the standard text rate and counts thinking tokens', async () => {
+  const { pricingFor, reservationMicros } = await import('../api/_lib/hostedBudget.js');
+  const { reportedUsage, shapeExtraBody } = await import('../api/_lib/hostedRelay.js');
+  const rates = pricingFor('gemini-2.5-flash');
+  assert.equal(rates.input, 0.3);
+  assert.equal(rates.output, 2.5);
+  const shaped = shapeExtraBody(JSON.stringify({
+    contents: [{ role: 'user', parts: [{ text: 'hello' }] }],
+    generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingBudget: 1024 } },
+  }), { provider: 'gemini', model: 'gemini-2.5-flash' }, {
+    allowedModels: ['gemini-2.5-flash'],
+    sharedKey: true,
+    maxInputChars: 50_000,
+    env: {},
+  });
+  assert.equal(JSON.parse(shaped.body).generationConfig.maxOutputTokens, 1024);
+  assert.equal(shaped.maxTokens, 1024);
+  assert.equal(shaped.reserveTokens, 2048);
+  const withThinking = reservationMicros(rates, { bodyBytes: shaped.bodyBytes, maxTokens: shaped.reserveTokens });
+  const visibleOnly = reservationMicros(rates, { bodyBytes: shaped.bodyBytes, maxTokens: shaped.maxTokens });
+  assert.ok(withThinking > visibleOnly);
+  assert.deepEqual(reportedUsage('gemini', {
+    usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4, thoughtsTokenCount: 5 },
+  }), { input_tokens: 3, output_tokens: 9 });
+});
+
+test('flagship OpenAI supports a personal key without a server key and uses the completion token field', async () => {
+  extraEnv('anthropic');
+  delete process.env.OPENAI_API_KEY;
+  const sent = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return Response.json({});
+  };
+  const handler = await loadHandler();
+  const response = await handler(makeRequest({
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer caller-key' },
+    body: {
+      model: 'gpt-6.2-astra', max_completion_tokens: 2000, temperature: 0.4,
+      messages: [{ role: 'user', content: 'hello' }],
+    },
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].headers.authorization, 'Bearer caller-key');
+  assert.equal(sent[0].body.max_completion_tokens, 2000);
+  assert.equal(Object.hasOwn(sent[0].body, 'max_tokens'), false);
+  assert.equal(Object.hasOwn(sent[0].body, 'temperature'), false);
 });

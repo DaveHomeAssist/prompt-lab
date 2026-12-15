@@ -3,11 +3,28 @@ function readStringEnv(name, env = process.env) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+const SUPABASE_PROJECT_URL = /^https:\/\/[a-z0-9-]+\.supabase\.co$/;
+
 export function hasDurableStoreConfig(env = process.env) {
   return Boolean(
     (readStringEnv('KV_REST_API_URL', env) && readStringEnv('KV_REST_API_TOKEN', env)) ||
     (readStringEnv('UPSTASH_REDIS_REST_URL', env) && readStringEnv('UPSTASH_REDIS_REST_TOKEN', env)),
   );
+}
+
+// Usage telemetry can use the existing Supabase project instead of Redis.
+// Billing still requires the Redis pair above; a Supabase key must not satisfy
+// that check.
+export function hasSupabaseServiceConfig(env = process.env) {
+  const url = readStringEnv('SUPABASE_URL', env).replace(/\/+$/, '');
+  const key = readStringEnv('SUPABASE_SECRET_KEY', env);
+  if (!SUPABASE_PROJECT_URL.test(url) || !key) return false;
+  if (key.startsWith('sb_publishable_')) return false;
+  return true;
+}
+
+export function hasTelemetryStoreConfig(env = process.env) {
+  return hasDurableStoreConfig(env) || hasSupabaseServiceConfig(env);
 }
 
 export function assertProductionConfig({

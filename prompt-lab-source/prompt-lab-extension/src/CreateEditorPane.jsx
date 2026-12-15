@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Ic from './icons';
 import { wordDiff } from './promptUtils';
 import MarkdownPreview from './MarkdownPreview';
@@ -13,6 +13,7 @@ import HostedQuotaBadge from './HostedQuotaBadge.jsx';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import PromptShortcuts from './PromptShortcuts.jsx';
 import usePersistedState from './usePersistedState.js';
+import DictationControl from './DictationControl.jsx';
 import './CreateGraphite.css';
 
 // Short desktop windows (1366x768, 1024x768) clip Refine inside a nested
@@ -102,6 +103,8 @@ export default function CreateEditorPane({
   enhMode,
   setEnhMode,
   enhance,
+  onLoadTemplate,
+  onSaveTemplate,
   runAllCases,
   clearEditor,
   cancelEnhance,
@@ -196,8 +199,17 @@ export default function CreateEditorPane({
 }) {
   // ── Scoring strip (inline) ──
   const rawInputRef = useRef(null);
+  const resultFocusArmed = useRef(false);
+  const [activePane, setActivePane] = useState('source');
   useEffect(() => {
     if (!focusPending) return undefined;
+    // A refine leaves the narrow split on Result. The new draft lives in
+    // Source, which is display:none until that pane is showing, so focus
+    // cannot land until the switch happens.
+    if (splitLayout && !loading && activePane !== 'source') {
+      setActivePane('source');
+      return undefined;
+    }
     // Runs after the reset dialog's own focus restoration, which is queued
     // first in the same commit, so the prompt input ends up focused.
     const frame = requestAnimationFrame(() => {
@@ -205,14 +217,15 @@ export default function CreateEditorPane({
       onFocusHandled?.();
     });
     return () => cancelAnimationFrame(frame);
+    // onFocusHandled is the parent's setState closer; including it re-focuses
+    // on every parent render while the request is still pending.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPending]);
+  }, [activePane, focusPending, loading, splitLayout]);
   const lintScope = editingId || 'draft';
   const [dismissedHints, setDismissedHints] = useState(() => readDismissedLintHints(lintScope));
   useEffect(() => { setDismissedHints(readDismissedLintHints(lintScope)); }, [lintScope]);
   const visibleLint = visibleLintIssues(lintIssues, dismissedHints);
   const dismissHint = (id) => setDismissedHints(dismissLintHint(lintScope, id));
-  const [activePane, setActivePane] = useState('source');
   const [saveBarTarget, setSaveBarTarget] = useState(null);
   // A refine run lands in the result pane, so follow it there on narrow widths.
   useEffect(() => {
@@ -249,6 +262,25 @@ export default function CreateEditorPane({
   const hasActivationDraft = hasDraftInput || Boolean(currentEntry);
   // An existing candidate can be temporarily empty while the user edits it.
   const hasResultEditor = Boolean(enhanced || resultMeta?.candidates?.length);
+  useLayoutEffect(() => {
+    if (loading) {
+      resultFocusArmed.current = true;
+      return undefined;
+    }
+    if (!resultFocusArmed.current || !hasResultEditor) return undefined;
+    // The narrow split hides Result until this pane is selected. A synchronous
+    // provider can finish in the same turn as the request, before that switch
+    // paints, and focusing a display:none heading is a no-op.
+    if (splitLayout && activePane !== 'result') {
+      setActivePane('result');
+      return undefined;
+    }
+    const title = document.getElementById('result-verdict-title');
+    if (!title) return undefined;
+    resultFocusArmed.current = false;
+    title.focus();
+    return undefined;
+  }, [activePane, hasResultEditor, loading, splitLayout]);
   const showWorkbenchEmptyState = !loading && !hasResultEditor && !error;
   const [onboardingDismissed, setOnboardingDismissed] = usePersistedState(ONBOARDING_DISMISS_KEY, false, {
     validate: (value) => value === true,
@@ -302,6 +334,16 @@ export default function CreateEditorPane({
     if (!target || typeof updateCursor !== 'function') return;
     updateCursor(target.selectionStart ?? 0, target.selectionEnd ?? target.selectionStart ?? 0);
   };
+  const applyDictation = (value, range) => {
+    setRaw(value);
+    if (typeof updateCursor === 'function') updateCursor(range.start, range.end);
+    requestAnimationFrame(() => {
+      const input = rawInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(range.start, range.end);
+    });
+  };
   const handleRawChange = (event) => {
     setRaw(event.target.value);
     syncRawCursor(event.target);
@@ -328,6 +370,50 @@ export default function CreateEditorPane({
         />
       )}
 
+      {/* Split Pane keeps first-run guidance to one compact strip in the source
+          pane, so the action is reachable at every width (the Result pane is a
+          separate tab below 60rem) and it adds no scrolling. The stacked
+          layout keeps its fuller Workbench flow card below. */}
+      {splitLayout && showOnboardingCards && (
+        <section className="pl-split-runway" data-testid="write-onboarding" aria-label="Activation runway">
+          <div className="pl-split-runway-head">
+            <div className="pl-split-runway-copy">
+              <p className="pl-eyebrow">Activation runway · {completedActivationMilestones}/3</p>
+              <p className="pl-split-runway-helper">
+                {activationPrimaryAction?.helper || 'The first-run loop is complete. Keep iterating, comparing, and saving stronger prompts.'}
+              </p>
+            </div>
+            <div className="pl-split-runway-actions">
+              {activationPrimaryAction && typeof activationPrimaryAction.onClick === 'function' && (
+                <button
+                  type="button"
+                  onClick={activationPrimaryAction.onClick}
+                  className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${accentSolidClass}`}
+                >
+                  <Ic n={activationPrimaryAction.label === 'Open Evaluate' ? 'FlaskConical' : 'Wand2'} size={11} />
+                  {activationPrimaryAction.label}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOnboardingDismissed(true)}
+                className={`ui-control inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold ${m.btn} ${m.textAlt}`}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <ol className="pl-split-runway-steps" aria-label="First-run milestones">
+            {activationMilestones.map((step) => (
+              <li key={step.label} data-complete={step.complete ? 'true' : 'false'} title={step.description}>
+                <span aria-hidden="true">{step.complete ? '✓' : '·'}</span> {step.label}
+                <span className="sr-only">{step.complete ? ' (done)' : ' (to do)'}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
       {/* ── Input ── */}
       <div className={splitLayout ? 'pl-create-split-input' : undefined}>
@@ -341,7 +427,20 @@ export default function CreateEditorPane({
                 className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Preview</button>
             </div>
           </div>
-          <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
+          <span className="flex flex-wrap items-center justify-end gap-2">
+            <DictationControl
+              label="Dictate prompt"
+              getText={() => raw}
+              getSelection={() => {
+                const input = rawInputRef.current;
+                const start = input?.selectionStart ?? raw.length;
+                const end = input?.selectionEnd ?? start;
+                return { start, end };
+              }}
+              applyText={applyDictation}
+            />
+            <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
+          </span>
         </div>
           {mdPreview ? (
           <div className={`${inp} overflow-y-auto`} style={{ minHeight: '12rem', maxHeight: '24rem' }}>
@@ -458,6 +557,10 @@ export default function CreateEditorPane({
           groupSecondary={splitLayout}
           showSave={!splitLayout || !enhanced}
           hasResult={Boolean(enhanced)}
+          draftText={raw}
+          enhancedText={enhanced}
+          onLoadTemplate={onLoadTemplate}
+          onSaveTemplate={onSaveTemplate}
         />
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -526,6 +629,63 @@ export default function CreateEditorPane({
           </div>
         )}
       </div>
+  );
+  const runHistory = (
+    <div className={`${m.surface} border ${m.border} rounded-lg pl-split-recent`} data-testid="result-run-history">
+      <button type="button" onClick={() => setShowEvalHistory(p => !p)}
+        className={`w-full flex justify-between items-center px-3 py-2 text-xs font-semibold ${m.textSub} uppercase tracking-wider`}>
+        <span>{editingId ? `Run History (${evalRuns.length})` : `Recent Runs (${evalRuns.length})`}</span>
+        <Ic n={showEvalHistory ? 'ChevronUp' : 'ChevronDown'} size={10} />
+      </button>
+      {showEvalHistory && evalRuns.length > 0 && (
+        <div className="px-3 pb-3 flex flex-col gap-2 max-h-56 overflow-y-auto">
+          {evalRuns.map((run) => (
+            <div key={run.id} className={`${m.codeBlock} border ${m.border} rounded-lg p-2.5 text-xs`}>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className={`font-semibold truncate ${accentTextClass}`}>{run.variantLabel || run.promptTitle}</span>
+                <span className={m.textMuted}>{new Date(run.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              </div>
+              <div className={`flex flex-wrap gap-2 mb-1 ${m.textMuted}`}>
+                <span className="uppercase">{run.mode}</span>
+                <span>{run.provider}</span>
+                <span>{run.model}</span>
+                <span>{run.latencyMs}ms</span>
+                {run.goldenScore != null && (
+                  <span className={`font-semibold ${run.goldenScore >= goldenThreshold ? 'text-emerald-400' : 'text-red-400'}`}>
+                    golden {Math.round(run.goldenScore * 100)}%
+                  </span>
+                )}
+              </div>
+              <p className={`${m.textBody} leading-relaxed whitespace-pre-wrap`}>{(run.output || '').slice(0, 220)}{run.output && run.output.length > 220 ? '…' : ''}</p>
+              {run.output && (
+                <div className="mt-1 flex flex-wrap gap-3">
+                  <button onClick={() => copy(run.output, 'Run output copied')}
+                    className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md font-semibold transition-colors ${copyBtn}`}>
+                    <Ic n="Copy" size={10} />Copy output
+                  </button>
+                  {editingId && (
+                    <button
+                      onClick={() => lib.pinGoldenResponse(editingId, {
+                        text: run.output,
+                        runId: run.id,
+                        provider: run.provider,
+                        model: run.model,
+                      })}
+                      className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 transition-colors font-semibold"
+                    >
+                      <Ic n="Save" size={10} />Pin as Golden
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {showEvalHistory && evalRuns.length === 0 && (
+        <div className={`ui-empty-state px-3 pb-3 text-xs ${m.textMuted}`}>No saved runs yet.</div>
+      )}
+    </div>
   );
   const resultSections = (
     <>
@@ -596,7 +756,25 @@ export default function CreateEditorPane({
         </div>
       )}
 
-      {showOnboardingCards && (
+      {splitLayout && showWorkbenchEmptyState && (
+        <section className="pl-split-result-empty" data-testid="split-result-empty" aria-labelledby="split-result-empty-title">
+          <div className="pl-split-result-empty-copy">
+            <p className="pl-eyebrow">Result</p>
+            <h2 id="split-result-empty-title">Enhanced results land here</h2>
+            <p>
+              Expanded, Refined, and Rebuilt show up in this pane after you click Refine Prompt or press {primaryModKey}+Enter.
+            </p>
+          </div>
+          <ul className="pl-split-result-modes" aria-label="Result types">
+            <li><strong>Expanded</strong><span>Fuller instructions and relevant detail</span></li>
+            <li><strong>Refined</strong><span>Clearer wording, same approach</span></li>
+            <li><strong>Rebuilt</strong><span>Different structure, same goal</span></li>
+          </ul>
+          {evalRuns.length > 0 && runHistory}
+        </section>
+      )}
+
+      {showOnboardingCards && !splitLayout && (
         <div className={`${m.surface} border ${m.border} rounded-xl p-4`} data-testid="write-onboarding">
           <div className={`flex items-start justify-between gap-3 ${compact ? 'flex-col' : ''}`}>
             <div className="min-w-0">
@@ -749,8 +927,9 @@ export default function CreateEditorPane({
                   type="button"
                   data-testid="suggest-follow-ups"
                   onClick={fetchFollowUps}
-                  disabled={followUpsLoading}
-                  className={`ui-control rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt} disabled:opacity-40`}
+                  aria-busy={followUpsLoading}
+                  aria-disabled={followUpsLoading || undefined}
+                  className={`ui-control rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt} ${followUpsLoading ? 'opacity-40' : ''}`}
                 >
                   {followUpsLoading ? 'Suggesting…' : followUps.length > 0 ? 'Refresh' : 'Suggest Follow-ups'}
                 </button>
@@ -811,62 +990,7 @@ export default function CreateEditorPane({
             </div>
           )}
 
-          {/* Run history (collapsible) */}
-          <div className={`${m.surface} border ${m.border} rounded-lg`}>
-            <button type="button" onClick={() => setShowEvalHistory(p => !p)}
-              className={`w-full flex justify-between items-center px-3 py-2 text-xs font-semibold ${m.textSub} uppercase tracking-wider`}>
-              <span>{editingId ? `Run History (${evalRuns.length})` : `Recent Runs (${evalRuns.length})`}</span>
-              <Ic n={showEvalHistory ? 'ChevronUp' : 'ChevronDown'} size={10} />
-            </button>
-            {showEvalHistory && evalRuns.length > 0 && (
-              <div className="px-3 pb-3 flex flex-col gap-2 max-h-56 overflow-y-auto">
-                {evalRuns.map((run) => (
-                  <div key={run.id} className={`${m.codeBlock} border ${m.border} rounded-lg p-2.5 text-xs`}>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className={`font-semibold truncate ${accentTextClass}`}>{run.variantLabel || run.promptTitle}</span>
-                      <span className={m.textMuted}>{new Date(run.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
-                    </div>
-                    <div className={`flex flex-wrap gap-2 mb-1 ${m.textMuted}`}>
-                      <span className="uppercase">{run.mode}</span>
-                      <span>{run.provider}</span>
-                      <span>{run.model}</span>
-                      <span>{run.latencyMs}ms</span>
-                      {run.goldenScore != null && (
-                        <span className={`font-semibold ${run.goldenScore >= goldenThreshold ? 'text-emerald-400' : 'text-red-400'}`}>
-                          golden {Math.round(run.goldenScore * 100)}%
-                        </span>
-                      )}
-                    </div>
-                    <p className={`${m.textBody} leading-relaxed whitespace-pre-wrap`}>{(run.output || '').slice(0, 220)}{run.output && run.output.length > 220 ? '…' : ''}</p>
-                    {run.output && (
-                      <div className="mt-1 flex flex-wrap gap-3">
-                        <button onClick={() => copy(run.output, 'Run output copied')}
-                          className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md font-semibold transition-colors ${copyBtn}`}>
-                          <Ic n="Copy" size={10} />Copy output
-                        </button>
-                        {editingId && (
-                          <button
-                            onClick={() => lib.pinGoldenResponse(editingId, {
-                              text: run.output,
-                              runId: run.id,
-                              provider: run.provider,
-                              model: run.model,
-                            })}
-                            className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 transition-colors font-semibold"
-                          >
-                            <Ic n="Save" size={10} />Pin as Golden
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {showEvalHistory && evalRuns.length === 0 && (
-              <div className={`ui-empty-state px-3 pb-3 text-xs ${m.textMuted}`}>No saved runs yet.</div>
-            )}
-          </div>
+          {runHistory}
 
           {/* Golden benchmark (collapsible) */}
           {editingId && goldenResponse && (

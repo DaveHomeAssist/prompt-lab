@@ -40,7 +40,7 @@ export default function MobileNavigation({ primaryView, workspaceView, openCreat
   ];
 
   return (
-    <nav className="pl-mobile-nav" aria-label="Primary mobile navigation">
+    <nav className="pl-mobile-nav" aria-label="Primary mobile navigation" data-app-navigation>
       {items.map((item) => (
         <button
           key={item.id}
