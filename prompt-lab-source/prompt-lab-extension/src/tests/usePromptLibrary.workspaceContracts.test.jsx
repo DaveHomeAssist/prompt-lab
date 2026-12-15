@@ -379,6 +379,42 @@ describe('workspace export and import contract', () => {
     expect(notify).not.toHaveBeenCalledWith('Import failed: no valid prompts found.');
   });
 
+  it('merges imported packs into the packs already on this device', async () => {
+    // REVIEW-2026-11-25: the Packs stage wrote the file's registry over the
+    // stored one, so a pack authored here vanished on import.
+    const localPack = {
+      id: 'pack-local',
+      title: 'Local Pack',
+      version: '1.0.0',
+      source: 'authored',
+      createdAt: '2026-07-01T10:00:00.000Z',
+      updatedAt: '2026-07-02T10:00:00.000Z',
+    };
+    const olderCopy = { ...packRegistry['pack-1'], title: 'Old title', createdAt: '2026-08-01T10:00:00.000Z' };
+    localStorage.setItem(storageKeys.library, JSON.stringify([]));
+    localStorage.setItem(storageKeys.packs, JSON.stringify({ 'pack-local': localPack, 'pack-1': olderCopy }));
+    const notify = vi.fn();
+    const { result } = renderHook(() => usePromptLibrary(notify));
+    await waitFor(() => expect(result.current.libReady).toBe(true));
+
+    const workspace = { product: 'Prompt Lab', schemaVersion: 2, library: [], packs: packRegistry };
+    const input = {
+      files: [{ size: JSON.stringify(workspace).length, contents: JSON.stringify(workspace) }],
+      value: 'packs-only.json',
+    };
+    act(() => {
+      result.current.importLib({ target: input });
+    });
+    await waitFor(() => expect(result.current.importPreview?.plan).toBeTruthy());
+    await act(async () => result.current.confirmImport());
+    await waitFor(() => expect(input.value).toBe(''));
+
+    expect(JSON.parse(localStorage.getItem(storageKeys.packs))).toEqual({
+      'pack-local': localPack,
+      'pack-1': { ...packRegistry['pack-1'], createdAt: '2026-08-01T10:00:00.000Z' },
+    });
+  });
+
   it('remaps imported test cases when their prompt is deduplicated to a local ID', async () => {
     const localPrompt = {
       ...richPrompt,

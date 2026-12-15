@@ -46,7 +46,9 @@ function luhnPasses(value) {
 }
 
 function extracted(detector, match) {
-  if (detector.extract === 'group1') return match[1] || '';
+  // Group 1 when the pattern captured it, else the whole match (the dashed SSN
+  // form has no group). Same rule as piiEngine.js and the iOS redactor.
+  if (detector.extract === 'group1') return match[1] || match[0];
   if (detector.extract === 'secret') {
     return match.slice(1).find((part) => part) || '';
   }
