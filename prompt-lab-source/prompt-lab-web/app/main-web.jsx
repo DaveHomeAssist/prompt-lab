@@ -109,7 +109,7 @@ function SignInShell({ pending = false }) {
           <span className="pl-signin-mark" aria-hidden="true">PL</span>
           Prompt Lab
         </a>
-        <a className="pl-signin-back" href="/?splash=1">
+        <a href="/?splash=1" className="pl-signin-back">
           &larr; Back to promptlab.tools
         </a>
         <h1 id="signin-context-heading">
