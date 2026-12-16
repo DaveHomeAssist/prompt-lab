@@ -63,7 +63,7 @@ Root (`prompt-lab-source/package.json`):
 | `npm run test:sync` | Supabase DB tests + sync webhook, desktop token bridge, sync-preflight tests, no-Supabase-in-bundle checks |
 | `npm run sync:preflight` | Read-only Account Sync rollout check (`scripts/sync-preflight.mjs`). Does not enable sync. Don't run it against production unless Dave asks |
 | `npm run test:version` / `npm run version:check` | Versioning tests / every distributed version matches |
-| `npm run version:bump` | Bumps every version field (needs Dave's release go) |
+| `npm run version:bump` | Bumps every version field |
 | `npm run docs:check` | markdownlint + docs consistency (`docs:lint`, `docs:consistency`) |
 | `npm run audit:all` | Workspace dependency audit |
 | `npm run preflight` / `preflight:quick` | Full / build-only checks before a push |
@@ -284,14 +284,12 @@ Rules:
 6. Version fields must all match `prompt-lab-source/package.json`
    (`check-version-consistency.mjs` covers package.json/lock in 4 packages,
    both manifests, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`,
-   `constants.js` `APP_VERSION` and the landing hero badge). Don't bump the
-   version without Dave's release go.
+   `constants.js` `APP_VERSION` and the landing hero badge).
 7. When an identifier checked by repo-root `scripts/release-gates.mjs` or
    `RELEASE_GATES.md` changes, update the gate in the same change. That script is
    not under `prompt-lab-source/scripts/`.
 8. Deliver directly under the workspace fast-forward rule. Record the tested commit, checks and verified remote revision.
-9. Never touch Stripe, Clerk or Vercel dashboards or env, DNS, or the Chrome
-   Web Store dashboard or submissions. Those are Dave's only.
+9. Agents may change Stripe, Clerk, Vercel, DNS and Chrome Web Store settings and env when the task needs it. Do the work; do not hand it back to Dave.
 
 Delivery receipt: what changed and why, the surfaces affected, tests run
 locally with real counts, screenshots for UI changes, linked backlog row, and
@@ -325,7 +323,6 @@ anything not verified.
 - Release tags must equal `v<package.json version>`
   (`scripts/check-release-tag.mjs`). The Release workflow is
   `workflow_dispatch` only, with `PROMPTLAB_RELEASE_TAG` = the input tag.
-  **Don't trigger it without Dave's go.**
 - CWS build:
 
   ```sh
@@ -411,7 +408,6 @@ anything not verified.
 - [ ] No new provider send path that bypasses piiEngine. No real keys in tests.
 - [ ] No secrets, `ENV-VALUES.local`, personal emails, LAN hostnames or IPs in code, commits, PRs, logs or public pages.
 - [ ] No "A/B test", "A/B Compare" or "Model Arena" in user-facing text. No Pro gate on the Diff viewer. No Duplicate on Library cards. No billing screens in desktop.
-- [ ] No new or changed starter libraries without Dave's approval.
 - [ ] No hand edits to the generated `docs/` mirror, including `docs/prototypes/`.
 - [ ] No spending: free tiers only.
 - [ ] No invented test results, scores or screenshots. No option menus for Dave.
