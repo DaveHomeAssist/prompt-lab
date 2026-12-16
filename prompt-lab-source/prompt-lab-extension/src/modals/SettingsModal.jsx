@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESKTOP_PLAN_LINK_TEXT, DESKTOP_PLAN_URL } from '../lib/billing.js';
+import { APP_VERSION } from '../constants.js';
+import { BUILD_IDENTITY } from '../buildIdentity.js';
 import Ic from '../icons';
 import useDialogA11y from '../hooks/useDialogA11y.js';
 
@@ -56,10 +58,13 @@ export default function SettingsModal({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex justify-between items-center">
-          <h2 id="modal-settings" className={`font-bold text-base ${m.text}`}>Settings</h2>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 id="modal-settings" className={`font-bold text-base ${m.text}`}>Settings</h2>
+            <p data-testid="app-build" className={`truncate font-mono text-[11px] ${m.textMuted}`}>Prompt Lab v{APP_VERSION}{BUILD_IDENTITY}</p>
+          </div>
           <button type="button" onClick={closeDialog} aria-label="Close settings" className={`${m.textSub} min-h-11 min-w-11 rounded-lg p-2 hover:text-white`}><Ic n="X" size={15} /></button>
         </div>
-        <p id="modal-settings-description" className="sr-only">Configure appearance, billing, insights, collections, and library data.</p>
+        <p id="modal-settings-description" className="sr-only">Configure appearance, billing, insights, collections, and library data. The header shows the installed build.</p>
         {/* Wide screens flow these sections into two columns (index.css) so the
             dialog fits without scrolling; phones keep one column. */}
         <div className="pl-settings-body flex flex-col gap-4" data-testid="settings-body">
