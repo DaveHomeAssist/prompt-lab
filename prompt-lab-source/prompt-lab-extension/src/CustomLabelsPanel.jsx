@@ -19,7 +19,7 @@ export default function CustomLabelsPanel({ labels = [], active = '', onCreate, 
       <button type="button" onClick={create}>Add label</button>
     </div>
     <div className="pl-artwork-colors" role="group" aria-label="New label color">
-      {ARTWORK_COLORS.map((swatch) => <button key={swatch.id} type="button" aria-label={`New label color ${swatch.label}`} aria-pressed={color === swatch.id} onClick={() => setColor(swatch.id)}><span className="pl-artwork-swatch" data-artwork-color={swatch.id} /> {swatch.label}</button>)}
+      {ARTWORK_COLORS.map((swatch) => <button key={swatch.id} type="button" aria-label={`New label color ${swatch.label}`} aria-pressed={color === swatch.id} onClick={() => setColor(swatch.id)}><span className="pl-artwork-swatch" data-artwork-color={swatch.id} aria-hidden="true" /><span>{swatch.label}</span></button>)}
     </div>
     {labels.map((label) => <div key={label.id} className="pl-custom-label-row">
       <button type="button" aria-pressed={active === label.name} onClick={() => onFilter?.(active === label.name ? '' : label.name)}>

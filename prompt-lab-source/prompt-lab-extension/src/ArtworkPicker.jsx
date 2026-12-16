@@ -181,8 +181,8 @@ export function ArtworkControls({ value, onChange, disabled = false, label = 'Ar
     <div className="pl-artwork-section">
       <strong>Color</strong>
       <div className="pl-artwork-colors" role="group" aria-label={`${label} color`}>
-        <button type="button" aria-label={`${label} color: None`} aria-pressed={!artwork.color} onClick={() => chooseColor('')}>None</button>
-        {ARTWORK_COLORS.map((color) => <button key={color.id} type="button" aria-label={`${label} color: ${color.label}`} aria-pressed={artwork.color === color.id} onClick={() => chooseColor(color.id)}><span className="pl-artwork-swatch" data-artwork-color={color.id} aria-hidden="true" /> {color.label}</button>)}
+        <button type="button" aria-label={`${label} color: None`} aria-pressed={!artwork.color} onClick={() => chooseColor('')}><span className="pl-artwork-swatch" data-artwork-color="none" aria-hidden="true" /><span>None</span></button>
+        {ARTWORK_COLORS.map((color) => <button key={color.id} type="button" aria-label={`${label} color: ${color.label}`} aria-pressed={artwork.color === color.id} onClick={() => chooseColor(color.id)}><span className="pl-artwork-swatch" data-artwork-color={color.id} aria-hidden="true" /><span>{color.label}</span></button>)}
       </div>
     </div>
     <button type="button" onClick={() => { onChange({ icon: '', image: '' }, { emojiCommit: Boolean(artwork.emoji) }); setEmojiInput(''); setError(''); }}>Clear artwork</button>
