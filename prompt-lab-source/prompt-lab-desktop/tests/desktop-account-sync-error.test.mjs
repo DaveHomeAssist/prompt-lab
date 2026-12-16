@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopSignInError } from '../app/desktopAccountSync.js';
+import { desktopSignInError } from '../app/desktopSignInError.js';
 
 const GENERIC = 'Could not sign in to sync. Try again from Prompt Lab.';
 
