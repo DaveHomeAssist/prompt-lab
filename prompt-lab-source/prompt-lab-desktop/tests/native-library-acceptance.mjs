@@ -80,8 +80,10 @@ export async function exerciseLibrary(api) {
   await waitFor(async () => (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments').length === 14, 'actual native starter pack persisted');
   const loaded = (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments');
   assert.ok(loaded.every(row => row.metadata.packLoadedAt && row.title && (row.original || row.enhanced)));
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Sort prompts"]');
   await click('[aria-label="Sort prompts"] option[value="newest"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   const first = await execute('return document.querySelector(`[aria-label="Saved prompts"]`)?.firstElementChild?.innerText || "";');
   assert.ok(loaded.some(row => first.includes(row.title)), 'Actual old starter sorts newest after loading');
   await click('//summary[normalize-space(.)="Starter Libraries"]', 'xpath');
@@ -154,8 +156,10 @@ export async function exerciseLibrary(api) {
   await fill('[data-testid="library-search"]', '');
   if (await execute('return Boolean(document.querySelector(`[aria-label="Show Library drawer"]`));')) await click('[aria-label="Show Library drawer"]');
   await click('//button[starts-with(normalize-space(.),"Native acceptance collection")]', 'xpath');
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Sort prompts"]');
   await click('[aria-label="Sort prompts"] option[value="manual"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   const beforeMove = await readLibrary();
   const alphaIndex = beforeMove.findIndex(row => row.id === ids[0]);
   assert.ok(alphaIndex >= 0 && beforeMove.findIndex(row => row.id === ids[2]) > alphaIndex, 'Beta starts after Alpha in the filtered collection');
