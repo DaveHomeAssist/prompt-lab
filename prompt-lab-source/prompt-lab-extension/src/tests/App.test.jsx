@@ -328,10 +328,25 @@ function useDefaultMock(name) {
   return mock.getMockImplementation()();
 }
 
+// The usage consent default follows the device time zone
+// (shared/telemetryConsent.js). Vitest workers ignore a runtime TZ change, so
+// tests stub the zone Intl reports. Every test starts in UTC, an opt-in zone,
+// so the first-run prompt tests pass on any machine, not only on UTC CI
+// runners.
+const realResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions;
+let timeZoneSpy = null;
+function useTimeZone(timeZone) {
+  timeZoneSpy ??= vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+  timeZoneSpy.mockImplementation(function resolvedOptions() {
+    return { ...realResolvedOptions.call(this), timeZone };
+  });
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    useTimeZone('UTC');
     global.fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
@@ -341,6 +356,8 @@ describe('App', () => {
   afterEach(() => {
     global.fetch = originalFetch;
     vi.unstubAllEnvs();
+    timeZoneSpy?.mockRestore();
+    timeZoneSpy = null;
     localStorage.clear();
   });
 
@@ -400,17 +417,7 @@ describe('App', () => {
   });
 
   describe('default-on usage notice outside opt-in regions', () => {
-    let timeZoneSpy = null;
-    function useTimeZone(timeZone) {
-      const original = Intl.DateTimeFormat.prototype.resolvedOptions;
-      timeZoneSpy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function resolvedOptions() {
-        return { ...original.call(this), timeZone };
-      });
-    }
-
     afterEach(() => {
-      timeZoneSpy?.mockRestore();
-      timeZoneSpy = null;
       localStorage.removeItem('pl2-telemetry-notice-seen');
       localStorage.removeItem('pl_telemetry_consent');
     });

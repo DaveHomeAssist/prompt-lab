@@ -9,12 +9,24 @@ vi.mock('../lib/platform.js', async (importOriginal) => ({
 import useTelemetryState from '../hooks/useTelemetryState.js';
 import { normalizeTelemetryState } from '../lib/telemetry.js';
 
+// The usage consent default follows the device time zone
+// (shared/telemetryConsent.js). These tests cover the explicit opt-in flow, so
+// they pin UTC, an opt-in zone, instead of relying on the machine's zone. The
+// default-on cases live in useTelemetryState.defaultConsent.test.jsx.
+function useOptInTimeZone() {
+  const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function resolvedOptions() {
+    return { ...original.call(this), timeZone: 'UTC' };
+  });
+}
+
 describe('useTelemetryState', () => {
   const originalFetch = global.fetch;
   let setGoogleAnalyticsConsent;
 
   beforeEach(() => {
     localStorage.clear();
+    useOptInTimeZone();
     setGoogleAnalyticsConsent = vi.fn();
     window.PromptLabGoogleAnalytics = { setConsent: setGoogleAnalyticsConsent };
     global.fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), {
