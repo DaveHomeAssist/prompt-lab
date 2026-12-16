@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace, isFreeFeatureGated } from './production-export.mjs';
 import { closeLibraryFilters, showLibraryFilters } from '../../prompt-lab-web/tests/app/library-toolbar.js';
 
@@ -63,6 +63,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
     let sessionId;
     const blocked = [];
     await page.route('**/*', async route => {
+      // Keep the shared QA account's synced Library out of this device-local fixture.
+      if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
       const category = forbiddenRequestCategory(route.request().url());
       if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
       else await route.continue();

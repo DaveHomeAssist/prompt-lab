@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 // Owner impersonation is explicit and manual; scheduled QA never runs this.
 test('@production owner retains full Pro access without a paid subscription', async ({ page }) => {
@@ -42,6 +42,8 @@ test('@production owner retains full Pro access without a paid subscription', as
     localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
   });
   await page.route('**/*', async route => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const category = forbiddenRequestCategory(route.request().url());
     if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
     else await route.continue();

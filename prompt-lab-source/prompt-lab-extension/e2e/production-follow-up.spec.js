@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 // Accepted plan K: exercise the deployed, authenticated shell and real storage.
 test.use({ serviceWorkers: 'block' });
@@ -28,6 +28,8 @@ test('@production signed-in follow-up preserves its source and saves independent
     localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
   });
   await page.route('**/*', async (route) => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const request = route.request();
     if (request.url() === `${appUrl.origin}/api/proxy` && request.method() === 'POST') {
       // Capture only our synthetic prompt body, never request auth headers.

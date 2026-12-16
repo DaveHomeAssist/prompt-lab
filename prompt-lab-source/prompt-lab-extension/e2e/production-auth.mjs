@@ -51,6 +51,22 @@ export function forbiddenRequestCategory(rawUrl) {
   return null;
 }
 
+// Production account sync (VITE_PL_ACCOUNT_SYNC=on since 2026-12-16) stores the
+// signed-in Library in Supabase. The signed-in smoke specs share one QA account
+// and seed browser-local fixtures with exact Library counts, so a sync pull
+// would restore prompts that earlier specs uploaded, and a sync push would add
+// this run's fixtures to the account. Keep those specs device-local, as the
+// screenflow spec already intends ("including cloud sync"). Aborted sync calls
+// look like a network outage to the app, which keeps the local Library.
+export function isAccountSyncRequest(rawUrl) {
+  let url;
+  try { url = new URL(rawUrl); } catch { return false; }
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname.toLowerCase();
+  if (host.endsWith('.supabase.co') && path.startsWith('/rest/v1/')) return true;
+  return url.origin === 'https://promptlab.tools' && path.startsWith('/api/sync/');
+}
+
 export function isProductionLicenseResponse(rawUrl, productionOrigin) {
   const url = new URL(rawUrl);
   return url.origin === productionOrigin && url.pathname === '/api/billing/license';

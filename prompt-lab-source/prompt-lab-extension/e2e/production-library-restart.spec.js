@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
 import { createClerkClient } from '@clerk/backend';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace } from './production-export.mjs';
 
 async function showLibraryDrawer(page) {
@@ -28,6 +28,8 @@ for (const width of [375, 1440]) {
       context.setDefaultTimeout(15_000);
       context.setDefaultNavigationTimeout(30_000);
       await context.route('**/*', async route => {
+        // Keep the shared QA account's synced Library out of this device-local fixture.
+        if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
         const category = forbiddenRequestCategory(route.request().url());
         if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
         else await route.continue();
