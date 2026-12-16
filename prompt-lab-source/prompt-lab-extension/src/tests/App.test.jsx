@@ -399,6 +399,53 @@ describe('App', () => {
     });
   });
 
+  describe('default-on usage notice outside opt-in regions', () => {
+    let timeZoneSpy = null;
+    function useTimeZone(timeZone) {
+      const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+      timeZoneSpy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function resolvedOptions() {
+        return { ...original.call(this), timeZone };
+      });
+    }
+
+    afterEach(() => {
+      timeZoneSpy?.mockRestore();
+      timeZoneSpy = null;
+      localStorage.removeItem('pl2-telemetry-notice-seen');
+      localStorage.removeItem('pl_telemetry_consent');
+    });
+
+    it('shows a notice instead of the opt-in prompt, and OK hides it for good', async () => {
+      useTimeZone('America/Chicago');
+      render(<MemoryRouter><App /></MemoryRouter>);
+
+      expect(screen.queryByRole('button', { name: 'Allow analytics' })).not.toBeInTheDocument();
+      expect(screen.getByText(/Prompt Lab counts anonymous usage to improve the app/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Turn off usage analytics' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('telemetry-notice-ok'));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('telemetry-notice-ok')).not.toBeInTheDocument();
+      });
+      expect(localStorage.getItem('pl2-telemetry-notice-seen')).toBe('1');
+      expect(localStorage.getItem('pl_telemetry_consent')).toBe(null);
+    });
+
+    it('Turn off records a denial and hides the notice', async () => {
+      useTimeZone('America/Chicago');
+      render(<MemoryRouter><App /></MemoryRouter>);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Turn off usage analytics' }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('telemetry-notice-ok')).not.toBeInTheDocument();
+      });
+      expect(localStorage.getItem('pl_telemetry_consent')).toBe('denied');
+      expect(screen.queryByRole('button', { name: 'Allow analytics' })).not.toBeInTheDocument();
+    });
+  });
+
   it('lets first-run telemetry consent be deferred for the session without recording a choice', async () => {
     window.sessionStorage.removeItem('pl2-telemetry-prompt-deferred');
     render(<MemoryRouter><App /></MemoryRouter>);

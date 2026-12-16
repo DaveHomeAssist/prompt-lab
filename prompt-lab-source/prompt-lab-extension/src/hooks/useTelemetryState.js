@@ -11,6 +11,11 @@ import {
   normalizeTelemetryState,
 } from '../lib/telemetry.js';
 import { isLandingTelemetryEvent } from '../../../shared/telemetrySchema.js';
+import {
+  CONSENT_BASIS_DEFAULT,
+  detectTimeZone,
+  resolveTelemetryConsent,
+} from '../../../shared/telemetryConsent.js';
 
 const TELEMETRY_CONSENT_KEY = 'pl_telemetry_consent';
 const DAILY_ACTIVE_KEY = 'pl_telemetry_active_day';
@@ -48,16 +53,34 @@ function saveConsentState(value) {
 }
 
 // A device that never granted consent has nothing stored server-side, so a
-// first-time "No thanks" sends no request at all.
-function wasGranted(consentGiven, state) {
+// first-time "No thanks" sends no request at all. A default-on device has
+// something stored only once an event went out.
+function wasGranted(consentGiven, consentBasis, state) {
+  if (consentBasis === CONSENT_BASIS_DEFAULT) return Boolean(state?.lastSyncedAt);
   return consentGiven === 'granted' || state?.telemetryEnabled === true || Boolean(state?.lastSyncedAt);
 }
 
+// Applies the effective consent to the stored state on the first render, so a
+// default-on device does not lose its first app.opened event to a later sync.
+function loadInitialState(timeZone) {
+  const loaded = normalizeTelemetryState(loadJson(storageKeys.telemetry, createDefaultTelemetryState()));
+  const allowed = resolveTelemetryConsent(loadConsentState(), { timeZone }).consent === 'granted';
+  if (loaded.telemetryEnabled === allowed) return loaded;
+  return normalizeTelemetryState({
+    ...loaded,
+    telemetryEnabled: allowed,
+    pendingEvents: allowed ? loaded.pendingEvents : [],
+  });
+}
+
 export default function useTelemetryState({ notify }) {
-  const [state, setState] = useState(() => normalizeTelemetryState(
-    loadJson(storageKeys.telemetry, createDefaultTelemetryState()),
-  ));
-  const [consentGiven, setConsentGiven] = useState(() => loadConsentState());
+  const [timeZone] = useState(() => detectTimeZone());
+  const [state, setState] = useState(() => loadInitialState(timeZone));
+  const [storedConsent, setStoredConsent] = useState(() => loadConsentState());
+  const { consent: consentGiven, basis: consentBasis } = useMemo(
+    () => resolveTelemetryConsent(storedConsent, { timeZone }),
+    [storedConsent, timeZone],
+  );
   const [busyAction, setBusyAction] = useState('');
   const [sessionId] = useState(() => createSessionId());
   const apiBase = getTelemetryApiBase();
@@ -85,10 +108,13 @@ export default function useTelemetryState({ notify }) {
     });
   }, [telemetryAllowed]);
 
+  // Google Analytics sets cookies, so it follows an explicit choice only; the
+  // default-on notice covers first-party usage counts, not GA4.
+  const googleAnalyticsAllowed = telemetryAllowed && consentBasis !== CONSENT_BASIS_DEFAULT;
   useEffect(() => {
     if (surface !== 'web' || typeof window === 'undefined') return;
-    window.PromptLabGoogleAnalytics?.setConsent?.(telemetryAllowed);
-  }, [surface, telemetryAllowed]);
+    window.PromptLabGoogleAnalytics?.setConsent?.(googleAnalyticsAllowed);
+  }, [surface, googleAnalyticsAllowed]);
 
   const sendPayload = useCallback(async (payload) => {
     const landingEvent = payload?.kind === 'event' && isLandingTelemetryEvent(payload?.event);
@@ -174,7 +200,9 @@ export default function useTelemetryState({ notify }) {
   const trackEvent = useCallback(async (event, context = {}, { includeContactEmail = true } = {}) => {
     if (!telemetryAllowed || !state.telemetryEnabled) return false;
 
-    const envelopeState = includeContactEmail ? state : { ...state, contactEmail: '' };
+    const envelopeState = includeContactEmail
+      ? { ...state, consentBasis }
+      : { ...state, consentBasis, contactEmail: '' };
     let envelope = null;
     try {
       envelope = buildTelemetryEnvelope(envelopeState, sessionId, event, context);
@@ -195,7 +223,7 @@ export default function useTelemetryState({ notify }) {
       }));
       return false;
     }
-  }, [sendPayload, sessionId, state, telemetryAllowed]);
+  }, [consentBasis, sendPayload, sessionId, state, telemetryAllowed]);
 
   const track = useCallback(async (event, context = {}, options = {}) => {
     const sent = await trackEvent(event, context, options);
@@ -221,9 +249,9 @@ export default function useTelemetryState({ notify }) {
 
   const updatePreferences = useCallback(async ({ telemetryEnabled, contactEmail }) => {
     const nextConsent = telemetryEnabled ? 'granted' : 'denied';
-    const withdrawing = !telemetryEnabled && wasGranted(consentGiven, state);
+    const withdrawing = !telemetryEnabled && wasGranted(consentGiven, consentBasis, state);
     saveConsentState(nextConsent);
-    setConsentGiven(nextConsent);
+    setStoredConsent(nextConsent);
     const nextState = normalizeTelemetryState({
       ...state,
       telemetryEnabled,
@@ -268,11 +296,11 @@ export default function useTelemetryState({ notify }) {
     } finally {
       setBusyAction('');
     }
-  }, [consentGiven, notify, sendPayload, sessionId, state]);
+  }, [consentBasis, consentGiven, notify, sendPayload, sessionId, state]);
 
   const grantConsent = useCallback(() => {
     saveConsentState('granted');
-    setConsentGiven('granted');
+    setStoredConsent('granted');
     setState((prev) => normalizeTelemetryState({
       ...prev,
       telemetryEnabled: true,
@@ -281,9 +309,9 @@ export default function useTelemetryState({ notify }) {
   }, []);
 
   const denyConsent = useCallback(() => {
-    const withdrawing = wasGranted(consentGiven, state);
+    const withdrawing = wasGranted(consentGiven, consentBasis, state);
     saveConsentState('denied');
-    setConsentGiven('denied');
+    setStoredConsent('denied');
     setState((prev) => normalizeTelemetryState({
       ...prev,
       telemetryEnabled: false,
@@ -291,11 +319,12 @@ export default function useTelemetryState({ notify }) {
       lastError: '',
       deletionPending: withdrawing || prev.deletionPending,
     }));
-  }, [consentGiven, state]);
+  }, [consentBasis, consentGiven, state]);
 
   const telemetry = useMemo(() => ({
     ...state,
     consentGiven,
+    consentBasis,
     busyAction,
     sessionId,
     surface,
@@ -305,7 +334,7 @@ export default function useTelemetryState({ notify }) {
     updatePreferences,
     grantConsent,
     denyConsent,
-  }), [busyAction, consentGiven, denyConsent, flushPending, grantConsent, sessionId, state, surface, track, updatePreferences]);
+  }), [busyAction, consentBasis, consentGiven, denyConsent, flushPending, grantConsent, sessionId, state, surface, track, updatePreferences]);
 
   return telemetry;
 }

@@ -140,6 +140,8 @@ function persistDraftRecovery(snapshot) {
 }
 
 const TELEMETRY_PROMPT_DEFER_KEY = 'pl2-telemetry-prompt-deferred';
+// Set once the user dismisses the default-on usage notice with OK.
+const TELEMETRY_NOTICE_SEEN_KEY = 'pl2-telemetry-notice-seen';
 
 // ── Main App ──────────────────────────────────────────────────────────────────
 export default function App({
@@ -275,6 +277,16 @@ export default function App({
     setTelemetryPromptDeferred(true);
     try { window.sessionStorage?.setItem(TELEMETRY_PROMPT_DEFER_KEY, '1'); } catch { /* session-only either way */ }
   };
+  // Default-on devices (shared/telemetryConsent.js) see a notice with a
+  // one-click opt-out until they acknowledge it or turn analytics off.
+  const [telemetryNoticeSeen, setTelemetryNoticeSeen] = useState(() => {
+    try { return typeof window !== 'undefined' && window.localStorage?.getItem(TELEMETRY_NOTICE_SEEN_KEY) === '1'; } catch { return false; }
+  });
+  const acknowledgeTelemetryNotice = () => {
+    setTelemetryNoticeSeen(true);
+    try { window.localStorage?.setItem(TELEMETRY_NOTICE_SEEN_KEY, '1'); } catch { /* hidden for this session either way */ }
+  };
+  const telemetryNoticeVisible = telemetry.consentBasis === 'default' && !telemetryNoticeSeen;
   const trackTelemetry = (event, context = {}) => {
     if (telemetry.consentGiven !== 'granted') return false;
     void telemetry.track(event, context);
@@ -1482,6 +1494,36 @@ export default function App({
                 className={`ui-control rounded-lg px-2 py-2 text-sm ${m.textSub} hover:bg-white/[0.06]`}
               >
                 <Ic n="X" size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {telemetryNoticeVisible && (
+        <div className={`pl-consent-bar ${m.surface} ${m.border} border-b px-4 py-3`} data-telemetry-notice role="region" aria-label="Usage analytics">
+          <div className="pl-consent-inner mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className={`pl-consent-copy text-sm ${m.text}`}>
+              <span className="pl-consent-long">Prompt Lab counts anonymous usage to improve the app: event names and a random id, never prompt text. Turn it off anytime in Settings.</span>
+              <span className="pl-consent-short">Anonymous usage stats are on.</span>
+            </p>
+            <div className="pl-consent-actions flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="telemetry-notice-ok"
+                onClick={acknowledgeTelemetryNotice}
+                className="ui-control rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
+              >
+                OK
+              </button>
+              <button
+                type="button"
+                data-testid="telemetry-deny"
+                aria-label="Turn off usage analytics"
+                onClick={telemetry.denyConsent}
+                className={`ui-control rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${m.border} ${m.textSub} hover:bg-white/[0.06]`}
+              >
+                Turn off
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ import {
   normalizeTelemetryEventName,
   sanitizeTelemetryEventContext,
 } from '../../../shared/telemetrySchema.js';
+import { normalizeConsentBasis } from '../../../shared/telemetryConsent.js';
 
 export const TELEMETRY_EVENT_LIMIT = 25;
 
@@ -90,6 +91,9 @@ export function buildTelemetryEnvelope(state, sessionId, event, context = {}) {
     deviceId: state.deviceId,
     sessionId,
     telemetryEnabled: state?.telemetryEnabled === true,
+    // 'default' when the user never chose; the server drops those events from
+    // countries that require an explicit opt-in (shared/telemetryConsent.js).
+    consentBasis: normalizeConsentBasis(state?.consentBasis),
     context: sanitizeTelemetryEventContext(eventName, context),
   };
 }

@@ -26,7 +26,7 @@ gate failed. The script asserts verified facts, not guesses:
 | --- | --- | --- |
 | G1 | All 8 version declarations agree (root, extension package + both manifests, desktop package, `tauri.conf.json`, `Cargo.toml`, web) | A partial bump ships artifacts labeled with the wrong release |
 | G2 | No `@upstash` dependency in any `package.json` | Redis is reached over REST via `UPSTASH_REDIS_REST_URL` / `KV_REST_API_*` env vars only |
-| G3 | `createDefaultTelemetryState()` sets `telemetryEnabled: false` | Telemetry is strictly opt-in; a flipped default contradicts the privacy policy |
+| G3 | `createDefaultTelemetryState()` stores `telemetryEnabled: false`; `shared/telemetryConsent.js` keeps European, UTC and unknown time zones opt-in, lets a stored choice win, and defaults on elsewhere; `api/telemetry.js` drops default-consent events from opt-in countries | Dave set the region rule on 2026-12-16. Usage counts default on only where an opt-out is lawful, and the privacy policy describes exactly this rule |
 | G4 | `PRIVACY_POLICY.md` keeps its Telemetry section | The policy must disclose telemetry for as long as the feature exists |
 | G5 | `normalizeLibrary` round-trips `metadata.chain` and `isChainEntry` accepts the result | Chain Lab stores chains on library entries; a schema whitelist change could silently strip them |
 | W1 | Warns if `docs/CNAME` reappears | The Pages mirror must not claim `promptlab.tools`, which Vercel serves (2026-08-05 decision, executed 2026-10-28) |

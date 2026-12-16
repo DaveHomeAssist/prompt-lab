@@ -69,14 +69,41 @@ const upstashHits = pkgFiles.filter((rel) => {
 if (upstashHits.length === 0) ok(`no @upstash dependency in ${pkgFiles.length} package.json files`);
 else fail(`@upstash dependency found in: ${upstashHits.join(', ')}`);
 
-// G3 — telemetry stays strictly opt-in (default off).
-console.log('G3 telemetry opt-in default');
+// G3 — telemetry consent follows the region rule (Dave, 2026-12-16): a stored
+// choice wins, opt-in regions and unknown zones never default on, the rest
+// default on with a visible opt-out, and the server drops default-consent
+// events from opt-in countries.
+console.log('G3 telemetry consent defaults');
 const telemetrySrc = read('prompt-lab-source/prompt-lab-extension/src/lib/telemetry.js');
 const defaultBlock = telemetrySrc.match(/createDefaultTelemetryState\(\)\s*{[\s\S]*?return\s*{[\s\S]*?}/);
 if (defaultBlock && /telemetryEnabled:\s*false/.test(defaultBlock[0])) {
-  ok('createDefaultTelemetryState() sets telemetryEnabled: false');
+  ok('createDefaultTelemetryState() stores telemetryEnabled: false until consent resolves');
 } else {
   fail('telemetry.js default state no longer sets telemetryEnabled: false');
+}
+try {
+  const consent = await import(pathToFileURL(join(ROOT, 'prompt-lab-source/shared/telemetryConsent.js')));
+  const cases = [
+    [consent.resolveTelemetryConsent(null, { timeZone: 'Europe/Berlin' }).consent, null, 'Europe stays opt-in'],
+    [consent.resolveTelemetryConsent(null, { timeZone: 'UTC' }).consent, null, 'UTC stays opt-in'],
+    [consent.resolveTelemetryConsent(null, { timeZone: '' }).consent, null, 'unknown zone stays opt-in'],
+    [consent.resolveTelemetryConsent('denied', { timeZone: 'America/New_York' }).consent, 'denied', 'a stored denial wins'],
+    [consent.resolveTelemetryConsent(null, { timeZone: 'America/New_York' }).basis, 'default', 'elsewhere defaults on'],
+    [consent.requiresExplicitConsentForCountry('DE'), true, 'DE requires explicit consent'],
+    [consent.requiresExplicitConsentForCountry('GB'), true, 'GB requires explicit consent'],
+    [consent.requiresExplicitConsentForCountry(''), true, 'unknown country requires explicit consent'],
+  ];
+  const broken = cases.filter(([actual, expected]) => actual !== expected).map(([, , label]) => label);
+  if (broken.length === 0) ok(`telemetryConsent.js region rule holds (${cases.length} cases)`);
+  else fail(`telemetryConsent.js region rule broken: ${broken.join('; ')}`);
+} catch (error) {
+  fail(`telemetryConsent.js could not be checked: ${error.message}`);
+}
+const telemetryApiSrc = read('prompt-lab-source/api/telemetry.js');
+if (/requiresExplicitConsentForCountry\(country\)/.test(telemetryApiSrc)) {
+  ok('api/telemetry.js drops default-consent events from opt-in countries');
+} else {
+  fail('api/telemetry.js no longer checks requiresExplicitConsentForCountry(country)');
 }
 
 // G4 — telemetry stays disclosed in the privacy policy.
