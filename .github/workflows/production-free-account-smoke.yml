@@ -113,6 +113,14 @@ jobs:
             npm run test:e2e:production-free
           fi
 
+      # Dave's standing order (2026-12-16, AGENTS.md section 5): production
+      # telemetry stays on. Runs after the acceptance specs so it never hides
+      # them, and turns the scheduled run red while telemetry is off.
+      - name: Confirm production telemetry accepts consented events
+        if: ${{ !cancelled() && inputs.scope != 'billing-lifecycle' }}
+        working-directory: prompt-lab-source
+        run: node scripts/check-telemetry-live.mjs
+
       - name: Retain synthetic acceptance failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
