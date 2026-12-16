@@ -1435,12 +1435,13 @@ export default function App({
           {batchProgress.active && <button type="button" onClick={cancelBatch}>Stop batch</button>}
         </aside>
       )}
-      <AccountSyncBar sync={accountSync} m={m} onOpen={(focus) => setShowAccountSync(focus || true)} />
+      <AccountSyncBar sync={accountSync} m={m} onOpen={(focus) => setShowAccountSync(focus || true)} onSignIn={accountSync.signIn} />
       <AccountSyncPanel
         sync={accountSync}
         m={m}
         open={Boolean(showAccountSync)}
         focus={showAccountSync === 'conflicts' ? 'conflicts' : undefined}
+        onSignIn={accountSync.signIn}
         onClose={() => setShowAccountSync(false)}
         onSignOut={clerkUser && clerkAccountActions?.signOut
           ? () => { setShowAccountSync(false); clerkAccountActions.signOut(); }

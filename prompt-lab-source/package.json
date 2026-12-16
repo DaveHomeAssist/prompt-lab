@@ -36,7 +36,7 @@
     "sync:preflight": "npm run check:node && node scripts/sync-preflight.mjs",
     "usage:report": "npm run check:node && node scripts/usage-report.mjs",
     "usage:github-downloads": "npm run check:node && node scripts/github-release-downloads.mjs",
-    "test:sync": "npm run check:node && npm test --prefix supabase && node --test tests/clerk-sync-webhook.test.mjs tests/account-sync-build.test.mjs tests/desktop-token-bridge.test.mjs scripts/sync-preflight.test.mjs tests/app-bundle-no-supabase.test.mjs"
+    "test:sync": "npm run check:node && npm test --prefix supabase && node --test tests/clerk-sync-webhook.test.mjs tests/account-sync-build.test.mjs tests/desktop-token-bridge.test.mjs scripts/sync-preflight.test.mjs tests/app-bundle-no-supabase.test.mjs prompt-lab-desktop/tests/desktop-account-sync-error.test.mjs"
   },
   "devDependencies": {
     "markdownlint-cli2": "^0.23.2"

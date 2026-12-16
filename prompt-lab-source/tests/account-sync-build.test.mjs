@@ -54,9 +54,37 @@ test('desktop: connect-src adds Clerk, Supabase and the bridge origin; shell ope
   assert.ok(connect.includes(new URL(BRIDGE_URL).origin), 'connect-src allows the bridge origin');
   assert.ok(!connect.some((src) => src === 'https:' || src === '*' || src.includes('*.')), 'no wildcard sources');
   assert.match(overlay.app.security.csp, /script-src 'self'$/);
-  const open = new RegExp(overlay.plugins.shell.open);
+  const open = new RegExp(`^${overlay.plugins.shell.open}$`);
   assert.ok(open.test('https://promptlab.tools/pricing'));
   assert.ok(open.test('https://clerk.promptlab.tools/oauth/authorize?client_id=x'));
   assert.ok(!open.test('https://clerk.promptlab.tools/v1/client'));
   assert.ok(!open.test('https://evil.example.com/'));
+});
+
+test('desktop development browser permits the full Clerk authorize URL without allowing another host', () => {
+  const preview = {
+    ...ON,
+    PL_DESKTOP_DEV_CLERK_ORIGIN: 'https://desktop-test.clerk.accounts.dev',
+    PL_DESKTOP_DEV_TICKET_ORIGIN: 'https://desktop-preview.vercel.app',
+  };
+  const open = new RegExp(`^${desktopSyncOverlay(tauri, preview).plugins.shell.open}$`);
+  assert.ok(open.test('https://desktop-test.clerk.accounts.dev/oauth/authorize?client_id=x&state=y'));
+  assert.ok(!open.test('https://clerk.promptlab.tools/oauth/authorize?client_id=x'));
+  assert.ok(!open.test('https://desktop-test.clerk.accounts.dev/v1/client'));
+  assert.throws(() => desktopSyncOverlay(tauri, {
+    ...preview, PL_DESKTOP_DEV_TICKET_ORIGIN: 'https://desktop-preview.vercel.app.other.test',
+  }), /valid desktop development origins/);
+});
+
+test('desktop development ticket origin may be a loopback local API, nothing else on http', () => {
+  const local = {
+    ...ON,
+    PL_DESKTOP_DEV_CLERK_ORIGIN: 'https://desktop-test.clerk.accounts.dev',
+    PL_DESKTOP_DEV_TICKET_ORIGIN: 'http://127.0.0.1:45840',
+  };
+  const open = new RegExp(`^${desktopSyncOverlay(tauri, local).plugins.shell.open}$`);
+  assert.ok(open.test('https://desktop-test.clerk.accounts.dev/oauth/authorize?client_id=x&state=y'));
+  for (const bad of ['http://localhost:45840', 'http://127.0.0.1', 'http://127.0.0.1:0', 'http://10.0.0.1:45840', 'http://127.0.0.1:45840/api']) {
+    assert.throws(() => desktopSyncOverlay(tauri, { ...local, PL_DESKTOP_DEV_TICKET_ORIGIN: bad }), /valid desktop development origins/, bad);
+  }
 });

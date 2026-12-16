@@ -75,8 +75,17 @@ export function desktopSyncOverlay(baseConfig, env = process.env) {
   if (!sync.enabled) return null;
   const csp = addCspSources(baseConfig.app.security.csp, 'connect-src', [sync.clerkOrigin, sync.supabaseOrigin, DESKTOP_BRIDGE_ORIGIN]);
   const open = baseConfig.plugins?.shell?.open || '^https://promptlab\\.tools/';
+  const developmentClerk = env.PL_DESKTOP_DEV_CLERK_ORIGIN;
+  const developmentTicket = env.PL_DESKTOP_DEV_TICKET_ORIGIN;
+  if ((developmentClerk || developmentTicket)
+      && (!/^https:\/\/[a-z0-9-]+\.clerk\.accounts\.dev$/.test(developmentClerk || '')
+        || !(/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(developmentTicket || '')
+          || /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(developmentTicket || '')))) {
+    throw new Error('Set both valid desktop development origins for Clerk and the ticket service.');
+  }
+  const authorize = (developmentClerk || sync.clerkOrigin).replace(/\./g, '\\.');
   return {
     app: { security: { csp } },
-    plugins: { shell: { open: `(?:${open})|^https://clerk\\.promptlab\\.tools/oauth/authorize\\?` } },
+    plugins: { shell: { open: `(?:${open})|^${authorize}/oauth/authorize\\?[^#]+` } },
   };
 }
