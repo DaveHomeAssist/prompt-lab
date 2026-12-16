@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-03T11:21:33.731Z",
+  "snapshotAt": "2026-12-16T09:59:54.287Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "d27b3334382a0baf7b7ba83eef719aab28bc0eb9",
+  "mainSha": "33d302037d8e1a794be08a5bfd952a8c38db8ab7",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
+    {
+      "label": "Windows native acceptance fix on main",
+      "state": "Verified",
+      "detail": "December 16: main d7353289 was red because desktop-build (windows-latest) timed out on [aria-label=\"Sort prompts\"] in the native Library acceptance, and alternate-package-acceptance was skipped. Commit 33d30203 opens the phone Filters sheet before both Sort prompts clicks and closes it afterward. Desktop Build run 49764915536 on 33d30203 passed: extension-tests, windows-latest, macos-latest, ubuntu-22.04, and alternate-package-acceptance for Windows NSIS and Ubuntu AppImage. Locally on the box, the extension vitest suite had 7 failures that also occur on unmodified main; CI extension-tests passed.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/49764915536"
+    },
     {
       "label": "Tabbed artwork picker and one-step emoji save",
       "state": "Verified",
@@ -948,7 +954,7 @@
     {
       "id": "3d2255fc8f44814bb93cf90f2931876e",
       "title": "BUG | PromptLab | Workspace Import Run Associations",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Import",
       "type": "Bug",
@@ -972,7 +978,7 @@
     {
       "id": "3d2255fc8f448162849ad8dbe5c12595",
       "title": "Release labels are not validated against artifact versions",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Background",
       "type": "Tech Debt",
@@ -1008,7 +1014,7 @@
     {
       "id": "3d2255fc8f448182b060d4be9f2140ee",
       "title": "Mobile generation silently truncates source instructions",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Editor",
       "type": "Bug",
@@ -1071,7 +1077,7 @@
       "verification": "2026-10-14: Owner Pro, reload, collection/export/batch/Diff/Model Arena and session cleanup passed run38622431418 on main2cc57a8. Hosted generation after exhausted quota and other intended owners remain separate.",
       "id": "3e1255fc8f4481e58754eaf713aa11e9",
       "title": "Owner accounts are blocked by hosted demo rate limits",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Background",
       "type": "Bug",
@@ -1092,7 +1098,7 @@
     {
       "id": "3e4255fc8f448140afc3d3c261af7b29",
       "title": "Failed enhance runs become the draft title and golden comparison text",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Editor",
       "type": "Bug",
@@ -1176,7 +1182,7 @@
     {
       "id": "3fa255fc8f44811d9c59f511c58ef9a0",
       "title": "Library inspector is see-through when it floats over the list (701-1100px)",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Layout",
       "type": "UX",
@@ -1188,7 +1194,7 @@
     {
       "id": "3fa255fc8f4481b38f48d336ef3d4a89",
       "title": "Library tile cards draw their date and use count under the Editor/Copy/Favorite buttons",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Layout",
       "type": "UX",
@@ -1200,7 +1206,7 @@
     {
       "id": "3fc255fc8f44810594d3d3ee3ab722fe",
       "title": "Library import review hides which page holds pending conflict choices",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Import",
       "type": "UX",
@@ -1213,7 +1219,7 @@
       "id": "3fd255fc8f4481b9bdbecd92b99fd64b",
       "inPlan": false,
       "title": "Library workspace controls L1–L8",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -1272,7 +1278,7 @@
     {
       "id": "bb55eb8e71734aaf9b9f43c4dbec2bec",
       "title": "Complete follow-up prompt provenance and save-to-library workflow",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Composer",
       "type": "Feature",
@@ -1491,7 +1497,7 @@
       "nextAction": "Open the Scratch panel beside Write in the signed-in production app at desktop and phone widths and confirm notes save and insert.",
       "verification": "2026-10-26: PR #223 merged as ee9916c after all 15 checks passed on e8e76b7 (main merged in twice to meet the up-to-date rule). It adds a Scratch panel beside Write (context bar toggle or Cmd/Ctrl+backslash), a shared PanelResizer for it and the Scratch note index, and compact one-line Scratch rows with a Detailed option. Fixed before merge: the panel keeps its own note when another tab changes the selection and keeps text that fails to save on close (Codex P1 and P2, ff3b433; three tests fail before and pass after); the toggle hides below 720x500 px after Landing CI found the editor squeezed to 70 px at 320x256 (fdc80f4; reproduced locally in Chrome, then 21 browser tests pass). CI: extension suite 115 files/1,332 tests, hosted browser gates 53 passed/1 skipped, Windows, macOS and Linux desktop builds and package acceptance pass. Production deployment succeeded; the live /app bundle carries revision ee9916c with the panel, both review fixes and the short-window toggle rule. No signed-in production check.",
       "title": "Show Scratch notes beside Write, with a compact list and resizable panels",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Layout",
       "type": "Feature",
@@ -1539,7 +1545,7 @@
       "nextAction": "Open the Prompts tab beside Write and drag the Library inspector wide in the signed-in production app; confirm the lists match the Library and the drawer width persists.",
       "verification": "2026-10-26: PR #228 merged as c36862c after all 15 checks passed on 1eb50aa (main merged in once to meet the up-to-date rule; Codex review found nothing). The panel beside Write gets Scratch and Prompts tabs and a Prompts toggle; Prompts lists All, Recent and Favorites with the Library smart-view rules, now shared. The Library folder drawer uses the shared PanelResizer (160 to 384 px), and the inspector cap rises to 960 px or 70 percent while the results list keeps 416 px. Vitest parity test against the real Library under three sort orders; new hosted gate write-side-panel.spec.js; extension suite 118 files/1,354 tests; Windows, macOS and Linux desktop builds pass. Production deployment succeeded; the live /app bundle carries revision c36862c with the Prompts panel, drawer resizer and inspector cap. No signed-in production check.",
       "title": "Add Recent and Favorites to the Write sidebar and raise the inspector width cap",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -1551,7 +1557,7 @@
       "nextAction": "Enhance two different prompts in a row in the signed-in production app and confirm the second keeps its own title.",
       "verification": "2026-10-26: PR #222 merged as 6ea5f6f after all 15 checks passed. A saved prompt uses only runs tagged with its id and an unsaved draft only its own resultMeta.runId. Two new App tests fail on e6a880f and pass; full extension suite 111 files/1,280 tests on Dominic (Node 22). Production deployment succeeded; the live /app bundle carries revision 6ea5f6f and the fix. No signed-in production run.",
       "title": "New drafts borrow another prompt's run for their title and comparison",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Editor",
       "type": "Bug",
@@ -1608,7 +1614,7 @@
     {
       "id": "406255fc8f44814eb98bc974fd7863b5",
       "title": "Persistent diagnostics, native freeze detection and user-reviewed problem reports",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Background",
       "type": "Feature",
@@ -1755,7 +1761,7 @@
       "nextAction": null,
       "verification": "Notion disposition only; not independently re-audited in this refresh.",
       "title": "Result close control looks like assumptions dismissal and hides the entire result",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Layout",
       "type": "UX",
@@ -1791,8 +1797,8 @@
       "nextAction": "Verify signed-in model selection and usage with provider accounts.",
       "verification": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified. Earlier evidence: PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open.",
       "title": "Restore prominent task choices and provider/model selection",
-      "status": "In progress",
-      "severity": "Unknown",
+      "status": "Done",
+      "severity": "Medium",
       "area": "Editor",
       "type": "UX",
       "url": "https://app.notion.com/40b255fc8f44812a973ec2f055d07b36"
@@ -1827,8 +1833,8 @@
       "nextAction": null,
       "verification": "Notion disposition only; not independently re-audited in this refresh.",
       "title": "Improve artwork picker design with native emoji selection and color coding",
-      "status": "In progress",
-      "severity": "Unknown",
+      "status": "Done",
+      "severity": "Low",
       "area": "Library",
       "type": "UX",
       "url": "https://app.notion.com/40b255fc8f448181994dcf7ad9aac5b2"
@@ -1839,8 +1845,8 @@
       "nextAction": null,
       "verification": "Notion disposition only; not independently re-audited in this refresh.",
       "title": "Add better title suggestions and a prominent Auto-sort action",
-      "status": "In progress",
-      "severity": "Unknown",
+      "status": "Done",
+      "severity": "Low",
       "area": "Sort/Filter",
       "type": "Feature",
       "url": "https://app.notion.com/40b255fc8f4481a39de2ce329a216e2b"
@@ -1863,8 +1869,8 @@
       "nextAction": null,
       "verification": "Notion disposition only; not independently re-audited in this refresh.",
       "title": "Restore three visible default enhancement results",
-      "status": "In progress",
-      "severity": "Unknown",
+      "status": "Done",
+      "severity": "Medium",
       "area": "Editor",
       "type": "UX",
       "url": "https://app.notion.com/40b255fc8f448128afe3ebc347c8375d"
@@ -1884,7 +1890,7 @@
     {
       "id": "40c255fc8f4481ad982ed9c6ca30edf6",
       "title": "Name custom labels and coordinate their colors",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -1980,7 +1986,7 @@
     {
       "id": "40c255fc8f448192b4eefbd9c9d11b31",
       "title": "Suggest smart tags for prompts",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -1992,7 +1998,7 @@
     {
       "id": "40c255fc8f4481aeb3c9e2dce700ed1c",
       "title": "Bulk edit prompt icons tags and metadata",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -2028,7 +2034,7 @@
     {
       "id": "41a255fc8f44814e909ccd9df60ca800",
       "title": "Rename saved prompts inline from Library and Inspector",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Library",
       "type": "Feature",
@@ -2040,7 +2046,7 @@
     {
       "id": "41a255fc8f44819b8feed35029d0694b",
       "title": "Cutting all result text removes the Write result editor",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Editor",
       "type": "Bug",
@@ -2112,8 +2118,8 @@
     {
       "id": "424255fc8f448135bc5ff87d9a275bee",
       "title": "Workspace import overwrites the Packs registry",
-      "status": "Not started",
-      "severity": "Medium",
+      "status": "In progress",
+      "severity": "High",
       "area": "Import",
       "type": "Bug",
       "url": "https://app.notion.com/424255fc8f448135bc5ff87d9a275bee",
@@ -2280,7 +2286,7 @@
     {
       "id": "424255fc8f4481a194e5d9817363a773",
       "title": "Windows highlight shortcut fails to copy the selection",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Unknown",
       "type": "Bug",
@@ -2364,7 +2370,7 @@
     {
       "id": "424255fc8f4481be916adc36fe11997a",
       "title": "Workspace import wipes all Scratch notes",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Import",
       "type": "Bug",
@@ -2424,7 +2430,7 @@
     {
       "id": "424255fc8f4481d281edf2abe08afa7e",
       "title": "Highlight Accept can overwrite the wrong text",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Editor",
       "type": "Bug",
@@ -2484,7 +2490,7 @@
     {
       "id": "424255fc8f4481e7b1cce9416076cb8e",
       "title": "Scratch import writes skip saveJson and local-write notify",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Low",
       "area": "Import",
       "type": "Tech Debt",
@@ -2508,7 +2514,7 @@
     {
       "id": "424255fc8f4481f4b085c6e11c796bb6",
       "title": "SSN redaction matches any bare nine-digit number",
-      "status": "Not started",
+      "status": "In progress",
       "severity": "Low",
       "area": "Editor",
       "type": "Bug",
@@ -2544,7 +2550,7 @@
     {
       "id": "426255fc8f44819b9bc5d29d5a62fef6",
       "title": "New Prompt from the command palette leaves no focus after confirming",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Low",
       "area": "Editor",
       "type": "Bug",
@@ -2600,6 +2606,42 @@
       "inPlan": false,
       "nextAction": null,
       "verification": "Notion disposition only. Independent verification remains open."
+    },
+    {
+      "id": "42e255fc8f44801fbdf7d4a9c6721cca",
+      "title": "Show latest enhanced prompt content on library selection",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Library",
+      "type": "UX",
+      "url": "https://app.notion.com/42e255fc8f44801fbdf7d4a9c6721cca",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "Notion disposition only; not independently re-audited in this refresh."
+    },
+    {
+      "id": "42e255fc8f44804c8f76cf27dc180862",
+      "title": "Scroll broken on desktop",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Layout",
+      "type": "Unknown",
+      "url": "https://app.notion.com/42e255fc8f44804c8f76cf27dc180862",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "Notion disposition only; not independently re-audited in this refresh."
+    },
+    {
+      "id": "438255fc8f448128b768cfab9d6e12f7",
+      "title": "Windows native acceptance fails on Sort prompts because the phone Filters sheet is closed",
+      "status": "Done",
+      "severity": "High",
+      "area": "Sort/Filter",
+      "type": "Bug",
+      "url": "https://app.notion.com/438255fc8f448128b768cfab9d6e12f7",
+      "inPlan": false,
+      "nextAction": "Keep the Filters sheet handling when the native Library acceptance changes.",
+      "verification": "Fixed in main 33d30203 (2026-12-16). Desktop Build run 49764915536 passed, including windows-latest and both alternate-package-acceptance jobs."
     }
   ]
 }
