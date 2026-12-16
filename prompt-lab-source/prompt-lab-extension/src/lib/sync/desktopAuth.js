@@ -8,8 +8,8 @@
 // Clerk OAuth access tokens are not Clerk session tokens, and Supabase's Clerk
 // integration expects session tokens (role "authenticated"). So the access
 // token is exchanged at /api/sync/desktop-token for a one-time Clerk sign-in
-// ticket, which clerk-js (non-browser mode) turns into a real session. That
-// last step is designed but not built yet; see docs/ACCOUNT_SYNC_DESIGN.md.
+// ticket. The native session command redeems it with Clerk and returns a
+// short-lived session token without exposing the native client credential.
 export const BRIDGE_URL = 'https://promptlab.tools/api/sync/desktop-token';
 
 const toSession = (token) => (token?.access_token

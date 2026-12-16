@@ -193,6 +193,9 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
     enabled: config.enabled,
     signedIn: Boolean(userId),
     surface: clerkUser ? 'web' : bridged.surface || '',
+    signIn: bridged.signIn,
+    signInPending: Boolean(bridged.signInPending),
+    signInError: bridged.signInError,
     // Extension and desktop sign-out (for example desktopAuth's keychain sign-out),
     // published through the bridge. Web passes Clerk's own sign-out to the panel.
     signOut: !clerkUser && typeof bridged.signOut === 'function' ? bridged.signOut : undefined,

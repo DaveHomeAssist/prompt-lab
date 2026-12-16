@@ -21,8 +21,7 @@ test('the /app bundle walker follows the page and its chunks', () => {
     'assets/entry.js': 'import("./workbench.js");',
     'assets/workbench.js': 'console.log("library");',
   });
-  const files = collectAppBundle(root).map((path) => path.slice(root.length));
-  assert.ok(files.some((path) => path.endsWith('/assets/workbench.js')));
+  assert.ok(collectAppBundle(root).includes(join(root, 'assets', 'workbench.js')));
   assert.deepEqual(supabaseReferences(root), []);
 });
 

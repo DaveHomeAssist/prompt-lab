@@ -20,6 +20,7 @@
 // never logged or put in error strings.
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use serde::Serialize;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -27,9 +28,45 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const CLERK_ORIGIN: &str = "https://clerk.promptlab.tools";
+// Clerk requires an exact redirect URI, including the loopback port.
+const CALLBACK_PORT: u16 = 45839;
 const SERVICE: &str = "com.promptlab.desktop.account-sync";
 const REFRESH_SECRET: &str = "clerk_refresh_token";
 const SCOPE: &str = "openid profile email offline_access";
+const DESKTOP_TICKET_URL: &str = "https://promptlab.tools/api/sync/desktop-token";
+
+fn debug_sync_origins() -> Result<Option<(&'static str, &'static str)>, String> {
+    let origins = (
+        option_env!("PL_DESKTOP_DEV_CLERK_ORIGIN"),
+        option_env!("PL_DESKTOP_DEV_TICKET_ORIGIN"),
+    );
+    let valid = |input: &str, suffix: &str| {
+        let Some(host) = input.strip_prefix("https://").and_then(|v| v.strip_suffix(suffix)) else {
+            return false;
+        };
+        !host.is_empty() && host.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    match origins {
+        (None, None) => Ok(None),
+        (Some(clerk), Some(ticket)) if cfg!(debug_assertions)
+            && valid(clerk, ".clerk.accounts.dev")
+            && (valid(ticket, ".vercel.app") || valid_loopback(ticket)) => Ok(Some((clerk, ticket))),
+        _ => Err("invalid desktop development sync configuration".into()),
+    }
+}
+
+/// A local ticket service for desktop sync tests: `http://127.0.0.1:<port>`.
+/// Debug builds only, so a release binary never talks to a loopback service.
+fn valid_loopback(input: &str) -> bool {
+    input.strip_prefix("http://127.0.0.1:").is_some_and(|port| {
+        !port.is_empty() && port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit())
+            && port.parse::<u16>().is_ok_and(|p| p > 0)
+    })
+}
+
+fn clerk_origin() -> Result<&'static str, String> {
+    Ok(debug_sync_origins()?.map_or(CLERK_ORIGIN, |(clerk, _)| clerk))
+}
 
 /// Where the refresh token lives. The app uses the OS keychain; tests use memory.
 pub trait SecretStore {
@@ -43,7 +80,11 @@ pub struct Keychain;
 
 impl Keychain {
     fn entry() -> Result<keyring::Entry, String> {
-        keyring::Entry::new(SERVICE, REFRESH_SECRET).map_err(|_| "keychain unavailable".to_string())
+        let service = match debug_sync_origins()? {
+            Some((clerk, _)) => format!("{SERVICE}.{}", clerk.trim_start_matches("https://")),
+            None => SERVICE.into(),
+        };
+        keyring::Entry::new(&service, REFRESH_SECRET).map_err(|_| "keychain unavailable".to_string())
     }
 }
 
@@ -88,6 +129,158 @@ pub struct Pending {
 #[derive(Default)]
 pub struct SignInState(pub Mutex<Option<Pending>>);
 
+/// The native Clerk client credential stays in process memory. Only its
+/// short-lived session token and the matching user ID go to the webview.
+#[derive(Default)]
+pub struct ClerkSessionState(Mutex<Option<ClerkSession>>);
+
+struct ClerkSession {
+    client_token: String,
+    session_id: String,
+    user_id: String,
+}
+
+#[derive(Serialize)]
+pub struct SyncSessionToken {
+    token: String,
+    user_id: String,
+}
+
+fn auth_agent() -> ureq::Agent {
+    // The request credentials are valid for specific services. Never follow a
+    // redirect with a ticket, Clerk client token, or OAuth bearer attached.
+    ureq::AgentBuilder::new().redirects(0).timeout(Duration::from_secs(15)).build()
+}
+
+fn response_value(response: ureq::Response) -> Result<Value, String> {
+    if !(200..300).contains(&response.status()) {
+        return Err(ticket_status_message(response.status(), response.header("location")));
+    }
+    response.into_json().map_err(|_| "invalid sync sign-in response".to_string())
+}
+
+/// Plain-language reason a ticket response was not a ticket. Status and the
+/// redirect host only; never response bodies or credentials.
+fn ticket_status_message(status: u16, location: Option<&str>) -> String {
+    match status {
+        300..=399 => {
+            let host = location
+                .and_then(|l| url::Url::parse(l).ok())
+                .and_then(|u| u.host_str().map(str::to_owned));
+            match host.as_deref() {
+                Some("vercel.com") => "The Vercel preview login gate blocked the desktop sign-in request. Use a local sync API or a preview the app can reach.".into(),
+                Some(host) => format!("The sync sign-in service redirected to {host} instead of returning a ticket."),
+                None => "The sync sign-in service redirected instead of returning a ticket.".into(),
+            }
+        }
+        401 => "The sync sign-in service did not accept this sign-in. Sign in again.".into(),
+        403 => "The sync sign-in service refused this desktop app.".into(),
+        429 => "Too many sync sign-in attempts. Wait a minute and try again.".into(),
+        503 => "Desktop sync sign-in is not enabled on the server.".into(),
+        _ => format!("The sync sign-in service returned status {status}."),
+    }
+}
+
+fn ticket_call_error(error: ureq::Error) -> String {
+    match error {
+        ureq::Error::Status(status, response) => ticket_status_message(status, response.header("location")),
+        ureq::Error::Transport(_) => "desktop sync sign-in service is unavailable".into(),
+    }
+}
+
+fn credential(value: Option<&str>) -> Option<&str> {
+    value.filter(|s| !s.is_empty() && s.len() <= 8192 && s.bytes().all(|b| (0x21..=0x7e).contains(&b)))
+}
+
+fn clerk_authorization(value: Option<&str>) -> Option<&str> {
+    let header = value?;
+    credential(Some(header.strip_prefix("Bearer ").unwrap_or(header))).map(|_| header)
+}
+
+fn parse_clerk_session(body: &Value, client_token: String) -> Result<ClerkSession, String> {
+    let sign_in = &body["response"];
+    let Some(session_id) = sign_in["created_session_id"].as_str()
+        .filter(|s| s.starts_with("sess_") && valid_client_id(s))
+        .filter(|_| sign_in["status"].as_str() == Some("complete")) else {
+        return Err("Clerk did not complete sign-in".into());
+    };
+    let user_id = body["client"]["sessions"].as_array()
+        .and_then(|sessions| sessions.iter().find(|s| s["id"].as_str() == Some(session_id)))
+        .and_then(|s| s["user"]["id"].as_str())
+        .filter(|s| s.starts_with("user_") && valid_client_id(s))
+        .ok_or("Clerk did not identify the signed-in user")?;
+    Ok(ClerkSession { client_token, session_id: session_id.into(), user_id: user_id.into() })
+}
+
+fn redeem_clerk_session(access_token: &str) -> Result<ClerkSession, String> {
+    let agent = auth_agent();
+    let ticket_url = debug_sync_origins()?.map_or_else(|| DESKTOP_TICKET_URL.to_owned(), |(_, ticket)| {
+        format!("{ticket}/api/sync/desktop-token")
+    });
+    let mut request = agent.post(&ticket_url);
+    if debug_sync_origins()?.is_some_and(|(_, ticket)| ticket.starts_with("https://")) {
+        if let Ok(value) = std::env::var("PL_DESKTOP_PREVIEW_COOKIE") {
+            let value = credential(Some(&value)).ok_or("invalid preview cookie")?;
+            if !value.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b)) {
+                return Err("invalid preview cookie".into());
+            }
+            request = request.set("Cookie", &format!("_vercel_jwt={value}"));
+        }
+    }
+    let ticket_response = request
+        .set("Authorization", &format!("Bearer {access_token}"))
+        .call().map_err(ticket_call_error)?;
+    let ticket_body = response_value(ticket_response)?;
+    let ticket = credential(ticket_body["ticket"].as_str()).ok_or("Clerk sign-in ticket is missing")?;
+    let exchange = agent.post(&format!("{}/v1/client/sign_ins?_is_native=1", clerk_origin()?))
+        .send_form(&[("strategy", "ticket"), ("ticket", ticket)])
+        .map_err(|_| "Clerk could not redeem the desktop sign-in ticket".to_string())?;
+    let client_token = clerk_authorization(exchange.header("Authorization"))
+        .ok_or("Clerk client credential is missing")?.to_string();
+    parse_clerk_session(&response_value(exchange)?, client_token)
+}
+
+impl ClerkSession {
+    fn session_token(&mut self) -> Result<SyncSessionToken, String> {
+        let response = auth_agent()
+            .post(&format!("{}/v1/client/sessions/{}/tokens?_is_native=1", clerk_origin()?, self.session_id))
+            .set("Authorization", &self.client_token)
+            .send_form(&[("organization_id", "")])
+            .map_err(|_| "Clerk could not refresh the desktop sync session".to_string())?;
+        if let Some(rotated) = clerk_authorization(response.header("Authorization")) {
+            self.client_token = rotated.to_string();
+        }
+        let body = response_value(response)?;
+        let payload = body.get("response").unwrap_or(&body);
+        let token = credential(payload["jwt"].as_str()).ok_or("Clerk session token is missing")?;
+        Ok(SyncSessionToken { token: token.into(), user_id: self.user_id.clone() })
+    }
+}
+
+#[tauri::command]
+pub async fn account_sync_session(
+    app: tauri::AppHandle,
+    access_token: Option<String>,
+) -> Result<SyncSessionToken, String> {
+    if option_env!("VITE_PL_ACCOUNT_SYNC") != Some("on") {
+        return Err("desktop account sync is disabled in this build".into());
+    }
+    use tauri::Manager;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<ClerkSessionState>();
+        let mut current = state.0.lock().map_err(|_| "sync sign-in busy".to_string())?;
+        if let Some(token) = access_token {
+            *current = None;
+            let token = credential(Some(&token)).ok_or("OAuth access token is missing")?;
+            let mut session = redeem_clerk_session(token)?;
+            let result = session.session_token()?;
+            *current = Some(session);
+            return Ok(result);
+        }
+        current.as_mut().ok_or_else(|| "desktop sync is signed out".to_string())?.session_token()
+    }).await.map_err(|_| "sync sign-in error".to_string())?
+}
+
 /// One refresh at a time, so a rotated refresh token is never lost to a race.
 static REFRESH_LOCK: Mutex<()> = Mutex::new(());
 
@@ -106,11 +299,12 @@ pub fn valid_client_id(client_id: &str) -> bool {
 }
 
 /// Start a sign-in: PKCE pair, state, loopback listener and the authorize URL.
-pub fn begin(origin: &str, client_id: &str) -> Result<(Pending, String), String> {
+fn begin(origin: &str, client_id: &str, callback_port: u16) -> Result<(Pending, String), String> {
     if !valid_client_id(client_id) {
         return Err("invalid client id".into());
     }
-    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|_| "could not open sign-in listener".to_string())?;
+    let listener = TcpListener::bind(("127.0.0.1", callback_port))
+        .map_err(|_| "could not open the local sign-in port".to_string())?;
     let port = listener.local_addr().map_err(|_| "could not open sign-in listener".to_string())?.port();
     let redirect_uri = format!("http://127.0.0.1:{port}/callback");
     let verifier = random_b64(32)?;
@@ -340,7 +534,7 @@ pub fn refresh(token_url: &str, client_id: &str, store: &dyn SecretStore) -> Res
 // ---- Tauri commands ----
 #[tauri::command]
 pub fn account_oauth_begin(state: tauri::State<'_, SignInState>, client_id: String) -> Result<String, String> {
-    let (pending, url) = begin(CLERK_ORIGIN, &client_id)?;
+    let (pending, url) = begin(clerk_origin()?, &client_id, CALLBACK_PORT)?;
     *state.0.lock().map_err(|_| "sign-in busy".to_string())? = Some(pending);
     Ok(url)
 }
@@ -359,13 +553,15 @@ pub async fn account_oauth_finish(state: tauri::State<'_, SignInState>, timeout_
 
 #[tauri::command]
 pub async fn account_access_token(client_id: String) -> Result<Option<AccessToken>, String> {
-    tauri::async_runtime::spawn_blocking(move || refresh(&format!("{CLERK_ORIGIN}/oauth/token"), &client_id, &Keychain))
+    let origin = clerk_origin()?;
+    tauri::async_runtime::spawn_blocking(move || refresh(&format!("{origin}/oauth/token"), &client_id, &Keychain))
         .await
         .map_err(|_| "sign-in error".to_string())?
 }
 
 #[tauri::command]
-pub fn account_sign_out() -> Result<(), String> {
+pub fn account_sign_out(session: tauri::State<'_, ClerkSessionState>) -> Result<(), String> {
+    *session.0.lock().map_err(|_| "sync sign-in busy".to_string())? = None;
     Keychain.delete()
 }
 // ---- end Tauri commands ----
@@ -375,6 +571,46 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
     use std::net::TcpStream;
+
+    #[test]
+    fn preview_login_redirect_and_service_statuses_get_specific_messages() {
+        assert!(ticket_status_message(302, Some("https://vercel.com/sso-api?url=x")).contains("Vercel preview login gate"));
+        assert!(ticket_status_message(307, Some("https://example.test/login")).contains("redirected to example.test"));
+        assert!(ticket_status_message(302, None).contains("redirected"));
+        assert!(ticket_status_message(401, None).contains("did not accept"));
+        assert!(ticket_status_message(403, None).contains("refused"));
+        assert!(ticket_status_message(503, None).contains("not enabled"));
+        assert!(ticket_status_message(500, None).contains("status 500"));
+    }
+
+    #[test]
+    fn loopback_ticket_origin_accepts_only_127001_with_a_port() {
+        assert!(valid_loopback("http://127.0.0.1:3000"));
+        assert!(!valid_loopback("http://127.0.0.1"));
+        assert!(!valid_loopback("http://127.0.0.1:0"));
+        assert!(!valid_loopback("http://localhost:3000"));
+        assert!(!valid_loopback("http://127.0.0.1:3000/api"));
+        assert!(!valid_loopback("https://127.0.0.1:3000"));
+    }
+
+    #[test]
+    fn ticket_redemption_uses_the_created_session_and_rejects_a_different_session() {
+        let mut body = serde_json::json!({
+            "response": { "status": "complete", "created_session_id": "sess_resume" },
+            "client": { "sessions": [
+                { "id": "sess_other", "user": { "id": "user_other" } },
+                { "id": "sess_resume", "user": { "id": "user_expected" } }
+            ] }
+        });
+        let session = parse_clerk_session(&body, "client-secret".into()).unwrap();
+        assert_eq!(session.user_id, "user_expected");
+        assert_eq!(session.session_id, "sess_resume");
+        body["response"]["created_session_id"] = serde_json::json!("sess_unknown");
+        assert!(parse_clerk_session(&body, "client-secret".into()).is_err());
+        body["response"]["created_session_id"] = serde_json::json!("sess_resume");
+        body["response"]["status"] = serde_json::json!("needs_second_factor");
+        assert!(parse_clerk_session(&body, "client-secret".into()).is_err());
+    }
 
     struct MemoryStore(RefCell<Option<String>>);
     impl SecretStore for MemoryStore {
@@ -458,7 +694,7 @@ mod tests {
 
     #[test]
     fn begin_builds_a_pkce_authorize_url_and_rejects_odd_client_ids() {
-        let (pending, url) = begin("https://clerk.example.test", "client_ABC-1").unwrap();
+        let (pending, url) = begin("https://clerk.example.test", "client_ABC-1", 0).unwrap();
         let parsed = url::Url::parse(&url).unwrap();
         let q: std::collections::HashMap<_, _> = parsed.query_pairs().into_owned().collect();
         assert_eq!(parsed.path(), "/oauth/authorize");
@@ -468,7 +704,7 @@ mod tests {
         assert_eq!(q["redirect_uri"], pending.redirect_uri);
         assert!(!url.contains(&pending.verifier), "verifier never leaves Rust");
         assert!(pending.redirect_uri.starts_with("http://127.0.0.1:"));
-        assert!(begin("https://clerk.example.test", "bad id&x=1").is_err());
+        assert!(begin("https://clerk.example.test", "bad id&x=1", 0).is_err());
         // RFC 7636 appendix B test vector.
         assert_eq!(pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
     }
@@ -476,7 +712,7 @@ mod tests {
     #[test]
     fn r04_code_exchange_keeps_the_refresh_token_in_the_store_and_returns_only_the_access_token() {
         let (url, server) = token_server(200, r#"{"access_token":"at-1","refresh_token":"rt-1","expires_in":3600,"token_type":"Bearer"}"#);
-        let (mut pending, _) = begin("https://clerk.example.test", "client_1").unwrap();
+        let (mut pending, _) = begin("https://clerk.example.test", "client_1", 0).unwrap();
         pending.token_url = url;
         let store = MemoryStore(RefCell::new(None));
         let token = complete(&pending, "the-code", &store).unwrap();
@@ -492,7 +728,7 @@ mod tests {
     #[test]
     fn sign_in_without_a_refresh_token_clears_the_previous_account() {
         let (url, server) = token_server(200, r#"{"access_token":"at-new","expires_in":60,"token_type":"Bearer"}"#);
-        let (mut pending, _) = begin("https://clerk.example.test", "client_1").unwrap();
+        let (mut pending, _) = begin("https://clerk.example.test", "client_1", 0).unwrap();
         pending.token_url = url;
         let store = MemoryStore(RefCell::new(Some("rt-previous".into())));
         let token = complete(&pending, "the-code", &store).unwrap();

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { readHighlightSettings } from '../../prompt-lab-extension/src/lib/highlight/shortcutSettings.js';
+import { startDesktopAccountSync } from './desktopAccountSync.js';
 
 globalThis.PromptLabHighlightNative = {
   configure: ({ enabled, accelerator }) => invoke('highlight_configure', { enabled, accelerator }),
@@ -27,6 +28,7 @@ globalThis.PromptLabDiagnosticsNative = {
 listen('promptlab:report-problem', () => window.dispatchEvent(new Event('promptlab:report-problem'))).catch(() => {});
 listen('promptlab:native-export', event => window.dispatchEvent(new CustomEvent('promptlab:native-export', { detail: event.payload }))).catch(() => {});
 // Import after installing the bridge so diagnostics capture application startup.
+startDesktopAccountSync();
 import('../../prompt-lab-extension/src/main.jsx').catch(() => {
   // Startup failures can happen before React and the shared recorder exist.
   globalThis.PromptLabDiagnosticsNative.record({ code: 'uncaught_error', metadata: { errorType: 'Error' } }).catch(() => {});
