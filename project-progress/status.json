@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-16T10:43:05.000Z",
+  "snapshotAt": "2026-12-17T06:30:56.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,14 +9,20 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "d769c075e3b479c0f6c763fdc62c15a1b173e75b",
+  "mainSha": "911521d14f082f1a27f662fbbe1a9ab86acac0d8",
   "overall": "Acceptance incomplete",
   "nextAction": "Continue N03 bulk icon/tag/metadata editing from the prepared allowlist, preview and acknowledged-write contract. N01 Copy code and N02 contextual Chat are accepted. Other November and independent storage/billing/native/human gates remain with their owning records.",
   "evidence": [
     {
+      "label": "Scheduled Production Smoke green after account sync",
+      "state": "Verified",
+      "detail": "December 17, 1:00 AM ET: scheduled Production Smoke run 49988303136 on main 911521d14f082f1a27f662fbbe1a9ab86acac0d8 succeeded. The Playwright log reported 11 passed, 9 skipped, and 0 failed. Library navigation and import passed at 375px and 1440px. The owner Pro-access check is opt-in and was skipped, so this run did not exercise the owner list. The same job then reported that production telemetry is on and still requires per-user consent. Earlier failures on the same workflow: scheduled 49791680263 at 7:01 AM ET December 16 (main 55eff83a), scheduled 49937179435 at 7:01 PM ET December 16 (main 49881497), and manual 49942984479 at 7:37 PM ET December 16 (main 49881497). Account sync, enabled in production at 5:50 AM ET December 16, pulled shared QA prompts into later specs; 49881497 keeps the smoke specs device-local. The Free QA account had been on the owner list; that was resolved before 49942984479, where the Free account check passed. Library navigation and import at 375px then failed because the phone view buttons had moved into the Filters sheet; 911521d1 opens that sheet in the test only. No assertion was changed.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/49988303136"
+    },
+    {
       "label": "Usage storage live in production",
       "state": "Verified",
-      "detail": "December 16: the telemetry_events migration was applied in promptlab-sync and checked (8 columns, 6 checks, 5 indexes, RLS forced, no anon or authenticated access, service_role only). SUPABASE_URL and SUPABASE_SECRET_KEY were added to Vercel Production and production was redeployed as dpl_9bn6Pvk42UQgV9tEFwqU4Z53FpLh. check-telemetry-live passed. One marked test event (qa-claude-telemetry-proof-20261216) returned redis+supabase and landed as row 1 in the promptlab partition; a withdraw for the same install id removed it and the table returned to 0 rows. Usage report baseline at 10:40 UTC was all zeros because collection had just started. The same two variables are part of the open Hosted Account Sync activation gap; Account Sync is still not active, because production still lacks CLERK_WEBHOOK_SIGNING_SECRET and PL_ACCOUNT_SYNC_DESKTOP.",
+      "detail": "December 16: the telemetry_events migration was applied in promptlab-sync and checked (8 columns, 6 checks, 5 indexes, RLS forced, no anon or authenticated access, service_role only). SUPABASE_URL and SUPABASE_SECRET_KEY were added to Vercel Production and production was redeployed as dpl_9bn6Pvk42UQgV9tEFwqU4Z53FpLh. check-telemetry-live passed. One marked test event (qa-claude-telemetry-proof-20261216) returned redis+supabase and landed as row 1 in the promptlab partition; a withdraw for the same install id removed it and the table returned to 0 rows. Usage report baseline at 10:40 UTC was all zeros because collection had just started. The same two variables are part of the open Hosted Account Sync activation gap; Account Sync is still not active, because production still lacks CLERK_WEBHOOK_SIGNING_SECRET and PL_ACCOUNT_SYNC_DESKTOP. December 17: that inactivity note is out of date for the production sync path. Commit 49881497 records that account sync was enabled at 5:50 AM ET on December 16, and scheduled Production Smoke 49988303136 passed after the smoke specs were isolated from it. This refresh did not re-check CLERK_WEBHOOK_SIGNING_SECRET, PL_ACCOUNT_SYNC_DESKTOP, or the pull cursor migration.",
       "url": "https://app.notion.com/p/428255fc8f448105a337e50db2b2b631"
     },
     {
@@ -52,7 +58,7 @@
     {
       "label": "Restored Account Sync database",
       "state": "Open",
-      "detail": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled.",
+      "detail": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled. December 17: that inactivity note is out of date for the production sync path. Commit 49881497 records that account sync was enabled at 5:50 AM ET on December 16, and scheduled Production Smoke 49988303136 passed after the smoke specs were isolated from it. This refresh did not re-check CLERK_WEBHOOK_SIGNING_SECRET, PL_ACCOUNT_SYNC_DESKTOP, or the pull cursor migration.",
       "url": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
     },
     {
@@ -88,7 +94,7 @@
     {
       "label": "Hosted Account Sync activation",
       "state": "Open",
-      "detail": "November 27 production 872ab199 and dpl_HZuQAruX8FwZ3VjUetBhr8V5JgaV were verified. Both Clerk signup checks passed. Vercel has no Account Sync or Supabase settings. The original Supabase project hostname does not resolve, and the connected account lacks access. Verify the intended provider project, identity, erasure, backups and a signed-in web restore before enabling Account Sync. December 16: SUPABASE_URL and SUPABASE_SECRET_KEY for promptlab-sync now exist in Vercel Production (added for usage storage). CLERK_WEBHOOK_SIGNING_SECRET and PL_ACCOUNT_SYNC_DESKTOP are still absent, and the safe pull cursor migration is still unrecorded, so Account Sync remains inactive.",
+      "detail": "November 27 production 872ab199 and dpl_HZuQAruX8FwZ3VjUetBhr8V5JgaV were verified. Both Clerk signup checks passed. Vercel has no Account Sync or Supabase settings. The original Supabase project hostname does not resolve, and the connected account lacks access. Verify the intended provider project, identity, erasure, backups and a signed-in web restore before enabling Account Sync. December 16: SUPABASE_URL and SUPABASE_SECRET_KEY for promptlab-sync now exist in Vercel Production (added for usage storage). CLERK_WEBHOOK_SIGNING_SECRET and PL_ACCOUNT_SYNC_DESKTOP are still absent, and the safe pull cursor migration is still unrecorded, so Account Sync remains inactive. December 17: that inactivity note is out of date for the production sync path. Commit 49881497 records that account sync was enabled at 5:50 AM ET on December 16, and scheduled Production Smoke 49988303136 passed after the smoke specs were isolated from it. This refresh did not re-check CLERK_WEBHOOK_SIGNING_SECRET, PL_ACCOUNT_SYNC_DESKTOP, or the pull cursor migration.",
       "url": "https://app.notion.com/p/402255fc8f4481c5a7d5fbe429ff03c9"
     },
     {
@@ -2666,6 +2672,18 @@
       "inPlan": false,
       "nextAction": "Keep new consent tests on the pinned time zone helpers.",
       "verification": "Fixed in main d769c075 (2026-12-16, test-only). 67/67 related tests under UTC, America/New_York, Asia/Tokyo and Europe/Berlin; full Vitest 2163/2163 under America/New_York; Extension CI passed."
+    },
+    {
+      "id": "439255fc8f44819b9627d81be75ce816",
+      "title": "Production Smoke signed-in checks failed after account sync went live",
+      "status": "Done",
+      "severity": "High",
+      "area": "Library",
+      "type": "Bug",
+      "url": "https://app.notion.com/439255fc8f44819b9627d81be75ce816",
+      "inPlan": false,
+      "nextAction": "Keep the smoke specs device-local and the phone Filters sheet handling when the Library smoke changes.",
+      "verification": "Done in the Issue Backlog. Scheduled Production Smoke 49988303136 on main 911521d1 passed 11, skipped 9, failed 0. The owner Pro-access check was skipped. Fixes are smoke sync isolation 49881497 and the test-only phone Filters sheet handling in 911521d1."
     }
   ]
 }
