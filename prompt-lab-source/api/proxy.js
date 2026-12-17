@@ -412,6 +412,23 @@ function sharedKeyPayload(payload) {
   return next;
 }
 
+const HOSTED_SHARED_FALLBACK_MODEL = 'claude-sonnet-5-5';
+const ENHANCE_SYSTEM_MARKER = 'You are a prompt editor. Rewrite the supplied prompt;';
+const HOSTED_LEAN_METADATA_INSTRUCTION = 'Hosted responses have a small output limit. Put the complete enhanced prompt first, then keep the metadata short so the JSON object finishes: variants must be an empty array unless alternatives were explicitly requested; change_summary is one short sentence; changes lists at most 3 short labels; notes and reasoning are each one short sentence; assumptions and reversible_edits list at most 2 short entries each; tags lists at most 3 tags. Do not repeat the enhanced prompt text inside metadata fields.';
+
+// Shared-key enhance requests ask for lean metadata so the transport object
+// finishes inside the hosted output cap. Other requests are unchanged.
+function leanHostedEnhanceSystem(system) {
+  const lean = (text) => (typeof text === 'string' && text.startsWith(ENHANCE_SYSTEM_MARKER) && !text.includes(HOSTED_LEAN_METADATA_INSTRUCTION)
+    ? `${text}
+${HOSTED_LEAN_METADATA_INSTRUCTION}`
+    : text);
+  if (Array.isArray(system)) {
+    return system.map(block => (block && typeof block === 'object' && typeof block.text === 'string' ? { ...block, text: lean(block.text) } : block));
+  }
+  return lean(system);
+}
+
 function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
   const serializedBody = typeof rawBody === 'string' ? rawBody : JSON.stringify(rawBody);
   const maxInputChars = Math.max(1, getHostedMaxInputChars());
@@ -442,6 +459,14 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
     throw new Error('This model is not available for hosted use. Choose a model in Provider Settings.');
   }
   payload.model = requestedModel || defaultModel;
+  // Under the shared-key 2,048 output cap, Claude Fable 5.x spends much of the
+  // cap thinking, so longer enhance runs stop before the prompt is complete.
+  // Hosted requests that name Fable, or name no model, run on the hosted
+  // fallback model instead. Fable stays selectable with a personal key.
+  if (sharedKey && fableAlwaysThinks(payload.model) && allowedModels.includes(HOSTED_SHARED_FALLBACK_MODEL)) {
+    payload.model = HOSTED_SHARED_FALLBACK_MODEL;
+  }
+  if (sharedKey) payload.system = leanHostedEnhanceSystem(payload.system);
   if (anthropicRejectsSamplingParams(payload.model)) {
     delete payload.temperature;
     delete payload.top_p;
