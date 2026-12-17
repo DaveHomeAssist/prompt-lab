@@ -4,7 +4,7 @@ import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace, isFreeFeatureGated } from './production-export.mjs';
-import { closeLibraryFilters, showLibraryFilters } from '../../prompt-lab-web/tests/app/library-toolbar.js';
+import { closeLibraryFilters, libraryViewButton, showLibraryFilters } from '../../prompt-lab-web/tests/app/library-toolbar.js';
 
 test.use({ serviceWorkers: 'block', acceptDownloads: true });
 
@@ -137,7 +137,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       const artworkTrigger = page.getByRole('button', { name: 'Change artwork for QA Alpha', exact: true });
       for (const [index, view] of ['List view', 'Tile view', 'Compact view', 'Gallery view'].entries()) {
         const emoji = index % 2 ? '👩🏽‍💻' : '🧪';
-        await page.getByRole('button', { name: view, exact: true }).click();
+        // Phones keep the view buttons inside the Filters sheet; choosing a view closes it.
+        await (await libraryViewButton(page, view)).click();
         await artworkTrigger.focus(); await artworkTrigger.press('Enter');
         const artworkDialog = page.getByRole('dialog', { name: 'Artwork for QA Alpha', exact: true });
         await artworkDialog.getByRole('tab', { name: 'Emoji', exact: true }).click();
@@ -147,7 +148,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
         await artworkTrigger.click(); await page.keyboard.press('Escape');
         await expect(artworkDialog).toHaveCount(0); await expect(artworkTrigger).toBeFocused();
       }
-      await page.getByRole('button', { name: 'List view', exact: true }).click();
+      await (await libraryViewButton(page, 'List view')).click();
       await page.getByRole('button', { name: 'Change artwork for QA Beta', exact: true }).click();
       const reuseDialog = page.getByRole('dialog', { name: 'Artwork for QA Beta', exact: true });
       await reuseDialog.getByRole('tab', { name: 'Recent', exact: true }).click();
