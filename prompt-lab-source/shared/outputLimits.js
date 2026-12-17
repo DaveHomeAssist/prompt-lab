@@ -63,10 +63,13 @@ function modelIds(model) {
 export function hostedOutputCap(model, envValue) {
   const ceiling = maxOutputTokens('anthropic', model);
   const raw = envValue == null ? '' : String(envValue).trim();
-  if (!raw) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
-  return Math.min(parsed, ceiling);
+  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+  const configured = Number.isFinite(parsed) && parsed > 0 ? parsed : HOSTED_DEFAULT_MAX_TOKENS;
+  // The enhance response is a JSON transport object whose metadata (changes,
+  // assumptions, reversible edits) follows the prompt. At a 2,048 cap real
+  // hosted enhance runs stopped at max_tokens, so a configured value below the
+  // 8,192 design cap is raised to it. A larger HOSTED_MAX_TOKENS still applies.
+  return Math.min(Math.max(configured, HOSTED_DEFAULT_MAX_TOKENS), ceiling);
 }
 
 /**
@@ -78,10 +81,9 @@ export function hostedSharedOutputCap(provider, model, envValue) {
   if (!provider || provider === 'anthropic') return hostedOutputCap(model, envValue);
   const ceiling = maxOutputTokens(provider, model);
   const raw = envValue == null ? '' : String(envValue).trim();
-  if (!raw) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) return Math.min(HOSTED_DEFAULT_MAX_TOKENS, ceiling);
-  return Math.min(parsed, ceiling);
+  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+  const configured = Number.isFinite(parsed) && parsed > 0 ? parsed : HOSTED_DEFAULT_MAX_TOKENS;
+  return Math.min(Math.max(configured, HOSTED_DEFAULT_MAX_TOKENS), ceiling);
 }
 
 /** Largest output this provider will accept for the model. Unknown models use a conservative default. */

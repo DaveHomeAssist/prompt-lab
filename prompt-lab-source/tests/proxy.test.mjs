@@ -366,7 +366,8 @@ test('proxy restricts endpoints and models while clamping token budgets', async 
   }));
   assert.equal(allowed.status, 200);
   assert.equal(captured[0].model, 'claude-sonnet-4-6');
-  assert.equal(captured[0].max_tokens, 1024);
+  // A configured cap below the 8,192 design floor is raised, so the request's own 4,096 applies.
+  assert.equal(captured[0].max_tokens, 4096);
 });
 
 test('a caller key may use the model output ceiling and the shared key stays at 8192', async () => {
@@ -1345,7 +1346,7 @@ test('shared-key OpenAI, Gemini and OpenRouter requests are shaped and keep the 
   assert.equal(sent[0].url, 'https://api.openai.com/v1/chat/completions');
   assert.equal(sent[0].headers.authorization, 'Bearer openai-server-key');
   assert.equal(sent[0].body.model, 'gpt-4o-mini');
-  assert.equal(sent[0].body.max_tokens, 1024);
+  assert.equal(sent[0].body.max_tokens, 8000); // configured 1,024 is raised to the 8,192 floor
   assert.equal(sent[0].body.temperature, 0.2);
   assert.deepEqual(sent[0].body.messages, [{ role: 'user', content: 'hello' }]);
   assert.deepEqual(sent[0].body.stream_options, { include_usage: true });
@@ -1369,7 +1370,7 @@ test('shared-key OpenAI, Gemini and OpenRouter requests are shaped and keep the 
   assert.equal(sent[1].headers['x-goog-api-key'], 'gemini-server-key');
   assert.equal(sent[1].url.includes('gemini-server-key'), false);
   assert.equal(sent[1].url.includes('key='), false);
-  assert.equal(sent[1].body.generationConfig.maxOutputTokens, 1024);
+  assert.equal(sent[1].body.generationConfig.maxOutputTokens, 8192);
   assert.equal(sent[1].body.generationConfig.thinkingConfig.thinkingBudget, 1024);
   assert.deepEqual(sent[1].body.contents, [{ role: 'user', parts: [{ text: 'hello' }] }]);
   assert.equal(Object.hasOwn(sent[1].body, 'tools'), false);
@@ -1416,7 +1417,7 @@ test('shared-key OpenAI, Gemini and OpenRouter requests are shaped and keep the 
   assert.equal(sent[3].headers['x-api-key'], 'anthropic-server-key');
   assert.equal(sent[3].headers.authorization, undefined);
   assert.equal(sent[3].body.model, 'claude-sonnet-4-6');
-  assert.equal(sent[3].body.max_tokens, 1024);
+  assert.equal(sent[3].body.max_tokens, 8000);
 });
 
 test('a caller OpenAI key is forwarded and an unpriced model never calls upstream', async () => {
@@ -1537,7 +1538,7 @@ test('shared-key Fable requests ask for low effort so thinking leaves room for t
   assert.equal(fable.status, 200);
   await fable.text();
   assert.equal(sent[0].model, 'claude-fable-5-2');
-  assert.equal(sent[0].max_tokens, 2048);
+  assert.equal(sent[0].max_tokens, 8192);
   assert.deepEqual(sent[0].output_config, { effort: 'low' });
 
   const sonnet = await handler(shared({ body: {
@@ -1555,4 +1556,14 @@ test('shared-key Fable requests ask for low effort so thinking leaves room for t
   assert.equal(ownKey.status, 200);
   await ownKey.text();
   assert.equal(Object.hasOwn(sent[2], 'output_config'), false);
+});
+
+test('shared-key output cap never drops below the 8,192 design cap, and a larger configured cap still applies', async () => {
+  const { hostedOutputCap, hostedSharedOutputCap } = await import('../shared/outputLimits.js');
+  assert.equal(hostedOutputCap('claude-fable-5-2', '2048'), 8192);
+  assert.equal(hostedOutputCap('claude-sonnet-5-5', '1024'), 8192);
+  assert.equal(hostedOutputCap('claude-fable-5-2', undefined), 8192);
+  assert.equal(hostedOutputCap('claude-fable-5-2', '16384'), 16384);
+  assert.equal(hostedSharedOutputCap('gemini', 'gemini-2.5-flash', '2048'), 8192);
+  assert.equal(hostedSharedOutputCap('openai', 'gpt-4o', '2048'), 8192);
 });
