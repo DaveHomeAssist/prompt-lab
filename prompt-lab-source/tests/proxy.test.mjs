@@ -1521,3 +1521,38 @@ test('flagship OpenAI supports a personal key without a server key and uses the 
   assert.equal(Object.hasOwn(sent[0].body, 'max_tokens'), false);
   assert.equal(Object.hasOwn(sent[0].body, 'temperature'), false);
 });
+
+test('shared-key Fable requests ask for low effort so thinking leaves room for text under the hosted cap', async () => {
+  budgetEnv();
+  process.env.HOSTED_MAX_TOKENS = '2048';
+  const sent = [];
+  globalThis.fetch = async (_url, init) => { sent.push(JSON.parse(init.body)); return sseResponse(); };
+  const handler = await loadHandler();
+
+  const fable = await handler(shared({ body: {
+    model: 'claude-fable-5-2', max_tokens: 8192, stream: true,
+    messages: [{ role: 'user', content: 'rewrite this prompt' }],
+    output_config: { effort: 'max' },
+  } }));
+  assert.equal(fable.status, 200);
+  await fable.text();
+  assert.equal(sent[0].model, 'claude-fable-5-2');
+  assert.equal(sent[0].max_tokens, 2048);
+  assert.deepEqual(sent[0].output_config, { effort: 'low' });
+
+  const sonnet = await handler(shared({ body: {
+    model: 'claude-sonnet-4-6', max_tokens: 8192, stream: true,
+    messages: [{ role: 'user', content: 'rewrite this prompt' }],
+  } }));
+  assert.equal(sonnet.status, 200);
+  await sonnet.text();
+  assert.equal(Object.hasOwn(sent[1], 'output_config'), false);
+
+  const ownKey = await handler(makeRequest({
+    headers: { 'x-api-key': 'user-key', 'anthropic-version': '2023-06-01' },
+    body: { model: 'claude-fable-5-2', max_tokens: 8192, messages: [{ role: 'user', content: 'hi' }] },
+  }));
+  assert.equal(ownKey.status, 200);
+  await ownKey.text();
+  assert.equal(Object.hasOwn(sent[2], 'output_config'), false);
+});
