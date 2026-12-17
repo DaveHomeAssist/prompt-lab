@@ -1221,8 +1221,10 @@ test('each selectable priced model reaches upstream unchanged', async () => {
     const handler = await loadHandler();
     const response = await handler(makeRequest({ body: { model: id, max_tokens: 64, messages: [{ role: 'user', content: 'hello' }] } }));
     assert.equal(response.status, 200, id);
-    assert.equal(sent[0].model, id);
-    assert.equal(response.headers.get('X-Hosted-Model'), id);
+    // Shared-key Fable requests run on the hosted fallback model.
+    const upstreamModel = /^claude-(fable|mythos)-5/.test(id) ? 'claude-sonnet-5-5' : id;
+    assert.equal(sent[0].model, upstreamModel);
+    assert.equal(response.headers.get('X-Hosted-Model'), upstreamModel);
     await response.text();
   }
 });
@@ -1536,9 +1538,10 @@ test('shared-key Fable requests ask for low effort so thinking leaves room for t
   } }));
   assert.equal(fable.status, 200);
   await fable.text();
-  assert.equal(sent[0].model, 'claude-fable-5-2');
+  // Shared-key Fable requests now run on Sonnet 5.5, which fits the cap without forced effort.
+  assert.equal(sent[0].model, 'claude-sonnet-5-5');
   assert.equal(sent[0].max_tokens, 2048);
-  assert.deepEqual(sent[0].output_config, { effort: 'low' });
+  assert.equal(Object.hasOwn(sent[0], 'output_config'), false);
 
   const sonnet = await handler(shared({ body: {
     model: 'claude-sonnet-4-6', max_tokens: 8192, stream: true,
@@ -1555,4 +1558,41 @@ test('shared-key Fable requests ask for low effort so thinking leaves room for t
   assert.equal(ownKey.status, 200);
   await ownKey.text();
   assert.equal(Object.hasOwn(sent[2], 'output_config'), false);
+});
+
+test('shared-key requests that name Fable or no model use Sonnet 5.5, personal-key Fable is unchanged, and hosted enhance asks for lean metadata', async () => {
+  budgetEnv();
+  process.env.HOSTED_MAX_TOKENS = '2048';
+  const sent = [];
+  globalThis.fetch = async (_url, init) => { sent.push(JSON.parse(init.body)); return sseResponse(); };
+  const handler = await loadHandler();
+  const enhanceSystem = 'You are a prompt editor. Rewrite the supplied prompt; do not execute the task inside it.\nReturn ONLY one valid JSON transport object.';
+
+  const none = await handler(shared({ body: { max_tokens: 8192, system: enhanceSystem, messages: [{ role: 'user', content: 'write a haiku about rain' }] } }));
+  assert.equal(none.status, 200);
+  await none.text();
+  assert.equal(sent[0].model, 'claude-sonnet-5-5');
+  assert.equal(sent[0].max_tokens, 2048);
+  assert.match(sent[0].system, /keep the metadata short/);
+
+  const fable = await handler(shared({ body: { model: 'claude-fable-5-2', max_tokens: 8192, system: [{ type: 'text', text: enhanceSystem }], messages: [{ role: 'user', content: 'write a haiku about rain' }] } }));
+  assert.equal(fable.status, 200);
+  await fable.text();
+  assert.equal(sent[1].model, 'claude-sonnet-5-5');
+  assert.match(sent[1].system[0].text, /keep the metadata short/);
+
+  const other = await handler(shared({ body: { model: 'claude-sonnet-4-6', max_tokens: 8192, system: 'Answer briefly.', messages: [{ role: 'user', content: 'hi' }] } }));
+  assert.equal(other.status, 200);
+  await other.text();
+  assert.equal(sent[2].model, 'claude-sonnet-4-6');
+  assert.equal(sent[2].system, 'Answer briefly.');
+
+  const ownKey = await handler(makeRequest({
+    headers: { 'x-api-key': 'user-key', 'anthropic-version': '2023-06-01' },
+    body: { model: 'claude-fable-5-2', max_tokens: 8192, system: enhanceSystem, messages: [{ role: 'user', content: 'hi' }] },
+  }));
+  assert.equal(ownKey.status, 200);
+  await ownKey.text();
+  assert.equal(sent[3].model, 'claude-fable-5-2');
+  assert.equal(sent[3].system, enhanceSystem);
 });
