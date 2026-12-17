@@ -522,6 +522,7 @@ export default function App({
     setSplitPane: setSplitMobilePane,
     compact: viewportWidth < 720,
     preserveSharedHash: persistenceFlow.sharedHashPending,
+    preserveSharedHashRef: persistenceFlow.sharedHashPendingRef,
     // L-2: a dead deep link recovers to Write with a visible explanation
     // instead of silently resolving back to the previous workspace.
     onUnknownRoute: (pathname) => {

@@ -95,6 +95,13 @@ export default function useDialogA11y({ open = true, onClose, initialFocusRef, r
         else element.setAttribute('aria-hidden', ariaHidden);
       });
       requestAnimationFrame(() => {
+        // Focus restoration is deferred one frame. If the user (or a keyboard
+        // action) already moved focus to another connected control in that
+        // frame, do not steal it back: a later Enter would activate the
+        // dialog's opener instead, e.g. reopening the phone Library filters.
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== document.documentElement
+          && active.isConnected && !dialog?.contains(active)) return;
         const returnTarget = returnFocusRef?.current?.isConnected
           ? returnFocusRef.current
           : previouslyFocused;

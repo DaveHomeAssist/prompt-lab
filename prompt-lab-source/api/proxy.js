@@ -33,6 +33,10 @@ import {
 } from './_lib/hostedRelay.js';
 
 const SHARED_KEY_PLACEHOLDER = '__plb_hosted_shared_key__';
+const HOSTED_FABLE_EFFORT = 'low';
+function fableAlwaysThinks(model) {
+  return /^claude-(fable|mythos)-5/.test(String(model || '').trim().toLowerCase());
+}
 const SUPPORTED_HOST = 'api.anthropic.com';
 const SUPPORTED_ORIGIN = `https://${SUPPORTED_HOST}`;
 const SUPPORTED_PATH = '/v1/messages';
@@ -447,6 +451,15 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
   payload.max_tokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? Math.min(Math.floor(requestedMaxTokens), hostedMaxTokens)
     : hostedMaxTokens;
+
+  // Claude Fable 5.x always thinks, and thinking counts toward max_tokens.
+  // Under the shared-key output cap a default (high) effort rewrite can spend
+  // the whole cap thinking and return no text, so the run fails with empty
+  // content. Low effort keeps thinking short enough to leave room for the
+  // answer inside the cap. The client cannot send output_config itself.
+  if (sharedKey && fableAlwaysThinks(payload.model)) {
+    payload.output_config = { effort: HOSTED_FABLE_EFFORT };
+  }
 
   const body = JSON.stringify(payload);
   return {
