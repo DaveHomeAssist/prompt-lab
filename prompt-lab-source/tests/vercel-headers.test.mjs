@@ -147,7 +147,7 @@ test('/privacy serves the full policy; /privacy/ stays the refresh stub (R-41)',
   const policy = stub(privacy.file);
   assert.match(policy, /<h1>Privacy Policy<\/h1>/);
   assert.match(policy, /Chrome Web Store Limited Use/);
-  assert.match(policy, /On promptlab\.tools, Prompt Lab pages also load Vercel Web Analytics, which counts page views in aggregate without cookies\. Prompt Lab pages do not load Vercel Speed Insights\./);
+  assert.match(policy, /On promptlab\.tools, Prompt Lab pages also load Vercel Web Analytics\. It counts page views in aggregate, sets no cookies, and loads whatever your analytics choice is\. Prompt Lab pages do not load Vercel Speed Insights\./);
   assert.doesNotMatch(policy, /http-equiv="refresh"/);
 
   const slashed = served('/privacy/');

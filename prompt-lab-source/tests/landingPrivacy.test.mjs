@@ -124,7 +124,7 @@ test('privacy matches telemetry rows, bug reports, hosted processors, and the cu
 
   for (const doc of [privacy, extensionPolicy]) {
     const flat = doc.replace(/\s+/g, ' ');
-    assert.match(flat, /Last updated:?\*{0,2} November 30, 2026/);
+    assert.match(flat, doc === privacy ? /Last updated:?\*{0,2} December 18, 2026/ : /Last updated:?\*{0,2} November 30, 2026/);
     assert.match(flat, /PROMPTLAB_TELEMETRY_ENABLED/);
     assert.match(flat, /off until it is set/);
     assert.match(flat, /set to on, true, yes, or 1/);
