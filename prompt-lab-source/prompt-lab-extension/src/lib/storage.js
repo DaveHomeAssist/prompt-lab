@@ -80,7 +80,7 @@ export function getAnticipation() {
 }
 
 export function setAnticipation(data) {
-  localStorage.setItem('pl2-anticipation', JSON.stringify(data));
+  return saveJson('pl2-anticipation', data);
 }
 
 export function removeKey(key) {

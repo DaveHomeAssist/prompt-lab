@@ -5,6 +5,8 @@ use tauri::{Emitter, Manager};
 
 const FRONT_CODES: &[&str] = &["session_start", "session_end", "renderer_ready", "react_error", "uncaught_error", "unhandled_rejection", "storage_warning", "storage_error", "operation_start", "operation_end", "operation_error", "operation_cancel", "report_preview", "report_export"];
 const NATIVE_CODES: &[&str] = &["native_start", "native_exit", "native_panic", "interrupted_session", "renderer_hang_suspected", "renderer_recovered", "monitor_gap", "export_written"];
+/// How long diagnostics events are kept, in milliseconds (seven days).
+const RETENTION_MS: u64 = 7 * 86_400_000;
 fn timestamp_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 fn valid_id(value: &str) -> bool { (8..=64).contains(&value.len()) && value.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') }
 fn frame(value: &str) -> bool {
@@ -95,7 +97,7 @@ impl Diagnostics {
                     if let Ok(value) = serde_json::from_str::<Value>(&line) {
                         if let Some(code) = value["code"].as_str().filter(|c| FRONT_CODES.contains(c) || NATIVE_CODES.contains(c)) {
                             let time = value["timestampMs"].as_u64().unwrap_or(0);
-                            if timestamp_ms().saturating_sub(time) <= 7 * 86400_000 {
+                            if timestamp_ms().saturating_sub(time) <= RETENTION_MS {
                                 let session = value["nativeSessionId"].as_str().filter(|s| valid_id(s)).unwrap_or("previous");
                                 events.push(normalized(&value, code, time, session));
                             }
@@ -105,7 +107,7 @@ impl Diagnostics {
                 Err(_) => inner.warnings += 1,
             }
         }
-        if events.is_empty() { events = inner.memory.iter().filter(|e| timestamp_ms().saturating_sub(e["timestampMs"].as_u64().unwrap_or(0)) <= 7 * 86400_000).cloned().collect(); }
+        if events.is_empty() { events = inner.memory.iter().filter(|e| timestamp_ms().saturating_sub(e["timestampMs"].as_u64().unwrap_or(0)) <= RETENTION_MS).cloned().collect(); }
         Ok(json!({"schemaVersion":1, "events":events, "writeOrReadFailures":inner.warnings,
             "droppedEvents":inner.dropped, "persistentLogAvailable":inner.store.is_some(),
             "resourceCoverage":"Heartbeat carries renderer JavaScript heap if exposed by WebView; CPU/RSS unavailable."}))

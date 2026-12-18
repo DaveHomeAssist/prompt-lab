@@ -21,7 +21,7 @@ export default defineConfig(({ command }) => ({
     copyPublicDir: false,
     rollupOptions: {
       input: {
-        panel: resolve(__dirname, 'panel.html'),
+        panel: resolve(import.meta.dirname, 'panel.html'),
       },
     },
     // Inline everything for a clean single-folder extension
