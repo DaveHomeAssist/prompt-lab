@@ -413,6 +413,8 @@ function sharedKeyPayload(payload) {
 }
 
 const HOSTED_SHARED_FALLBACK_MODEL = 'claude-sonnet-5-5';
+// Shared-key Fable runs only when the hosted output cap leaves this much room.
+const HOSTED_FABLE_MIN_MAX_TOKENS = 8192;
 const ENHANCE_SYSTEM_MARKER = 'You are a prompt editor. Rewrite the supplied prompt;';
 const HOSTED_LEAN_METADATA_INSTRUCTION = 'Hosted responses have a small output limit. Put the complete enhanced prompt first, then keep the metadata short so the JSON object finishes: variants must be an empty array unless alternatives were explicitly requested; change_summary is one short sentence; changes lists at most 3 short labels; notes and reasoning are each one short sentence; assumptions and reversible_edits list at most 2 short entries each; tags lists at most 3 tags. Do not repeat the enhanced prompt text inside metadata fields.';
 
@@ -459,11 +461,15 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
     throw new Error('This model is not available for hosted use. Choose a model in Provider Settings.');
   }
   payload.model = requestedModel || defaultModel;
-  // Under the shared-key 2,048 output cap, Claude Fable 5.x spends much of the
+  // Below an 8,192 shared-key output cap, Claude Fable 5.x spends much of the
   // cap thinking, so longer enhance runs stop before the prompt is complete.
-  // Hosted requests that name Fable, or name no model, run on the hosted
-  // fallback model instead. Fable stays selectable with a personal key.
-  if (sharedKey && fableAlwaysThinks(payload.model) && allowedModels.includes(HOSTED_SHARED_FALLBACK_MODEL)) {
+  // While the shared-key cap is under HOSTED_FABLE_MIN_MAX_TOKENS, hosted
+  // requests that name Fable, or name no model, run on the hosted fallback
+  // model instead. At or above it, Fable runs as asked. Fable stays
+  // selectable with a personal key either way.
+  if (sharedKey && fableAlwaysThinks(payload.model)
+    && getHostedMaxTokens(payload.model, true) < HOSTED_FABLE_MIN_MAX_TOKENS
+    && allowedModels.includes(HOSTED_SHARED_FALLBACK_MODEL)) {
     payload.model = HOSTED_SHARED_FALLBACK_MODEL;
   }
   if (sharedKey) payload.system = leanHostedEnhanceSystem(payload.system);

@@ -1221,8 +1221,8 @@ test('each selectable priced model reaches upstream unchanged', async () => {
     const handler = await loadHandler();
     const response = await handler(makeRequest({ body: { model: id, max_tokens: 64, messages: [{ role: 'user', content: 'hello' }] } }));
     assert.equal(response.status, 200, id);
-    // Shared-key Fable requests run on the hosted fallback model.
-    const upstreamModel = /^claude-(fable|mythos)-5/.test(id) ? 'claude-sonnet-5-5' : id;
+    // HOSTED_MAX_TOKENS is unset here, so the shared-key cap is 8,192 and Fable runs as asked.
+    const upstreamModel = id;
     assert.equal(sent[0].model, upstreamModel);
     assert.equal(response.headers.get('X-Hosted-Model'), upstreamModel);
     await response.text();
@@ -1558,6 +1558,32 @@ test('shared-key Fable requests ask for low effort so thinking leaves room for t
   assert.equal(ownKey.status, 200);
   await ownKey.text();
   assert.equal(Object.hasOwn(sent[2], 'output_config'), false);
+});
+
+test('shared-key Fable runs as asked once the hosted cap is 8,192 or more, and uses Sonnet 5.5 below that', async () => {
+  for (const [cap, expectedModel, expectedMax] of [
+    [undefined, 'claude-fable-5-2', 8192],
+    ['8192', 'claude-fable-5-2', 8192],
+    ['16384', 'claude-fable-5-2', 16384],
+    ['4096', 'claude-sonnet-5-5', 4096],
+  ]) {
+    budgetEnv();
+    if (cap === undefined) delete process.env.HOSTED_MAX_TOKENS;
+    else process.env.HOSTED_MAX_TOKENS = cap;
+    const sent = [];
+    globalThis.fetch = async (_url, init) => { sent.push(JSON.parse(init.body)); return sseResponse(); };
+    const handler = await loadHandler();
+    const response = await handler(shared({ body: {
+      model: 'claude-fable-5-2', max_tokens: 32000, stream: true,
+      messages: [{ role: 'user', content: 'rewrite this prompt' }],
+    } }));
+    assert.equal(response.status, 200, String(cap));
+    await response.text();
+    assert.equal(sent[0].model, expectedModel, String(cap));
+    assert.equal(sent[0].max_tokens, expectedMax, String(cap));
+    if (expectedModel === 'claude-fable-5-2') assert.deepEqual(sent[0].output_config, { effort: 'low' }, String(cap));
+    else assert.equal(Object.hasOwn(sent[0], 'output_config'), false, String(cap));
+  }
 });
 
 test('shared-key requests that name Fable or no model use Sonnet 5.5, personal-key Fable is unchanged, and hosted enhance asks for lean metadata', async () => {
