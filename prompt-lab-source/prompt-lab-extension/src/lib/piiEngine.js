@@ -350,7 +350,13 @@ function patternFields(id) {
 // A later assignment on the same line stops a passphrase run so it cannot swallow
 // the next secret. Both expressions are compiled from the shared spec.
 export const patterns = Object.freeze({
-  ssn: Object.freeze(patternFields('ssn')),
+  ssn: Object.freeze({
+    ...patternFields('ssn'),
+    // A bare nine-digit run is only an SSN when a label (SSN, social security
+    // number) sits in front of it. Group 1 is that labelled number; the dashed
+    // 123-45-6789 form matches on its own and has no group.
+    extract: (match) => match[1] || match[0],
+  }),
   credit_card: Object.freeze({
     ...patternFields('credit_card'),
     validate: (value) => luhnPasses(value),

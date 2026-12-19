@@ -38,6 +38,7 @@ import {
 import { filterDeletedLibraryRecords, isLibraryDeletionKey, markLibraryCleared, markLibraryDeleted, readLibraryDeletionState, stampLibraryGeneration } from '../lib/libraryDeletion.js';
 import { buildWorkspaceImportPreview, normalizeWorkspaceImportSource, workspaceImportRevision } from '../lib/workspaceImportPreview.js';
 import { loadPackRegistry, stampPackMembership } from '../lib/packStore.js';
+import { mergePackRegistry } from '../lib/packRegistryMerge.js';
 import { listEvalRuns, listTestCases, saveEvalRun, saveTestCase } from '../experimentStore.js';
 import { getNewestSortTimestamp, sortLibraryEntries } from '../lib/librarySort.js';
 
@@ -1302,7 +1303,9 @@ export default function usePromptLibrary(notify) {
         const durable = commitScratchSave(); if (durable) await durable;
       });
       if (plan.parsed.packs) await stage('Packs', () => {
-        if (!saveJson(storageKeys.packs, plan.parsed.packs)) throw new Error('Pack storage write failed.');
+        // Merge like the other stages; a wholesale write dropped this device's packs.
+        const next = mergePackRegistry(loadPackRegistry(), plan.parsed.packs);
+        if (!saveJson(storageKeys.packs, next)) throw new Error('Pack storage write failed.');
       });
       if (Array.isArray(plan.parsed.projectProfiles)) await stage('Project profiles', () => {
         const written = writeProjectProfiles(mergeProfileLists(loadProjectProfiles(), plan.parsed.projectProfiles));
