@@ -365,3 +365,18 @@ for (const scenario of ['missing signature', 'wrong secret', 'tampered body', 'e
     assert.equal(calls.length, 0);
   });
 }
+
+test('a valid event the store cannot record answers 503 so Stripe redelivers it', async () => {
+  configureEnv();
+  process.env.KV_REST_API_URL = 'https://kv.example.test';
+  process.env.KV_REST_API_TOKEN = 'kv_token_fixture';
+  const fake = stripeFake({ subscriptions: [] });
+  globalThis.fetch = async (url, init) => (String(url).startsWith('https://kv.example.test')
+    ? new Response(JSON.stringify({ error: 'store down' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+    : fake.fetch(url, init));
+  const webhook = await loadWebhook();
+
+  const response = await webhook(signedRequest(disputeEvent()));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).retryable, true);
+});

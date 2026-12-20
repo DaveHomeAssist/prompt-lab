@@ -43,7 +43,15 @@ async function webhookHandler(request) {
   try {
     const payload = JSON.parse(rawBody || '{}');
     const record = buildStripeWebhookRecord(payload, config);
-    const result = await persistStripeWebhookRecord(record, config);
+    let result;
+    try {
+      result = await persistStripeWebhookRecord(record, config);
+    } catch (error) {
+      // The event is valid; the store did not take it. A 5xx tells Stripe (and
+      // the logs) this is our outage, not a bad event, and Stripe redelivers it.
+      const status = isExternalFetchTimeout(error) ? 504 : 503;
+      return jsonResponse({ error: error.message || 'Could not record the webhook event.', retryable: true }, status, {}, request);
+    }
     let access;
     try {
       access = await applyWebhookAccessPolicy(payload, config);

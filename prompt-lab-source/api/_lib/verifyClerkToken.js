@@ -80,7 +80,13 @@ async function fetchClerkProfile(clerkUserId) {
       headers: { Authorization: `Bearer ${secretKey}` },
     });
     const claims = buildClaimsFromClerkProfile(payload);
-    clerkProfileCache.set(clerkUserId, { claims, fetchedAt: Date.now() });
+    const now = Date.now();
+    // Warm serverless instances live for hours: drop expired profiles so the
+    // cache cannot grow with every user who signs in.
+    for (const [key, entry] of clerkProfileCache) {
+      if (now - entry.fetchedAt >= CLERK_PROFILE_CACHE_MS) clerkProfileCache.delete(key);
+    }
+    clerkProfileCache.set(clerkUserId, { claims, fetchedAt: now });
     return claims;
   } catch {
     return {};
