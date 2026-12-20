@@ -514,7 +514,10 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       if (!state.initialized) {
         const first = await firstRun();
         add(first.written);
-        Object.assign(summary, { pulled: first.pulled, dropped: first.dropped, conflicts: first.conflicts, firstRun: true });
+        // First-run conflicts are counted once, from the push results below:
+        // each one is queued with baseVersion 0, so the server answers
+        // conflict_won or conflict_lost for it and pushQueue counts it.
+        Object.assign(summary, { pulled: first.pulled, dropped: first.dropped, firstRun: true });
       } else {
         if (now() - (state.lastManifestAt || 0) > MANIFEST_EVERY_MS) {
           const checked = await reconcileManifest();
