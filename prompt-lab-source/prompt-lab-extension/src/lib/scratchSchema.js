@@ -1,3 +1,4 @@
+import { noteStorageWrite } from './storageHealth.js';
 import { logWarn } from './logger.js';
 import { storageKeys } from './storage.js';
 import { assertScratchJournalReady, commitScratchSave } from './scratchJournal.js';
@@ -260,9 +261,11 @@ export function persistScratchState(nextState, {
     };
     storage.setItem(SCRATCH_KEY, JSON.stringify(payload));
     storage.setItem(SCRATCH_SCHEMA_VERSION_KEY, SCRATCH_SCHEMA_VERSION);
+    if (storage === globalThis.localStorage) noteStorageWrite(SCRATCH_KEY);
     const durable = storage === globalThis.localStorage ? commitScratchSave() : null;
     return { ok: true, state: payload, ...(durable ? { durable } : {}) };
   } catch (error) {
+    if (storage === globalThis.localStorage) noteStorageWrite(SCRATCH_KEY, error);
     logWarn('persist scratch state (quota exceeded?)', error);
     return { ok: false, state: nextState, error };
   }

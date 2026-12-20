@@ -56,7 +56,7 @@ Do not add `-t public.sync_change_seq` to the dump. Restoring an old sequence va
 
 ## Device-side recovery (per user)
 
-- Before the first sync merge on a device, and before any pull that applies 50 or more items, the app saves a snapshot (`pl2-sync-snapshot:<user>`).
+- Before the first sync merge on a device, and before any pull that applies 50 or more items, the app saves a snapshot (`pl2-sync-snapshot:<user>`). The snapshot is kept in IndexedDB (`prompt_lab_sync_backup`), not localStorage, so it does not use the quota that Library, session and Scratch saves need. A snapshot an older version left in localStorage is moved there on the next sync.
 - Restoring it merges: missing prompts come back, and nothing current is removed.
 - Conflict copies (`sync_conflicts`) hold the losing side of the newest 5 conflicts per prompt, up to 200 copies and 2 MiB per account.
 

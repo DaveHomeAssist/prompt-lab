@@ -1,4 +1,5 @@
 import { FLAGSHIP_MODELS } from '../../extension/lib/modelDefaults.js';
+import { noteStorageWrite } from './storageHealth.js';
 /**
  * Platform abstraction layer.
  *
@@ -290,7 +291,9 @@ function desktopSessionSet(obj) {
   for (const [k, v] of Object.entries(obj)) {
     try {
       localStorage.setItem(SESSION_PREFIX + k, JSON.stringify(v));
-    } catch {
+      noteStorageWrite(SESSION_PREFIX + k);
+    } catch (error) {
+      noteStorageWrite(SESSION_PREFIX + k, error);
       ok = false;
     }
   }

@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { createSyncBackupStore, openSyncBackupStorage } from '../lib/sync/syncBackupStore.js';
+import { readLocalSnapshot, snapshotKey, takeLocalSnapshot } from '../lib/sync/syncBackup.js';
+import { createSyncEngine } from '../lib/sync/syncEngine.js';
+import { resetStorageHealth, storageQuotaFull } from '../lib/storageHealth.js';
+import { saveJson } from '../lib/storage.js';
+
+const memory = () => {
+  const map = new Map();
+  return { get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+};
+
+const memoryAdapter = ({ failPut = false, stored = {} } = {}) => {
+  const data = new Map(Object.entries(stored));
+  return {
+    data,
+    loadAll: async () => Object.fromEntries(data),
+    put: async (key, value) => { if (failPut) throw new Error('disk full'); data.set(key, value); },
+    remove: async (key) => { data.delete(key); },
+  };
+};
+
+describe('sync backup store (snapshot kept out of localStorage)', () => {
+  it('moves a snapshot left in localStorage into the backup store and frees the key', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', '[]');
+    storage.setItem(snapshotKey('user_1'), '{"format":"prompt-lab-local-snapshot","data":{}}');
+    const adapter = memoryAdapter();
+    const store = createSyncBackupStore({ storage, adapter });
+    await store.ready;
+    expect(storage.getItem(snapshotKey('user_1'))).toBeNull();
+    expect(adapter.data.get(snapshotKey('user_1'))).toContain('prompt-lab-local-snapshot');
+    expect(store.getItem(snapshotKey('user_1'))).toContain('prompt-lab-local-snapshot');
+    expect(storage.getItem('pl2-library')).toBe('[]');
+  });
+
+  it('keeps the localStorage copy when the backup store cannot take it', async () => {
+    const storage = memory();
+    storage.setItem(snapshotKey('user_1'), '{"old":true}');
+    const store = createSyncBackupStore({ storage, adapter: memoryAdapter({ failPut: true }) });
+    await expect(store.ready).rejects.toThrow(/disk full/);
+    expect(storage.getItem(snapshotKey('user_1'))).toBe('{"old":true}');
+  });
+
+  it('writes a new snapshot to the backup store, not to localStorage', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', JSON.stringify([{ id: 'a', title: 'A' }]));
+    const adapter = memoryAdapter();
+    const store = createSyncBackupStore({ storage, adapter });
+    expect(takeLocalSnapshot(storage, 'user_1', { reason: 'first-sync' }, store)).not.toBeNull();
+    await store.flush();
+    expect(storage.getItem(snapshotKey('user_1'))).toBeNull();
+    expect(readLocalSnapshot(store, 'user_1').reason).toBe('first-sync');
+    expect(JSON.parse(adapter.data.get(snapshotKey('user_1'))).data['pl2-library']).toContain('"id":"a"');
+  });
+
+  it('does not let an older stored snapshot replace one written before the load finished', async () => {
+    const storage = memory();
+    const adapter = memoryAdapter({ stored: { [snapshotKey('user_1')]: '{"format":"prompt-lab-local-snapshot","reason":"old"}' } });
+    const store = createSyncBackupStore({ storage, adapter });
+    takeLocalSnapshot(storage, 'user_1', { reason: 'new' }, store);
+    await store.flush();
+    expect(readLocalSnapshot(store, 'user_1').reason).toBe('new');
+  });
+
+  it('rejects flush when the newest write failed', async () => {
+    const store = createSyncBackupStore({ storage: memory(), adapter: memoryAdapter({ failPut: true }) });
+    store.setItem('k', 'v');
+    await expect(store.flush()).rejects.toThrow();
+  });
+
+  it('falls back to the given storage where IndexedDB is missing', () => {
+    const storage = memory();
+    expect(openSyncBackupStorage(storage, null)).toBe(storage);
+  });
+
+  it('drops no first-sync duplicate when the backup could not be written', async () => {
+    const storage = memory();
+    const entry = { id: 'copy', title: 'Same', original: 'body', updatedAt: '2026-12-01T00:00:00.000Z' };
+    storage.setItem('pl2-library', JSON.stringify([entry]));
+    const transport = {
+      pull: async (cursor) => (cursor > 0 ? [] : [{
+        kind: 'prompt', item_id: 'remote', version: 1, change_seq: 1, deleted: false, lamport: 1,
+        payload: { state: 'active', entry: { ...entry, id: 'remote' } },
+      }]),
+      push: async (_device, changes) => changes.map((change) => ({ kind: change.kind, item_id: change.item_id, status: 'applied', version: 1, change_seq: 2 })),
+      manifest: async () => [],
+      fetchItems: async () => [],
+    };
+    const backupStorage = createSyncBackupStore({ storage, adapter: memoryAdapter({ failPut: true }) });
+    const result = await createSyncEngine({ storage, backupStorage, transport, userId: 'user_1', deviceId: 'd' }).syncOnce();
+    expect(result.dropped).toBe(0);
+    expect(JSON.parse(storage.getItem('pl2-library')).map((item) => item.id)).toContain('copy');
+    expect(storage.getItem(snapshotKey('user_1'))).toBeNull();
+  });
+});
+
+describe('storage health (save banners can say storage is full)', () => {
+  afterEach(() => { resetStorageHealth(); localStorage.clear(); });
+
+  it('marks storage full on a quota error and clears it when that key saves again', () => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function quota() {
+      const error = new Error('quota');
+      error.name = 'QuotaExceededError';
+      throw error;
+    };
+    try {
+      expect(saveJson('pl2-library', [{ id: 'a' }])).toBe(false);
+      expect(storageQuotaFull()).toBe(true);
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+    expect(saveJson('pl2-folders', [])).toBe(true);
+    expect(storageQuotaFull()).toBe(true);
+    expect(saveJson('pl2-library', [])).toBe(true);
+    expect(storageQuotaFull()).toBe(false);
+  });
+
+  it('does not call an ordinary write error a full storage', () => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function blocked() { throw new Error('SecurityError'); };
+    try {
+      expect(saveJson('pl2-library', [])).toBe(false);
+      expect(storageQuotaFull()).toBe(false);
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+  });
+});
