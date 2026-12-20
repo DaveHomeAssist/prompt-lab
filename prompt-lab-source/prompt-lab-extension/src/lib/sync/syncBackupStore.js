@@ -31,19 +31,31 @@ const legacyKeys = (storage) => {
 
 export function createSyncBackupStore({ storage, adapter }) {
   const values = new Map();
+  // Keys IndexedDB is known to hold: loaded from it, or written and committed.
+  // A value set in this session is not in here until its write commits.
+  const persisted = new Set();
+  const dropLegacy = (key) => {
+    if (key.startsWith(SNAPSHOT_KEY_PREFIX)) storage.removeItem(key);
+  };
   const ready = (async () => {
     const stored = await adapter.loadAll();
     // A snapshot written before the load finished is newer than the stored one.
-    for (const [key, value] of Object.entries(stored || {})) if (!values.has(key)) values.set(key, value);
+    for (const [key, value] of Object.entries(stored || {})) {
+      persisted.add(key);
+      if (!values.has(key)) values.set(key, value);
+    }
     for (const key of legacyKeys(storage)) {
       const value = storage.getItem(key);
       if (value === null) continue;
       if (!values.has(key)) {
         await adapter.put(key, value);
         values.set(key, value);
+        persisted.add(key);
       }
-      // Only removed once IndexedDB holds a copy (the put above, or the load).
-      storage.removeItem(key);
+      // Only removed once IndexedDB holds a copy. A newer value written in
+      // this session but not yet committed leaves the old copy in place; its
+      // own write removes it after it commits.
+      if (persisted.has(key)) dropLegacy(key);
     }
   })();
 
@@ -62,11 +74,18 @@ export function createSyncBackupStore({ storage, adapter }) {
     setItem: (key, value) => {
       const text = String(value);
       values.set(key, text);
-      enqueue(() => adapter.put(key, text));
+      enqueue(async () => {
+        await adapter.put(key, text);
+        persisted.add(key);
+        dropLegacy(key);
+      });
     },
     removeItem: (key) => {
       values.delete(key);
-      enqueue(() => adapter.remove(key));
+      enqueue(async () => {
+        await adapter.remove(key);
+        persisted.delete(key);
+      });
     },
     flush: async () => {
       await ready;

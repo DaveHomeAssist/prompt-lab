@@ -8,7 +8,7 @@ import { hashValue } from './syncHash.js';
 import { STRUCTURE_ID, applyRemoteRows, duplicateKey, itemKey, mergeStructure, readLocalItems } from './syncModel.js';
 import { LIBRARY_DELETED_BATCH_PREFIX, readLibraryDeletionState } from '../libraryDeletion.js';
 import { holdSyncWrites, storageKeys } from '../storage.js';
-import { addSnapshotUndoKey, takeLocalSnapshot } from './syncBackup.js';
+import { takeLocalSnapshot } from './syncBackup.js';
 
 export const DEVICE_KEY = 'pl2-sync-device-id';
 export const OWNER_KEY = 'pl2-sync-owner';
@@ -389,7 +389,12 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
     // On a merge, a snapshot is required before dropping duplicates. With a
     // separate backup store (IndexedDB) the snapshot only counts once it is
     // written there; if that write fails, nothing is dropped.
-    let snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now() }, backupStorage) : null;
+    // The deletion marker's key is chosen now and named in the snapshot before
+    // it is written, so a snapshot that persisted always lets a restore remove
+    // the marker. A later undo-key write that failed would leave restored
+    // prompts hidden.
+    const markerKey = `${LIBRARY_DELETED_BATCH_PREFIX}${makeId()}`;
+    let snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now(), undoKeys: [markerKey] }, backupStorage) : null;
     if (snapshot && backupStorage !== storage && typeof backupStorage.flush === 'function') {
       try { await backupStorage.flush(); } catch { snapshot = null; }
     }
@@ -437,9 +442,7 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
       const read = (name) => { try { return JSON.parse(storage.getItem(name) || '[]'); } catch { return []; } };
       storage.setItem(storageKeys.library, JSON.stringify(keep(read(storageKeys.library)))); notifyWrite?.(storageKeys.library);
       storage.setItem(storageKeys.trash, JSON.stringify(keep(read(storageKeys.trash)))); notifyWrite?.(storageKeys.trash);
-      const markerKey = `${LIBRARY_DELETED_BATCH_PREFIX}${makeId()}`;
       storage.setItem(markerKey, JSON.stringify(dropped)); notifyWrite?.(markerKey);
-      addSnapshotUndoKey(backupStorage, userId, markerKey);
     }
     // Pending local edits keep their local copy; the account copy waits for the push result.
     const written = applyRows(toApply.filter((row) => !queue.get(itemKey(row.kind, row.item_id)) || queue.get(itemKey(row.kind, row.item_id)).lamport === 0));

@@ -93,6 +93,70 @@ describe('sync backup store (snapshot kept out of localStorage)', () => {
     expect(JSON.parse(storage.getItem('pl2-library')).map((item) => item.id)).toContain('copy');
     expect(storage.getItem(snapshotKey('user_1'))).toBeNull();
   });
+
+  it('keeps the localStorage copy while a newer write made before the load is still uncommitted', async () => {
+    const storage = memory();
+    storage.setItem(snapshotKey('user_1'), '{"old":true}');
+    let releaseLoad;
+    const adapter = {
+      loadAll: () => new Promise((resolve) => { releaseLoad = () => resolve({}); }),
+      put: async () => { throw new Error('disk full'); },
+      remove: async () => {},
+    };
+    const store = createSyncBackupStore({ storage, adapter });
+    store.setItem(snapshotKey('user_1'), '{"new":true}');
+    releaseLoad();
+    await store.ready;
+    await expect(store.flush()).rejects.toThrow();
+    expect(storage.getItem(snapshotKey('user_1'))).toBe('{"old":true}');
+  });
+
+  it('removes the localStorage copy once the newer write commits', async () => {
+    const storage = memory();
+    storage.setItem(snapshotKey('user_1'), '{"old":true}');
+    let releaseLoad;
+    const data = new Map();
+    const adapter = {
+      loadAll: () => new Promise((resolve) => { releaseLoad = () => resolve({}); }),
+      put: async (key, value) => { data.set(key, value); },
+      remove: async (key) => { data.delete(key); },
+    };
+    const store = createSyncBackupStore({ storage, adapter });
+    store.setItem(snapshotKey('user_1'), '{"new":true}');
+    releaseLoad();
+    await store.flush();
+    expect(storage.getItem(snapshotKey('user_1'))).toBeNull();
+    expect(data.get(snapshotKey('user_1'))).toBe('{"new":true}');
+  });
+
+  it('names the deletion marker in the snapshot before it is written, so no later write is needed', async () => {
+    const storage = memory();
+    const entry = { id: 'copy', title: 'Same', original: 'body', updatedAt: '2026-12-01T00:00:00.000Z' };
+    storage.setItem('pl2-library', JSON.stringify([entry]));
+    const transport = {
+      pull: async (cursor) => (cursor > 0 ? [] : [{
+        kind: 'prompt', item_id: 'remote', version: 1, change_seq: 1, deleted: false, lamport: 1,
+        payload: { state: 'active', entry: { ...entry, id: 'remote' } },
+      }]),
+      push: async (_device, changes) => changes.map((change) => ({ kind: change.kind, item_id: change.item_id, status: 'applied', version: 1, change_seq: 2 })),
+      manifest: async () => [],
+      fetchItems: async () => [],
+    };
+    const data = new Map();
+    let puts = 0;
+    // Only the first write (the snapshot) commits; any later write fails.
+    const adapter = {
+      loadAll: async () => ({}),
+      put: async (key, value) => { puts += 1; if (puts > 1) throw new Error('disk full'); data.set(key, value); },
+      remove: async (key) => { data.delete(key); },
+    };
+    const backupStorage = createSyncBackupStore({ storage, adapter });
+    const result = await createSyncEngine({ storage, backupStorage, transport, userId: 'user_1', deviceId: 'd', makeId: () => 'm1' }).syncOnce();
+    expect(result.dropped).toBe(1);
+    const persisted = JSON.parse(data.get(snapshotKey('user_1')));
+    const markers = Object.keys(Object.fromEntries([...Array(storage.length)].map((_, i) => [storage.key(i), 1]))).filter((key) => persisted.undoKeys.includes(key));
+    expect(markers).toHaveLength(1);
+  });
 });
 
 describe('storage health (save banners can say storage is full)', () => {
