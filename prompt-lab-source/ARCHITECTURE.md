@@ -326,6 +326,26 @@ Persistence contracts (post 2026-08 behavioral-audit remediation):
   mutated), and a `storage`-event listener adopts other tabs' writes live, so
   concurrent tabs merge instead of last-writer-wins. Same-pad conflicts warn.
 
+## Account sync
+
+- Signed-in Library sync across web and desktop uses Supabase (Free tier) with
+  Clerk as the third-party auth provider. It is on in production builds only when
+  `VITE_PL_ACCOUNT_SYNC=on` and the Supabase URL and publishable key are set
+  (`src/lib/sync/syncConfig.js`).
+- Engine: `src/lib/sync/syncEngine.js` (pull, first-run merge, outbox push,
+  conflict copies), run by `src/hooks/useAccountSync.js`. Server side:
+  `supabase/migrations/` (row-level security, `sync_push`, conflict table) and
+  `api/sync/` (Clerk webhook, desktop token bridge).
+- Device state: shadow and cursor in `pl2-sync-state:<user>`, outbox in
+  `pl2-sync-queue:<user>` (both localStorage, journaled with the Library on
+  desktop). The first-sync safety snapshot is `pl2-sync-snapshot:<user>`
+  (`src/lib/sync/syncBackup.js`); PR #400 moves it from localStorage to
+  IndexedDB so it does not use the localStorage quota.
+- The web app bundle must not ship the Supabase client unless sync is enabled
+  (`tests/app-bundle-no-supabase.test.mjs`).
+- Design and rollout: `docs/ACCOUNT_SYNC_DESIGN.md`; recovery:
+  `docs/ACCOUNT_SYNC_BACKUP_RUNBOOK.md`.
+
 ## Safety layers
 
 - Provider traffic is routed through controlled adapters
