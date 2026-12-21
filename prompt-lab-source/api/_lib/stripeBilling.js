@@ -611,28 +611,6 @@ export async function lookupBillingForClerk(config, { clerkUserId = '', clerkEma
   return normalizeBillingRecord({ customer, subscriptions, config });
 }
 
-export async function createPortalSession(config, { customerId = '', customerEmail = '' } = {}) {
-  const customer = await getCustomerById(config, customerId) || await findCustomerByEmail(config, customerEmail);
-  if (!customer?.id) {
-    throw new Error('No Stripe customer was found for this billing email.');
-  }
-
-  const params = new URLSearchParams();
-  params.set('customer', customer.id);
-  params.set('return_url', config.portalReturnUrl);
-
-  const payload = await stripeRequest(config, 'billing_portal/sessions', {
-    method: 'POST',
-    body: params,
-  });
-
-  return {
-    url: payload?.url || '',
-    customerId: customer.id,
-    customerEmail: normalizeEmail(customer.email || customerEmail),
-  };
-}
-
 export async function createPortalSessionForClerk(config, { clerkUserId = '', clerkEmail = '' } = {}) {
   // Stripe Search can lag a newly created customer. The email list is a
   // fallback only when its customer is already bound to this Clerk identity.
