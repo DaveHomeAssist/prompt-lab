@@ -67,6 +67,11 @@ export const SECRET_REDACTION_CASES = [
   ['bare apikey with symbols', 'apikey: Zq!8FAKE#4FAKE0vR2', 'API_KEY', 'Zq!8FAKE#4FAKE0vR2'],
   ['quoted JSON apiKey', '{"apiKey": "Zq!8FAKE#4FAKE0vR2"}', '{"API_KEY"}', 'Zq!8FAKE#4FAKE0vR2'],
   ['curl x-api-key header with symbols', 'curl -H "X-Api-Key: x#9FAKEFAKEFAKEFAKE" https://api.example.com', 'curl -H "X-API_KEY" https://api.example.com', 'x#9FAKEFAKEFAKEFAKE'],
+  // An & in a colon-separated value cut the match short before Dec 2026, so
+  // the whole value went out. After = it still ends the value (URL queries).
+  ['colon apikey with an ampersand', 'apikey: Zq!8FAKE^4FAKE&0vR2*', 'API_KEY', 'Zq!8FAKE^4FAKE&0vR2*'],
+  ['colon api_key with an ampersand', 'api_key: Zq!8FAKE^4FAKE&0vR2*', 'API_KEY', 'Zq!8FAKE^4FAKE&0vR2*'],
+  ['query api_key still stops at the ampersand', 'https://x.example/v1?api_key=FAKEFAKEFAKEFAKE&page=2', 'https://x.example/v1?API_KEY&page=2', 'FAKEFAKEFAKEFAKE'],
   ['access token with dots and slashes', 'access_token: ya29.FAKE-FAKE_FAKE/FAKE+FAKE', 'API_KEY', 'ya29.FAKE-FAKE_FAKE/FAKE+FAKE'],
 ];
 
