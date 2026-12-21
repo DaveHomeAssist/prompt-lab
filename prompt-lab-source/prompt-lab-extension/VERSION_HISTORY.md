@@ -7,13 +7,19 @@
 - Extend Node response completion and starter/import regression coverage.
 - Recover a sanitized April incident lesson and current acceptance mappings without restoring the old runtime or feedback service.
 
-## Unreleased — current source 1.7.1; next feature release 1.8.0
+## Current state (2026-12-20)
 
-The shared package manifests and desktop metadata use `1.7.1`, but this source line is not tagged or published as a GitHub Release. The latest source tag is `v1.7.0`; the latest GitHub Release is the `v1.5.0-desktop-preview` prerelease.
+Every distributed manifest is `1.9.0` (`npm run version:check`). `v1.9.0` is
+tagged and published as a GitHub Release with desktop installers (2026-10-28).
+The version-bump script, CI parity check and release tag guard described in
+`../docs/release-versioning.md` exist. Changes merged after 2026-10-28 are live
+on the hosted web app and ship to the extension and desktop in the next tagged
+release. `1.8.0` was a source version only; it was never tagged.
 
-The next feature release is `1.8.0`. It must not be promoted until the required
-version-bump script, CI parity check, release tag guard, and development build
-identity in `../docs/release-versioning.md` are implemented and verified.
+## 1.7.1 source line (historical, untagged)
+
+The notes below describe the 1.7.1 source line as of September 2026. It was not
+tagged; its changes shipped in later versions.
 
 Behavioral-audit remediation: all six P1 defects from the 2026-08-11 behavioral
 path & failure audit (PLB-001 through PLB-006). Release promotion stays held
