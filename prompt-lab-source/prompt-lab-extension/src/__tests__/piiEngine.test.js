@@ -115,6 +115,54 @@ describe('piiEngine send-time redaction regressions', () => {
     it('redacts a hyphenated provider key sent in an x-api-key header', () => {
       expect(redactText('x-api-key: sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789ABCD')).toBe('x-API_KEY');
     });
+
+    it('redacts a colon value that contains symbols', () => {
+      expect(redactText('api_key: x#9abcdefghijklmnop')).toBe('API_KEY');
+      expect(redactText('x-api-key: x#9abcdefghijklmnop')).toBe('x-API_KEY');
+      expect(redactText('apikey: Zq!8mN#4pL0vR2tY')).toBe('API_KEY');
+    });
+
+    it('redacts a quoted key name in JSON or a dict literal', () => {
+      expect(redactText('{"apiKey": "Zq!8mN#4pL0vR2tYabc"}')).toBe('{"API_KEY"}');
+      expect(redactText("{'api_key': 'Zq!8mN#4pL0vR2tYabc'}")).toBe("{'API_KEY'}");
+    });
+
+    it('keeps sentence punctuation after the value', () => {
+      expect(redactText('Set api_key: abcdEFGH1234ijkl.')).toBe('Set API_KEY.');
+    });
+
+    it('leaves references and links alone', () => {
+      for (const text of [
+        'api_key: {{OPENAI_API_KEY}}',
+        'api_key: ${OPENAI_API_KEY}',
+        'api_key: $OPENAI_API_KEY_PROD',
+        'api_key: process.env.OPENAI_API_KEY',
+        'api key: https://example.com/settings/keys',
+      ]) {
+        expect(redactText(text)).toBe(text);
+      }
+    });
+  });
+
+  describe('ssn', () => {
+    it('leaves a bare nine-digit order or tracking number alone', () => {
+      for (const text of ['Order 123456789 shipped', 'Tracking 987654321', 'id 123456789']) {
+        expect(redactText(text)).toBe(text);
+        expect(scanForPII(text).findings.filter((finding) => finding.type === 'ssn')).toEqual([]);
+      }
+    });
+
+    it('still redacts the dashed form anywhere', () => {
+      expect(redactText('Reach me at 123-45-6789.')).toBe('Reach me at SSN.');
+      expect(redactText('SSN 123-45-6789')).toBe('SSN SSN');
+    });
+
+    it('redacts an undashed or spaced number that follows an SSN label', () => {
+      expect(redactText('ssn: 123456789')).toBe('ssn: SSN');
+      expect(redactText('SSN is 123 45 6789')).toBe('SSN is SSN');
+      expect(redactText('Social Security Number: 123456789')).toBe('Social Security Number: SSN');
+      expect(redactText('social security no. 123-45-6789')).toBe('social security no. SSN');
+    });
   });
 
   describe('bearer_token', () => {
