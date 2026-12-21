@@ -1,3 +1,4 @@
+import { isQuotaError, noteStorageWrite } from './storageHealth.js';
 import { logWarn } from './logger.js';
 
 export const storageKeys = Object.freeze({
@@ -63,10 +64,12 @@ export function loadJson(key, fallback = null) {
 export function saveJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    noteStorageWrite(key);
     notifyLocalWrite(key);
     return true;
   } catch (e) {
-    if (e?.name === 'QuotaExceededError') {
+    noteStorageWrite(key, e);
+    if (isQuotaError(e)) {
       logWarn(`saveJson "${key}" — storage quota exceeded. Data may not be saved.`);
     } else {
       logWarn(`saveJson "${key}"`, e);

@@ -85,6 +85,7 @@ import {
 } from './lib/landingAttribution.js';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import { readGenerationOptions, restoreEditorMode } from './lib/generationOptions.js';
+import { STORAGE_FULL_MESSAGE, storageQuotaFull } from './lib/storageHealth.js';
 
 const EVALUATE_QUICK_START_PROMPT = `Write a concise product update about Prompt Lab's Evaluate workspace.
 
@@ -1438,7 +1439,7 @@ export default function App({
       <PendingWritesNotice m={m} />
       {persistenceFlow.draftCheckpoint?.status === 'failed' && (
         <aside role="alert" className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 ${m.surface} ${m.border}`}>
-          <span>Draft recovery could not be saved. Keep this tab open and retry before leaving.</span>
+          <span>Draft recovery could not be saved. {storageQuotaFull() ? STORAGE_FULL_MESSAGE : 'Keep this tab open and retry before leaving.'}</span>
           <button type="button" onClick={() => persistenceFlow.draftCheckpoint.retry()}>Retry draft recovery</button>
         </aside>
       )}
@@ -1550,7 +1551,7 @@ export default function App({
         Sensitive data detected. Review this draft before saving it to Library.
       </div>}
       {libraryAutosave.status === 'failed' && !lib.saveError && <div role="alert" className={`px-4 py-2 text-sm ${m.text}`}>
-        Library autosave failed. Your draft is still available.
+        Library autosave failed. Your draft is still available.{storageQuotaFull() ? ` ${STORAGE_FULL_MESSAGE}` : ''}
         {' '}<button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button>
       </div>}
       {lib.saveError && <div role="alert" data-testid="library-save-error" className={`px-4 py-2 text-sm ${m.text}`}>

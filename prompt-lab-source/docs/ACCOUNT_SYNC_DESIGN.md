@@ -106,7 +106,7 @@ Triggers ([`useAccountSync.js`](../prompt-lab-extension/src/hooks/useAccountSync
 ## 6. First sign-in on a device
 
 1. Pull everything.
-2. **Snapshot first** (review F-07): copy the raw Library keys to `pl2-sync-snapshot:<user>`. If the snapshot cannot be written (storage full), skip de-duplication entirely and upload duplicates instead of dropping anything.
+2. **Snapshot first** (review F-07): copy the raw Library keys to `pl2-sync-snapshot:<user>` in the IndexedDB backup store (`prompt_lab_sync_backup`; localStorage only where IndexedDB is missing). If the snapshot cannot be written, skip de-duplication entirely and upload duplicates instead of dropping anything.
 3. Same id, same content: adopt the server version. Same id, different content: the newer `updatedAt` stays live, and the other copy is sent so the server keeps it in `sync_conflicts` (lamport `max seen + 1` to win, or 0 to lose).
 4. Local-only prompts whose content matches an account prompt (same title, original, enhanced and collection, or the same starter-pack prompt) are removed locally, not uploaded. The removal uses one batch deletion marker whose key is recorded in the snapshot.
 5. Other local-only prompts upload with `base_version` 0.
