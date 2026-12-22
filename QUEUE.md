@@ -41,7 +41,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `claimed_by:` `grokbot:preamp`
   - `claimed_at:` `2026-12-22T02:02:00-05:00`
   - `lease_until:` `2026-12-22T04:02:00-05:00`
-  - `branch_or_pr:` `cursor/q003-q004-progress-cleanup-945d`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/407`
   - `done_when:` `project-progress/` is regenerated per `project-progress/README.md` (AGENTS.md Section 9) reflecting `#393`, `#400`–`#404`, and `Q-001`, with clean diff and green CI.
   - `notes:` Refreshed for `main` `fece676e` after `#388` and `#406`. Live Notion query: 168 unique rows, display fields unchanged (124 Done / 19 In progress / 25 Not started). Notion writes skipped under the Dec 20 hold. Snapshot `2026-12-22T07:04:47.000Z`; renderer `--check` passed (168 issues). Evidence now records `#393`, `#400`–`#404`, `#388`, and `#406`.
 
@@ -50,7 +50,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `claimed_by:` `grokbot:preamp`
   - `claimed_at:` `2026-12-22T02:02:00-05:00`
   - `lease_until:` `2026-12-22T04:02:00-05:00`
-  - `branch_or_pr:` `cursor/q003-q004-progress-cleanup-945d`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/407`
   - `done_when:` Any remaining stale root HTML/report artifacts from earlier audits are archived/removed cleanly, and a short audit note confirms whether draft `#248` (`codex/library-storage-candidate`, Oct 30) has any unmerged work worth keeping before closing.
   - `notes:` Archived unreferenced root leftovers to `prompt-lab-source/_archive/stale-root-2026-12-22/`: `ARCHITECTURE_REVIEW.json`, `implementation_plan.txt`, `09-05-26_promptLab_implementation_plan.txt`, `promptkeeper.html`, `promptkeeper_brand_identity.html`, `promptlab-badge-set.html`, `promptlab-design-template.html`, `prompt-templates-website-promo.html`, `revised-plb-redesign-spec.html`. Kept linked or inventory docs: `CURRENT_PROJECT_REPORT.md`, `PROJECT_CONTEXT.md`, `PROMPT_LAB_AGENT.md`, `SESSION_INIT_PROMPT.md`, `SESSION_HANDOFF_PROMPT.md`, `IMPLEMENTATION_PLAN.md`, `V1.6.0_NOTES.md`. No Privacy/Terms/legal files touched. Draft `#248` (`ab8155e1`, open, last updated 2026-10-30) still has unique unmerged work: 129 commits vs `main`, 120 unique patches, 220 files / 47765 insertions, 139 added paths including the entire `prompt-lab-source/library-storage/` tree that is absent from `main`. `#400` moved the Account Sync backup to IndexedDB and does not absorb this folder-service candidate. Merge-tree against current `main` shows many changed-in-both paths. Verdict: keep `#248` open; do not close or delete `codex/library-storage-candidate`.
 
