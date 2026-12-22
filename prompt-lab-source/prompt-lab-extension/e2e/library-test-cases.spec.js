@@ -109,7 +109,11 @@ for (const surface of surfaces) for (const width of [400, 1180]) {
       // provider is configured here, so the batch records the case as failed; what
       // matters is that it accepted and attempted the saved case.
       await page.getByRole('button', { name: 'Open in Editor' }).click();
-      const runCases = page.getByRole('button', { name: 'Test Enhancer', exact: true });
+      await expect(page.getByTestId('prompt-input')).toBeVisible();
+      const more = page.getByTestId('editor-more-actions');
+      await expect(more).toBeVisible();
+      await more.locator('summary').click();
+      const runCases = more.getByRole('button', { name: 'Test Enhancer', exact: true });
       await expect(runCases).toBeEnabled();
       await runCases.click();
       await expect(page.getByText('Batch finished: 1/1 completed, 1 failed.', { exact: true })).toBeVisible({ timeout: 20_000 });

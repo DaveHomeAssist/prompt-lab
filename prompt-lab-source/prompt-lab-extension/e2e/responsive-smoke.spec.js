@@ -132,8 +132,8 @@ async function launchMockedExtension(viewport) {
     const originalSendMessage = chrome.runtime.sendMessage.bind(chrome.runtime);
     window.__promptLabRequests = [];
     chrome.runtime.sendMessage = (message, callback) => {
-      window.__promptLabRequests.push(message);
       if (message?.type === 'MODEL_REQUEST') {
+        window.__promptLabRequests.push(message);
         const payload = {
           content: [{ type: 'text', text: JSON.stringify(response) }],
           provider: 'mock-provider',

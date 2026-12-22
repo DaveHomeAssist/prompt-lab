@@ -429,7 +429,7 @@ export default function App({
   });
   const { activeSection, openCreateView, openSection, openRunsView } = nav;
   const highlightActions = useRef({});
-  highlightActions.current = { openCreateView, clearEditor, setRaw, notify };
+  highlightActions.current = { openCreateView, clearEditor, setRaw, notify, setEditorFocusPending };
   useEffect(() => {
     const storage = globalThis.chrome?.storage;
     if (!storage?.session?.get || !storage?.onChanged?.addListener) return undefined;
@@ -440,6 +440,7 @@ export default function App({
       actions.openCreateView('editor');
       actions.clearEditor();
       actions.setRaw(draft.text);
+      actions.setEditorFocusPending?.(true);
       actions.notify(typeof draft.notice === 'string' && draft.notice.trim() ? draft.notice : 'Selection loaded in Write');
       try { storage.session.remove?.(HIGHLIGHT_DRAFT_KEY); } catch { /* The draft was already applied. */ }
     };
