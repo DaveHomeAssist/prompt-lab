@@ -273,9 +273,7 @@ export default function ScratchSidePanel({
     ? 'Notes could not be read. Stored data has not been overwritten.'
     : saveState === 'saving' ? 'Saving…'
       : saveState === 'saved' ? 'Saved'
-        : saveState === 'error' ? (storageQuotaFull()
-          ? `Save failed. Your text is still here. ${STORAGE_FULL_MESSAGE}`
-          : 'Save failed. Your text is still here; keep typing or retry.')
+        : saveState === 'error' ? 'Save failed. Your text is still here; keep typing or retry.'
           : saveState === 'dirty' ? 'Unsaved changes'
           : 'Saved locally';
 
@@ -306,6 +304,9 @@ export default function ScratchSidePanel({
           )}
           <p role="status" data-testid="scratch-side-save-status" data-save-state={saveState} className={`shrink-0 text-[10px] ${saveState === 'error' || readFailed ? 'text-red-500' : m.textMuted || ''}`}>{status}</p>
         </div>
+        {!readFailed && saveState === 'error' && storageQuotaFull() && (
+          <p role="alert" data-testid="scratch-side-storage-full" className="min-w-0 text-[10px] leading-snug text-red-500">{STORAGE_FULL_MESSAGE}</p>
+        )}
         {readFailed && <button type="button" className="pl-text-button self-start text-xs" onClick={async () => {
           if (durability.bootFailed) await startScratchJournal();
           load();

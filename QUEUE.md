@@ -34,7 +34,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `lease_until:` `2026-12-22T03:25:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/406`
   - `done_when:` Confirm whether `#400` already propagates `QuotaExceededError` through `saveJson` (`storage.js`) and `desktopSessionSet` (`platform.js`) into `App.jsx` and `ScratchSidePanel.jsx`; if still swallowed as `false`, surface a clear storage-full recovery banner with unit tests and merge green.
-  - `notes:` `#400` already notes quota via `storageHealth.js` (`isQuotaError` L6–13; `saveJson` L70–77; `desktopSessionSet` L294–297) and Draft/Library banners (`App.jsx` L1441, L1553). Scratch in-panel status was still generic (`ScratchSidePanel.jsx` L276). PR #406 shows storage-full recovery copy on Scratch save failure and Library `saveError`, and adds Vitest coverage (`storageHealth.test.js`, `App.storageQuotaBanners.test.jsx`, Scratch/desktop-smoke). Local: extension Vitest 202 files / 2238 passed; node --test 237 passed; extension + web builds pass.
+  - `notes:` `#400` already notes quota via `storageHealth.js` (`isQuotaError` L6–13; `saveJson` L70–77; `desktopSessionSet` L294–297) and Draft/Library banners (`App.jsx` L1441, L1553). Scratch in-panel status was still generic. PR #406 shows wrapping storage-full recovery copy on Scratch save failure and Library `saveError`, and adds Vitest coverage (`storageHealth.test.js`, `App.storageQuotaBanners.test.jsx`, Scratch/desktop-smoke). Local: extension Vitest 202 files / 2238 passed; node --test 237 passed; extension + web builds pass.
 
 - [ ] **Q-003** — Refresh `project-progress/status.json` and `project-progress/index.html` for `main` (`a9f4a674`+)
   - `status:` `open`
