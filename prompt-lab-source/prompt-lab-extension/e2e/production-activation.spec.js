@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 // Fixture teardown has its own budget even when an acceptance action times out.
 const test = base.extend({
@@ -51,6 +51,8 @@ for (const width of [375, 1440]) {
       localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
     }, { origin: appUrl.origin, staleMode: width === 375 ? 'json' : 'concise' });
     await page.route('**/*', async route => {
+      // Keep the shared QA account's synced Library out of this device-local fixture.
+      if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
       const request = route.request();
       if (request.url() === `${appUrl.origin}/api/proxy` && request.method() === 'POST') {
         expect(calls, 'Only the two deliberate refinement requests are allowed').toBeLessThan(2);

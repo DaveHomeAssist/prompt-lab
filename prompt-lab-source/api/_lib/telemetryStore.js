@@ -8,6 +8,7 @@ import {
   TELEMETRY_EVENT_SCHEMAS,
   TelemetrySchemaError,
 } from '../../shared/telemetrySchema.js';
+import { normalizeConsentBasis } from '../../shared/telemetryConsent.js';
 
 export const TELEMETRY_RETENTION_DAYS = 90;
 const INSTALL_ID = /^[A-Za-z0-9_-]{8,120}$/;
@@ -246,6 +247,7 @@ export function normalizeTelemetryEvent(payload = {}, fallbackEvent = '') {
       ? { contactEmail: normalizeEmail(payload?.contactEmail) }
       : {}),
     telemetryEnabled: payload?.telemetryEnabled === true,
+    consentBasis: normalizeConsentBasis(payload?.consentBasis),
     occurredAt: new Date().toISOString(),
     context,
   };

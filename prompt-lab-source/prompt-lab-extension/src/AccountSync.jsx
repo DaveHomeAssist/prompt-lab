@@ -70,10 +70,11 @@ export function AccountSyncBar({ sync, m, onOpen, onSignIn }) {
       {sync.tooLarge > 0 && <span className={m.textSub}>{sync.tooLarge} too large to sync, kept on this device</span>}
       <span className="ml-auto flex items-center gap-2">
         {signedOut && !sync.needsReopen && (
-          <button type="button" className="ui-control rounded-md bg-orange-600 px-2.5 py-1 font-medium text-white hover:bg-orange-500" onClick={() => openSignIn(onSignIn)}>Sign in to sync</button>
+          <button type="button" disabled={sync.signInPending} className="ui-control rounded-md bg-orange-600 px-2.5 py-1 font-medium text-white hover:bg-orange-500" onClick={() => openSignIn(onSignIn)}>{sync.signInPending ? 'Waiting for sign-in…' : 'Sign in to sync'}</button>
         )}
         <button type="button" className={`ui-control rounded-md border px-2.5 py-1 ${m.border} ${m.btn}`} onClick={() => onOpen?.()} aria-haspopup="dialog">Sync details</button>
       </span>
+      {sync.signInError && <span role="alert">{sync.signInError}</span>}
     </div>
   );
 }
@@ -186,7 +187,8 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
             <p className={`mt-1 ${m.textSub}`}>Prompts, collections and folders follow your account to the web app, the extension and the desktop app. Prompts already on this device stay and are merged in the first time you sign in.</p>
             {sync.needsReopen
               ? <p className="mt-2">Signed in on promptlab.tools already? Close and reopen this panel.</p>
-              : <button type="button" className="ui-control mt-3 rounded-md bg-orange-600 px-3 py-1.5 font-medium text-white hover:bg-orange-500" onClick={() => openSignIn(onSignIn)}>Sign in</button>}
+              : <button type="button" disabled={sync.signInPending} className="ui-control mt-3 rounded-md bg-orange-600 px-3 py-1.5 font-medium text-white hover:bg-orange-500" onClick={() => openSignIn(onSignIn)}>{sync.signInPending ? 'Waiting for sign-in…' : 'Sign in'}</button>}
+            {sync.signInError && <p role="alert" className="mt-2">{sync.signInError}</p>}
           </div>
         )}
 

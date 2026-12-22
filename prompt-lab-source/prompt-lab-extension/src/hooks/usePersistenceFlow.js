@@ -60,18 +60,40 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
   // not emit hashchange. A later identical share link is still a new import.
   const currentHash = typeof window === 'undefined' ? '' : window.location.hash;
   if (!hasSharedPayloadHash(currentHash)) observedHashRef.current = currentHash;
+  // Changing the hash fires popstate synchronously, but hashchange is queued as
+  // a separate task. React Router can re-render from popstate and route sync can
+  // replace an unhandled #share=/#pack= fragment with #/ before hashchange runs.
+  // Record the fragment during popstate, while it is still in the URL, and keep
+  // a synchronous flag so route sync leaves an unhandled fragment alone.
+  const sharedHashPendingRef = useRef(sharedHashPending);
+  const sharedHashRef = useRef(sharedHash);
   useEffect(() => {
-    const onHashChange = () => {
+    const observeHash = (event) => {
       const hash = window.location.hash;
+      // A hashchange delivered after route sync already rewrote the URL back to
+      // #/ must not discard a fragment captured synchronously on popstate.
+      if (event?.type === 'hashchange' && !hasSharedPayloadHash(hash)
+        && sharedHashPendingRef.current && hasSharedPayloadHash(sharedHashRef.current)) return;
       if (hasSharedPayloadHash(hash) && hash === observedHashRef.current) return;
       observedHashRef.current = hash;
       sharedHashHandledRef.current = false;
+      const pending = hasSharedPayloadHash(hash);
+      sharedHashPendingRef.current = pending;
+      sharedHashRef.current = hash;
       setSharedHash(hash);
-      setSharedHashPending(hasSharedPayloadHash(hash));
+      setSharedHashPending(pending);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', observeHash);
+    window.addEventListener('hashchange', observeHash);
+    return () => {
+      window.removeEventListener('popstate', observeHash);
+      window.removeEventListener('hashchange', observeHash);
+    };
   }, []);
+  const markSharedHashHandled = () => {
+    sharedHashPendingRef.current = false;
+    setSharedHashPending(false);
+  };
   const pendingSaveRef = useRef(null);
   const saveContextRef = useRef(0);
   const loadedDraftRevision = useRef(0);
@@ -97,10 +119,14 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
 
   useEffect(() => {
     if (!sessionRestored || sharedHashHandledRef.current) return;
-    const hash = sharedHash;
+    // Prefer the fragment recorded synchronously on arrival: state can lag
+    // behind when route sync rewrote the URL before this effect ran.
+    const hash = sharedHashPendingRef.current && hasSharedPayloadHash(sharedHashRef.current)
+      ? sharedHashRef.current
+      : sharedHash;
     if (hash.startsWith('#pack=')) {
       if (!lib.libReady) return;
-      setSharedHashPending(false);
+      markSharedHashHandled();
       const pack = decodePackShare(hash.slice(6));
       if (!pack) {
         sharedHashHandledRef.current = true;
@@ -121,7 +147,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
       return;
     }
     if (!hash.startsWith('#share=')) return;
-    setSharedHashPending(false);
+    markSharedHashHandled();
     sharedHashHandledRef.current = true;
 
     const decoded = decodeShare(hash.slice(7));
@@ -658,7 +684,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     lastSaveReceipt,
     dismissSaveReceipt: () => setLastSaveReceipt(null),
     showDiff, setShowDiff,
-    sharedHashPending, draftCheckpoint, sessionRestored, loadedDraftRevision: loadedDraftRevision.current,
+    sharedHashPending, sharedHashPendingRef, draftCheckpoint, sessionRestored, loadedDraftRevision: loadedDraftRevision.current,
     showNewColl, setShowNewColl,
     newCollName, setNewCollName,
     varVals, setVarVals,

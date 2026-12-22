@@ -58,15 +58,18 @@ describe('selection capture and replace', () => {
       const start = field.selectionStart;
       const end = field.selectionEnd;
       field.value = field.value.slice(0, start) + value + field.value.slice(end);
+      // Chrome fires the field's own input event for insertText.
+      field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value }));
       return true;
     };
     const events = [];
     field.addEventListener('input', (event) => events.push(event.inputType));
+    field.addEventListener('change', () => events.push('change'));
     try {
       const result = replaceTextControl(field, 'HELLO', 0, 5);
       expect(result).toMatchObject({ ok: true, method: 'execCommand' });
       expect(field.value).toBe('HELLO world');
-      expect(events).toEqual(['insertReplacementText']);
+      expect(events).toEqual(['insertText', 'change']);
     } finally {
       document.execCommand = original;
     }
@@ -80,10 +83,13 @@ describe('selection capture and replace', () => {
     field.setSelectionRange(0, 5);
     const original = document.execCommand?.bind(document);
     document.execCommand = () => false;
+    const events = [];
+    field.addEventListener('input', (event) => events.push(event.inputType));
     try {
       const result = replaceTextControl(field, 'HELLO', 0, 5);
       expect(result).toMatchObject({ ok: true, method: 'setRangeText' });
       expect(field.value).toBe('HELLO world');
+      expect(events).toEqual(['insertReplacementText']);
     } finally {
       document.execCommand = original;
     }

@@ -4,6 +4,7 @@ import {
   forbiddenRequestCategory,
   isProductionLicenseResponse,
   readProductionFreeSmokeConfig,
+  isAccountSyncRequest,
 } from './production-auth.mjs';
 
 const CLERK_TEARDOWN_TIMEOUT_MS = 15_000;
@@ -61,6 +62,8 @@ test('@production signed-in Free account matches the expected billing mode', asy
     }));
   });
   await page.route('**/*', async (route) => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const category = forbiddenRequestCategory(route.request().url());
     if (!category) {
       await route.continue();

@@ -8,7 +8,7 @@ import { hashValue } from './syncHash.js';
 import { STRUCTURE_ID, applyRemoteRows, duplicateKey, itemKey, mergeStructure, readLocalItems } from './syncModel.js';
 import { LIBRARY_DELETED_BATCH_PREFIX, readLibraryDeletionState } from '../libraryDeletion.js';
 import { holdSyncWrites, storageKeys } from '../storage.js';
-import { addSnapshotUndoKey, takeLocalSnapshot } from './syncBackup.js';
+import { takeLocalSnapshot } from './syncBackup.js';
 
 export const DEVICE_KEY = 'pl2-sync-device-id';
 export const OWNER_KEY = 'pl2-sync-owner';
@@ -129,7 +129,7 @@ export function batchesWithinBytes(items, { maxItems = PUSH_BATCH, maxBytes = MA
   return batches;
 }
 
-export function createSyncEngine({ storage, transport, userId, deviceId = getDeviceId(storage), notifyWrite, now = () => Date.now(), random = Math.random, makeId = () => crypto.randomUUID() }) {
+export function createSyncEngine({ storage, backupStorage = storage, transport, userId, deviceId = getDeviceId(storage), notifyWrite, now = () => Date.now(), random = Math.random, makeId = () => crypto.randomUUID() }) {
   if (!userId) throw new Error('Account sync needs a signed-in user.');
   const queue = createSyncQueue(storage, queueKey(userId));
   const loadState = () => {
@@ -255,7 +255,7 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     // A failed outbox write leaves no queue entry. Do not apply that prompt's
     // remote row on top of the unsynced local edit, and do not report success.
     captureFailed();
-    if (applyNow.length >= BULK_APPLY_SNAPSHOT) takeLocalSnapshot(storage, userId, { reason: 'bulk-apply', at: now() });
+    if (applyNow.length >= BULK_APPLY_SNAPSHOT) takeLocalSnapshot(storage, userId, { reason: 'bulk-apply', at: now() }, backupStorage);
     return { pulled: applyNow.length, written: applyRows(applyNow), deferred };
   }
 
@@ -384,11 +384,21 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
     const { rows, cursor } = await pullAll(0);
     rows.forEach((row) => seen(row.lamport));
     const remote = new Map(rows.map((row) => [itemKey(row.kind, row.item_id), row]));
-    const local = readLocalItems(storage);
     // An empty account has no rows to merge. Skip the snapshot on a pure
     // upload so the outbox and a second Library copy don't compete for space.
-    // On a merge, a snapshot is required before dropping duplicates.
-    const snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now() }) : null;
+    // On a merge, a snapshot is required before dropping duplicates. With a
+    // separate backup store (IndexedDB) the snapshot only counts once it is
+    // written there; if that write fails, nothing is dropped.
+    // The deletion marker's key is chosen now and named in the snapshot before
+    // it is written, so a snapshot that persisted always lets a restore remove
+    // the marker. A later undo-key write that failed would leave restored
+    // prompts hidden.
+    const markerKey = `${LIBRARY_DELETED_BATCH_PREFIX}${makeId()}`;
+    let snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now(), undoKeys: [markerKey] }, backupStorage) : null;
+    if (snapshot && backupStorage !== storage && typeof backupStorage.flush === 'function') {
+      try { await backupStorage.flush(); } catch { snapshot = null; }
+    }
+    const local = readLocalItems(storage);
     const remoteDuplicates = new Set(rows.filter((row) => row.kind === 'prompt' && !row.deleted && row.payload?.entry).map((row) => duplicateKey(row.payload.entry)));
     const toApply = []; const dropped = [];
     let conflicts = 0;
@@ -432,9 +442,7 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       const read = (name) => { try { return JSON.parse(storage.getItem(name) || '[]'); } catch { return []; } };
       storage.setItem(storageKeys.library, JSON.stringify(keep(read(storageKeys.library)))); notifyWrite?.(storageKeys.library);
       storage.setItem(storageKeys.trash, JSON.stringify(keep(read(storageKeys.trash)))); notifyWrite?.(storageKeys.trash);
-      const markerKey = `${LIBRARY_DELETED_BATCH_PREFIX}${makeId()}`;
       storage.setItem(markerKey, JSON.stringify(dropped)); notifyWrite?.(markerKey);
-      addSnapshotUndoKey(storage, userId, markerKey);
     }
     // Pending local edits keep their local copy; the account copy waits for the push result.
     const written = applyRows(toApply.filter((row) => !queue.get(itemKey(row.kind, row.item_id)) || queue.get(itemKey(row.kind, row.item_id)).lamport === 0));
@@ -514,7 +522,10 @@ export function createSyncEngine({ storage, transport, userId, deviceId = getDev
       if (!state.initialized) {
         const first = await firstRun();
         add(first.written);
-        Object.assign(summary, { pulled: first.pulled, dropped: first.dropped, conflicts: first.conflicts, firstRun: true });
+        // First-run conflicts are counted once, from the push results below:
+        // each one is queued with baseVersion 0, so the server answers
+        // conflict_won or conflict_lost for it and pushQueue counts it.
+        Object.assign(summary, { pulled: first.pulled, dropped: first.dropped, firstRun: true });
       } else {
         if (now() - (state.lastManifestAt || 0) > MANIFEST_EVERY_MS) {
           const checked = await reconcileManifest();

@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace, isFreeFeatureGated } from './production-export.mjs';
+import { closeLibraryFilters, libraryViewButton, showLibraryFilters } from '../../prompt-lab-web/tests/app/library-toolbar.js';
 
 test.use({ serviceWorkers: 'block', acceptDownloads: true });
 
@@ -62,6 +63,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
     let sessionId;
     const blocked = [];
     await page.route('**/*', async route => {
+      // Keep the shared QA account's synced Library out of this device-local fixture.
+      if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
       const category = forbiddenRequestCategory(route.request().url());
       if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
       else await route.continue();
@@ -134,7 +137,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       const artworkTrigger = page.getByRole('button', { name: 'Change artwork for QA Alpha', exact: true });
       for (const [index, view] of ['List view', 'Tile view', 'Compact view', 'Gallery view'].entries()) {
         const emoji = index % 2 ? '👩🏽‍💻' : '🧪';
-        await page.getByRole('button', { name: view, exact: true }).click();
+        // Phones keep the view buttons inside the Filters sheet; choosing a view closes it.
+        await (await libraryViewButton(page, view)).click();
         await artworkTrigger.focus(); await artworkTrigger.press('Enter');
         const artworkDialog = page.getByRole('dialog', { name: 'Artwork for QA Alpha', exact: true });
         await artworkDialog.getByRole('tab', { name: 'Emoji', exact: true }).click();
@@ -144,7 +148,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
         await artworkTrigger.click(); await page.keyboard.press('Escape');
         await expect(artworkDialog).toHaveCount(0); await expect(artworkTrigger).toBeFocused();
       }
-      await page.getByRole('button', { name: 'List view', exact: true }).click();
+      await (await libraryViewButton(page, 'List view')).click();
       await page.getByRole('button', { name: 'Change artwork for QA Beta', exact: true }).click();
       const reuseDialog = page.getByRole('dialog', { name: 'Artwork for QA Beta', exact: true });
       await reuseDialog.getByRole('tab', { name: 'Recent', exact: true }).click();
@@ -183,12 +187,18 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       await page.getByRole('button', { name: '#qa-active', exact: true }).click();
       await expect(list.getByRole('listitem')).toHaveCount(1);
       await expect(list).toContainText('QA Alpha');
+      await showLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Filter by status', exact: true }).selectOption('draft');
+      await closeLibraryFilters(page);
       await expect(list.getByRole('listitem')).toHaveCount(0);
+      await showLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Filter by status', exact: true }).selectOption('active');
+      await closeLibraryFilters(page);
       await openView(page, 'Write', viewport.width);
       await openView(page, 'Library', viewport.width);
+      await showLibraryFilters(page);
       await expect(page.getByRole('combobox', { name: 'Filter by status', exact: true })).toHaveValue('active');
+      await closeLibraryFilters(page);
       await expect(list.getByRole('listitem')).toHaveCount(1);
       await expect(list).toContainText('QA Alpha');
       await page.getByRole('button', { name: 'Clear all', exact: true }).click();
@@ -220,7 +230,9 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       } else {
         await page.getByRole('button', { name: /^Ops\s*2$/ }).click();
       }
+      await showLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Sort prompts', exact: true }).selectOption('manual');
+      await closeLibraryFilters(page);
       await expect(list.getByRole('listitem')).toHaveCount(2);
       const move = page.getByRole('button', { name: 'Move QA Beta up', exact: true });
       await move.focus();

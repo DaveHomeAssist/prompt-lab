@@ -2,28 +2,36 @@
 // the first sync merge (which may drop exact duplicates) and before any bulk
 // apply, the engine copies the raw Library keys into one snapshot key. The
 // snapshot can be downloaded as a file and restored on this device.
+//
+// The Library keys are always read from `storage` (localStorage). The snapshot
+// itself is written to `target`, which the app points at the IndexedDB-backed
+// store in syncBackupStore.js: a full second copy of the Library in
+// localStorage would share its ~5 MB quota with the Library, the session and
+// Scratch, and make their saves fail. Tests and other callers that pass no
+// target keep the snapshot in `storage`.
 import { storageKeys } from '../storage.js';
 
 export const SNAPSHOT_KEYS = [storageKeys.library, storageKeys.trash, storageKeys.collections, storageKeys.folders, storageKeys.loadedPacks];
-export const snapshotKey = (userId) => `pl2-sync-snapshot:${userId}`;
+export const SNAPSHOT_KEY_PREFIX = 'pl2-sync-snapshot:';
+export const snapshotKey = (userId) => `${SNAPSHOT_KEY_PREFIX}${userId}`;
 
-export function takeLocalSnapshot(storage, userId, { reason, at = Date.now(), undoKeys = [] } = {}) {
+export function takeLocalSnapshot(storage, userId, { reason, at = Date.now(), undoKeys = [] } = {}, target = storage) {
   const data = {};
   for (const key of SNAPSHOT_KEYS) data[key] = storage.getItem(key);
   const snapshot = { format: 'prompt-lab-local-snapshot', version: 1, reason: String(reason || 'manual'), takenAt: new Date(at).toISOString(), data, undoKeys };
   try {
-    storage.setItem(snapshotKey(userId), JSON.stringify(snapshot));
+    target.setItem(snapshotKey(userId), JSON.stringify(snapshot));
     return snapshot;
   } catch {
     return null; // quota: the caller must then avoid anything destructive
   }
 }
 
-export function addSnapshotUndoKey(storage, userId, key) {
-  const snapshot = readLocalSnapshot(storage, userId);
+export function addSnapshotUndoKey(target, userId, key) {
+  const snapshot = readLocalSnapshot(target, userId);
   if (!snapshot) return;
   snapshot.undoKeys = [...new Set([...(snapshot.undoKeys || []), key])];
-  try { storage.setItem(snapshotKey(userId), JSON.stringify(snapshot)); } catch { /* best effort */ }
+  try { target.setItem(snapshotKey(userId), JSON.stringify(snapshot)); } catch { /* best effort */ }
 }
 
 export function readLocalSnapshot(storage, userId) {

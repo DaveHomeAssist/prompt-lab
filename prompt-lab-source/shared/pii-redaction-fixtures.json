@@ -638,6 +638,90 @@
       ]
     },
     {
+      "name": "colon api_key with symbols",
+      "input": "api_key: x#9FAKEFAKEFAKEFAKE",
+      "plain": "API_KEY",
+      "brackets": "[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 0,
+          "end": 28,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "x-api-key header with symbols",
+      "input": "x-api-key: x#9FAKEFAKEFAKEFAKE",
+      "plain": "x-API_KEY",
+      "brackets": "x-[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 2,
+          "end": 30,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "bare apikey with symbols",
+      "input": "apikey: Zq!8FAKE#4FAKE0vR2",
+      "plain": "API_KEY",
+      "brackets": "[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 0,
+          "end": 26,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "quoted JSON apiKey",
+      "input": "{\"apiKey\": \"Zq!8FAKE#4FAKE0vR2\"}",
+      "plain": "{\"API_KEY\"}",
+      "brackets": "{\"[API_KEY]\"}",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 2,
+          "end": 30,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "curl x-api-key header with symbols",
+      "input": "curl -H \"X-Api-Key: x#9FAKEFAKEFAKEFAKE\" https://api.example.com",
+      "plain": "curl -H \"X-API_KEY\" https://api.example.com",
+      "brackets": "curl -H \"X-[API_KEY]\" https://api.example.com",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 11,
+          "end": 39,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "access token with dots and slashes",
+      "input": "access_token: ya29.FAKE-FAKE_FAKE/FAKE+FAKE",
+      "plain": "API_KEY",
+      "brackets": "[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 0,
+          "end": 43,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
       "name": "prose 1",
       "input": "Never share your password: it is private.",
       "plain": "Never share your password: it is private.",
@@ -726,6 +810,55 @@
       "input": "https://example.com/docs and http://localhost:8080/health",
       "plain": "https://example.com/docs and http://localhost:8080/health",
       "brackets": "https://example.com/docs and http://localhost:8080/health",
+      "findings": []
+    },
+    {
+      "name": "prose 14",
+      "input": "api_key: {{OPENAI_API_KEY}}",
+      "plain": "api_key: {{OPENAI_API_KEY}}",
+      "brackets": "api_key: {{OPENAI_API_KEY}}",
+      "findings": []
+    },
+    {
+      "name": "prose 15",
+      "input": "api_key: ${OPENAI_API_KEY}",
+      "plain": "api_key: ${OPENAI_API_KEY}",
+      "brackets": "api_key: ${OPENAI_API_KEY}",
+      "findings": []
+    },
+    {
+      "name": "prose 16",
+      "input": "api_key: $OPENAI_API_KEY_PROD",
+      "plain": "api_key: $OPENAI_API_KEY_PROD",
+      "brackets": "api_key: $OPENAI_API_KEY_PROD",
+      "findings": []
+    },
+    {
+      "name": "prose 17",
+      "input": "api_key: process.env.OPENAI_API_KEY",
+      "plain": "api_key: process.env.OPENAI_API_KEY",
+      "brackets": "api_key: process.env.OPENAI_API_KEY",
+      "findings": []
+    },
+    {
+      "name": "prose 18",
+      "input": "Find your api key: https://example.com/settings/keys",
+      "plain": "Find your api key: https://example.com/settings/keys",
+      "brackets": "Find your api key: https://example.com/settings/keys",
+      "findings": []
+    },
+    {
+      "name": "prose 19",
+      "input": "Order 123456789 shipped on Friday.",
+      "plain": "Order 123456789 shipped on Friday.",
+      "brackets": "Order 123456789 shipped on Friday.",
+      "findings": []
+    },
+    {
+      "name": "prose 20",
+      "input": "Tracking number 987654321 is in transit.",
+      "plain": "Tracking number 987654321 is in transit.",
+      "brackets": "Tracking number 987654321 is in transit.",
       "findings": []
     },
     {

@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { switchTheme } from '../../prompt-lab-web/tests/app/theme-toggle.js';
 
 const source = 'Write a launch brief.';
@@ -51,6 +51,8 @@ async function authenticate(page, qa, seeded = true) {
     localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
   }, { origin: config.appUrl.origin, source, expanded, resultMeta, seeded });
   await page.route('**/*', async route => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const request = route.request();
     if (request.url() === `${config.appUrl.origin}/api/proxy` && request.method() === 'POST') {
       qa.calls.push(qa.mode);

@@ -13,6 +13,7 @@ import {
   persistScratchState,
 } from './lib/scratchSchema.js';
 import { clearUnsavedScratchDraft, keepUnsavedScratchDraft, readUnsavedScratchDraft } from './lib/scratchUnsavedDraft.js';
+import { STORAGE_FULL_MESSAGE, storageQuotaFull } from './lib/storageHealth.js';
 
 const AUTOSAVE_MS = 600;
 const KEPT_UNSAVED_MESSAGE = 'Could not save this Scratch note. Its text comes back when you reopen the panel.';
@@ -122,7 +123,7 @@ export default function ScratchSidePanel({
     if (flush()) return true;
     const current = padsRef.current;
     const pad = current.pads.find((item) => item.id === current.activePadId);
-    if (pad && keepUnsavedScratchDraft(pad, textRef.current)) notify?.(KEPT_UNSAVED_MESSAGE);
+    if (pad && keepUnsavedScratchDraft(pad, textRef.current)) notify?.(storageQuotaFull() ? `${KEPT_UNSAVED_MESSAGE} ${STORAGE_FULL_MESSAGE}` : KEPT_UNSAVED_MESSAGE);
     return false;
   };
 

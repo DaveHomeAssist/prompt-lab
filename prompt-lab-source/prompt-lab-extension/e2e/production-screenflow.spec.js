@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { isAccountSyncRequest, readProductionFreeSmokeConfig } from './production-auth.mjs';
 
 test.use({ serviceWorkers: 'block' });
 for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 }]) {
@@ -15,6 +15,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
     // All application API calls are blocked, including cloud sync. Only the
     // disposable Clerk login uses the network; fixtures remain browser local.
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'Offline screenflow acceptance fixture' } }));
+    // Account sync talks to Supabase directly, not /api/, so block it here too.
+    await page.route(url => isAccountSyncRequest(url.href), route => route.abort('internetdisconnected'));
     await page.addInitScript(origin => {
       if (location.origin !== origin) return;
       if (!sessionStorage.getItem('screenflow-qa')) {

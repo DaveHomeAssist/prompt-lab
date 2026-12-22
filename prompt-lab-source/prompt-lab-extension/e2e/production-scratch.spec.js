@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 const test = base.extend({
   qa: [async ({}, use) => {
@@ -37,6 +37,8 @@ for (const width of [375, 1440]) {
     }, config.appUrl.origin);
     const blocked = [];
     await page.route('**/*', async route => {
+      // Keep the shared QA account's synced Library out of this device-local fixture.
+      if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
       const category = forbiddenRequestCategory(route.request().url());
       if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
       else await route.continue();

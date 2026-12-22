@@ -328,10 +328,25 @@ function useDefaultMock(name) {
   return mock.getMockImplementation()();
 }
 
+// The usage consent default follows the device time zone
+// (shared/telemetryConsent.js). Vitest workers ignore a runtime TZ change, so
+// tests stub the zone Intl reports. Every test starts in UTC, an opt-in zone,
+// so the first-run prompt tests pass on any machine, not only on UTC CI
+// runners.
+const realResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions;
+let timeZoneSpy = null;
+function useTimeZone(timeZone) {
+  timeZoneSpy ??= vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+  timeZoneSpy.mockImplementation(function resolvedOptions() {
+    return { ...realResolvedOptions.call(this), timeZone };
+  });
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    useTimeZone('UTC');
     global.fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
@@ -341,6 +356,8 @@ describe('App', () => {
   afterEach(() => {
     global.fetch = originalFetch;
     vi.unstubAllEnvs();
+    timeZoneSpy?.mockRestore();
+    timeZoneSpy = null;
     localStorage.clear();
   });
 
@@ -395,6 +412,43 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Allow analytics' }));
 
     await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Allow analytics' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('default-on usage notice outside opt-in regions', () => {
+    afterEach(() => {
+      localStorage.removeItem('pl2-telemetry-notice-seen');
+      localStorage.removeItem('pl_telemetry_consent');
+    });
+
+    it('shows a notice instead of the opt-in prompt, and OK hides it for good', async () => {
+      useTimeZone('America/Chicago');
+      render(<MemoryRouter><App /></MemoryRouter>);
+
+      expect(screen.queryByRole('button', { name: 'Allow analytics' })).not.toBeInTheDocument();
+      expect(screen.getByText(/Prompt Lab counts anonymous usage to improve the app/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Turn off usage analytics' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('telemetry-notice-ok'));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('telemetry-notice-ok')).not.toBeInTheDocument();
+      });
+      expect(localStorage.getItem('pl2-telemetry-notice-seen')).toBe('1');
+      expect(localStorage.getItem('pl_telemetry_consent')).toBe(null);
+    });
+
+    it('Turn off records a denial and hides the notice', async () => {
+      useTimeZone('America/Chicago');
+      render(<MemoryRouter><App /></MemoryRouter>);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Turn off usage analytics' }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('telemetry-notice-ok')).not.toBeInTheDocument();
+      });
+      expect(localStorage.getItem('pl_telemetry_consent')).toBe('denied');
       expect(screen.queryByRole('button', { name: 'Allow analytics' })).not.toBeInTheDocument();
     });
   });

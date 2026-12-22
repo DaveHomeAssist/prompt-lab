@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   forbiddenRequestCategory,
   readProductionFreeSmokeConfig,
+  isAccountSyncRequest,
 } from './production-auth.mjs';
 
 // Phase 0 guardrail for docs/VIEWPORT_SHELL_OVERHAUL_PLAN.md.
@@ -102,6 +103,8 @@ test('@production signed-in Free account can write, save, and reload a prompt', 
   });
 
   await page.route('**/*', async (route) => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const category = forbiddenRequestCategory(route.request().url());
     if (!category) {
       await route.continue();

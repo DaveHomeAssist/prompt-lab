@@ -34,8 +34,16 @@ endpoints.
 
 ## Telemetry
 
-Usage analytics are off until you choose Allow analytics. If you allow them,
-the extension sends events to `https://promptlab.tools/api/telemetry`. An event
+Usage analytics are on by default, except in the European Economic Area, the
+United Kingdom, and Switzerland, where they stay off until you choose Allow
+analytics. Where they are on by default, the extension shows a notice with a
+Turn off button the first time it opens, and you can turn them off at any time
+in Settings. The extension decides by the device time zone: European time
+zones, UTC, and unknown time zones are treated as off by default. The server
+also drops any event sent under the default setting when the host locates the
+request in one of those countries, or cannot locate it. A choice you make,
+allow or turn off, always replaces the default. When analytics are on, the
+extension sends events to `https://promptlab.tools/api/telemetry`. An event
 includes an event name, the app surface, the app version, plan state, a random
 device id (`pldev-` plus a random UUID), and a session id. Context fields are
 counts, lengths, and fixed labels. Prompt text, model responses, and provider
@@ -43,8 +51,9 @@ API keys are not included. If you enter a contact email in Settings, that
 address is sent on a separate identify record.
 
 The server records an event only when `PROMPTLAB_TELEMETRY_ENABLED` is set to
-on, true, yes, or 1. In production that flag is off until it is set. The
-extension still sends nothing until you allow analytics. Accepted event names
+on, true, yes, or 1. In production that flag is off until it is set. Where
+analytics are off by default, the extension still sends nothing until you allow
+them. Accepted event names
 are an allowlist: `app.opened`, `daily_active` (once per install per UTC day),
 `follow_up_run`, `signup_started`, `upgrade_clicked`,
 `billing.checkout_returned`, `billing.checkout_started`,

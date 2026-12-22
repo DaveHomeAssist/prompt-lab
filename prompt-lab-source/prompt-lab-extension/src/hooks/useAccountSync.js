@@ -8,6 +8,7 @@ import { readAccountAuth, subscribeAccountAuth } from '../lib/sync/accountAuthBr
 import { areUploadsSuspended, createSyncEngine, forgetUploadsSuspended, isKeptSeparate, rememberKeptSeparate, rememberUploadsSuspended, KEPT_SEPARATE_KEY, UPLOADS_SUSPENDED_KEY } from '../lib/sync/syncEngine.js';
 import { createSupabaseTransport, downloadAccountExport, exportAccountData } from '../lib/sync/supabaseTransport.js';
 import { backoffDelay } from '../lib/sync/syncQueue.js';
+import { openSyncBackupStorage } from '../lib/sync/syncBackupStore.js';
 import { addUnseenConflicts, clearUnseenConflicts, readRestoredConflictIds, readUnseenConflicts, restoreConflictCopy } from '../lib/sync/syncConflicts.js';
 
 const IDLE = { status: 'off', pending: 0 };
@@ -69,6 +70,9 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
     let engineWriting = false;
     const engine = createSyncEngine({
       storage: window.localStorage,
+      // The safety snapshot lives in IndexedDB, not in the localStorage quota
+      // the Library, session and Scratch saves depend on.
+      backupStorage: openSyncBackupStorage(window.localStorage),
       transport,
       userId,
       // Engine writes feed the desktop journal like any other Library write,
@@ -193,6 +197,9 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
     enabled: config.enabled,
     signedIn: Boolean(userId),
     surface: clerkUser ? 'web' : bridged.surface || '',
+    signIn: bridged.signIn,
+    signInPending: Boolean(bridged.signInPending),
+    signInError: bridged.signInError,
     // Extension and desktop sign-out (for example desktopAuth's keychain sign-out),
     // published through the bridge. Web passes Clerk's own sign-out to the panel.
     signOut: !clerkUser && typeof bridged.signOut === 'function' ? bridged.signOut : undefined,

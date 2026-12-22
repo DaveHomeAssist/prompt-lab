@@ -33,6 +33,10 @@ import {
 } from './_lib/hostedRelay.js';
 
 const SHARED_KEY_PLACEHOLDER = '__plb_hosted_shared_key__';
+const HOSTED_FABLE_EFFORT = 'low';
+function fableAlwaysThinks(model) {
+  return /^claude-(fable|mythos)-5/.test(String(model || '').trim().toLowerCase());
+}
 const SUPPORTED_HOST = 'api.anthropic.com';
 const SUPPORTED_ORIGIN = `https://${SUPPORTED_HOST}`;
 const SUPPORTED_PATH = '/v1/messages';
@@ -408,6 +412,25 @@ function sharedKeyPayload(payload) {
   return next;
 }
 
+const HOSTED_SHARED_FALLBACK_MODEL = 'claude-sonnet-5-5';
+// Shared-key Fable runs only when the hosted output cap leaves this much room.
+const HOSTED_FABLE_MIN_MAX_TOKENS = 8192;
+const ENHANCE_SYSTEM_MARKER = 'You are a prompt editor. Rewrite the supplied prompt;';
+const HOSTED_LEAN_METADATA_INSTRUCTION = 'Hosted responses have a small output limit. Put the complete enhanced prompt first, then keep the metadata short so the JSON object finishes: variants must be an empty array unless alternatives were explicitly requested; change_summary is one short sentence; changes lists at most 3 short labels; notes and reasoning are each one short sentence; assumptions and reversible_edits list at most 2 short entries each; tags lists at most 3 tags. Do not repeat the enhanced prompt text inside metadata fields.';
+
+// Shared-key enhance requests ask for lean metadata so the transport object
+// finishes inside the hosted output cap. Other requests are unchanged.
+function leanHostedEnhanceSystem(system) {
+  const lean = (text) => (typeof text === 'string' && text.startsWith(ENHANCE_SYSTEM_MARKER) && !text.includes(HOSTED_LEAN_METADATA_INSTRUCTION)
+    ? `${text}
+${HOSTED_LEAN_METADATA_INSTRUCTION}`
+    : text);
+  if (Array.isArray(system)) {
+    return system.map(block => (block && typeof block === 'object' && typeof block.text === 'string' ? { ...block, text: lean(block.text) } : block));
+  }
+  return lean(system);
+}
+
 function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
   const serializedBody = typeof rawBody === 'string' ? rawBody : JSON.stringify(rawBody);
   const maxInputChars = Math.max(1, getHostedMaxInputChars());
@@ -438,6 +461,18 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
     throw new Error('This model is not available for hosted use. Choose a model in Provider Settings.');
   }
   payload.model = requestedModel || defaultModel;
+  // Below an 8,192 shared-key output cap, Claude Fable 5.x spends much of the
+  // cap thinking, so longer enhance runs stop before the prompt is complete.
+  // While the shared-key cap is under HOSTED_FABLE_MIN_MAX_TOKENS, hosted
+  // requests that name Fable, or name no model, run on the hosted fallback
+  // model instead. At or above it, Fable runs as asked. Fable stays
+  // selectable with a personal key either way.
+  if (sharedKey && fableAlwaysThinks(payload.model)
+    && getHostedMaxTokens(payload.model, true) < HOSTED_FABLE_MIN_MAX_TOKENS
+    && allowedModels.includes(HOSTED_SHARED_FALLBACK_MODEL)) {
+    payload.model = HOSTED_SHARED_FALLBACK_MODEL;
+  }
+  if (sharedKey) payload.system = leanHostedEnhanceSystem(payload.system);
   if (anthropicRejectsSamplingParams(payload.model)) {
     delete payload.temperature;
     delete payload.top_p;
@@ -447,6 +482,15 @@ function sanitizeAnthropicBody(rawBody, { sharedKey = false } = {}) {
   payload.max_tokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? Math.min(Math.floor(requestedMaxTokens), hostedMaxTokens)
     : hostedMaxTokens;
+
+  // Claude Fable 5.x always thinks, and thinking counts toward max_tokens.
+  // Under the shared-key output cap a default (high) effort rewrite can spend
+  // the whole cap thinking and return no text, so the run fails with empty
+  // content. Low effort keeps thinking short enough to leave room for the
+  // answer inside the cap. The client cannot send output_config itself.
+  if (sharedKey && fableAlwaysThinks(payload.model)) {
+    payload.output_config = { effort: HOSTED_FABLE_EFFORT };
+  }
 
   const body = JSON.stringify(payload);
   return {

@@ -12,10 +12,6 @@ import { secretFieldRefusal } from '../../../extension/lib/highlightField.js';
 
 const TEXT_INPUT_TYPES = new Set(['', 'text', 'search', 'url', 'tel', 'email']);
 
-export function isPasswordField(element) {
-  return element?.tagName === 'INPUT' && String(element.getAttribute?.('type') || '').toLowerCase() === 'password';
-}
-
 export function isTextControl(element) {
   if (!element?.tagName) return false;
   if (element.tagName === 'TEXTAREA') return true;
@@ -136,7 +132,8 @@ export function replaceTextControl(element, text, start, end, expectedOriginal) 
     commandOk = false;
   }
   if (commandOk && element.value === expected) {
-    dispatchInput(element, text);
+    // insertText already fired the field's own input event. A second one would
+    // make page listeners (React onChange, autosave) handle the edit twice.
     element.dispatchEvent(new Event('change', { bubbles: true }));
     return { ok: true, method: 'execCommand', verify: () => element.value === expected };
   }

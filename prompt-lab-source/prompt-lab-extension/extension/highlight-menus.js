@@ -171,12 +171,9 @@ async function onSend(tab, info, panelOpen) {
   }
   const text = captured.ok ? captured.text : '';
   if (!text.trim()) {
-    if (captured.frameId != null && captured.reason !== 'This page cannot be edited in place.') {
-      await sendToFrame(tab.id, captured.frameId, {
-        type: 'PL_HIGHLIGHT',
-        action: 'notice',
-        message: captured.message || 'Select some text first.',
-      });
+    if (captured.frameId != null) {
+      const themeStore = await storageGet(HIGHLIGHT_THEME_KEY);
+      await showNotice(tab, captured.frameId, themeStore[HIGHLIGHT_THEME_KEY], captured.message || 'Select some text first.');
     }
     return;
   }
@@ -195,55 +192,42 @@ async function onEnhance(tab, info) {
   const text = decision.text;
   const token = tokenSeq + 1;
   tokenSeq = token;
-  if (captured.ok) {
-    await sendToFrame(tab.id, captured.frameId, {
-      type: 'PL_HIGHLIGHT',
-      action: 'show',
-      token,
-      theme,
-      original: text,
-    });
-  }
+  // enhanceDecision only proceeds on a classified capture, so the frame can show the card.
+  await sendToFrame(tab.id, captured.frameId, {
+    type: 'PL_HIGHLIGHT',
+    action: 'show',
+    token,
+    theme,
+    original: text,
+  });
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   aborts.get(tab.id)?.controller?.abort();
   aborts.set(tab.id, { token, controller });
   try {
     const result = await enhanceSelection(text, themeStore, themeStore[HIGHLIGHT_GENERATION_KEY], controller?.signal);
     if (aborts.get(tab.id)?.token !== token) return;
-    if (captured.ok) {
-      await sendToFrame(tab.id, captured.frameId, {
-        type: 'PL_HIGHLIGHT',
-        action: 'result',
-        token,
-        theme,
-        original: text,
-        ok: result.ok,
-        enhanced: result.enhanced || '',
-        raw: result.raw || '',
-        message: result.message || '',
-      });
-      return;
-    }
-    await showNotice(tab, captured.frameId, theme, result.ok
-      ? 'This page could not show the card, so nothing was inserted.'
-      : (result.message || 'Enhance failed. Nothing was sent.'));
-    return;
+    await sendToFrame(tab.id, captured.frameId, {
+      type: 'PL_HIGHLIGHT',
+      action: 'result',
+      token,
+      theme,
+      original: text,
+      ok: result.ok,
+      enhanced: result.enhanced || '',
+      raw: result.raw || '',
+      message: result.message || '',
+    });
   } catch (error) {
     if (aborts.get(tab.id)?.token !== token) return;
-    const message = error?.message || 'Enhance failed.';
-    if (captured.ok) {
-      await sendToFrame(tab.id, captured.frameId, {
-        type: 'PL_HIGHLIGHT',
-        action: 'result',
-        token,
-        theme,
-        original: text,
-        ok: false,
-        message,
-      });
-    } else {
-      await deliverToWrite(tab, text, message);
-    }
+    await sendToFrame(tab.id, captured.frameId, {
+      type: 'PL_HIGHLIGHT',
+      action: 'result',
+      token,
+      theme,
+      original: text,
+      ok: false,
+      message: error?.message || 'Enhance failed.',
+    });
   } finally {
     if (aborts.get(tab.id)?.token === token) aborts.delete(tab.id);
   }

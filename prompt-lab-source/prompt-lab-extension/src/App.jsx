@@ -85,6 +85,7 @@ import {
 } from './lib/landingAttribution.js';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import { readGenerationOptions, restoreEditorMode } from './lib/generationOptions.js';
+import { STORAGE_FULL_MESSAGE, storageQuotaFull } from './lib/storageHealth.js';
 
 const EVALUATE_QUICK_START_PROMPT = `Write a concise product update about Prompt Lab's Evaluate workspace.
 
@@ -140,6 +141,8 @@ function persistDraftRecovery(snapshot) {
 }
 
 const TELEMETRY_PROMPT_DEFER_KEY = 'pl2-telemetry-prompt-deferred';
+// Set once the user dismisses the default-on usage notice with OK.
+const TELEMETRY_NOTICE_SEEN_KEY = 'pl2-telemetry-notice-seen';
 
 // ── Main App ──────────────────────────────────────────────────────────────────
 export default function App({
@@ -273,6 +276,16 @@ export default function App({
     setTelemetryPromptDeferred(true);
     try { window.sessionStorage?.setItem(TELEMETRY_PROMPT_DEFER_KEY, '1'); } catch { /* session-only either way */ }
   };
+  // Default-on devices (shared/telemetryConsent.js) see a notice with a
+  // one-click opt-out until they acknowledge it or turn analytics off.
+  const [telemetryNoticeSeen, setTelemetryNoticeSeen] = useState(() => {
+    try { return typeof window !== 'undefined' && window.localStorage?.getItem(TELEMETRY_NOTICE_SEEN_KEY) === '1'; } catch { return false; }
+  });
+  const acknowledgeTelemetryNotice = () => {
+    setTelemetryNoticeSeen(true);
+    try { window.localStorage?.setItem(TELEMETRY_NOTICE_SEEN_KEY, '1'); } catch { /* hidden for this session either way */ }
+  };
+  const telemetryNoticeVisible = telemetry.consentBasis === 'default' && !telemetryNoticeSeen;
   const trackTelemetry = (event, context = {}) => {
     if (telemetry.consentGiven !== 'granted') return false;
     void telemetry.track(event, context);
@@ -508,6 +521,7 @@ export default function App({
     setSplitPane: setSplitMobilePane,
     compact: viewportWidth < 720,
     preserveSharedHash: persistenceFlow.sharedHashPending,
+    preserveSharedHashRef: persistenceFlow.sharedHashPendingRef,
     // L-2: a dead deep link recovers to Write with a visible explanation
     // instead of silently resolving back to the previous workspace.
     onUnknownRoute: (pathname) => {
@@ -1423,7 +1437,7 @@ export default function App({
       <PendingWritesNotice m={m} />
       {persistenceFlow.draftCheckpoint?.status === 'failed' && (
         <aside role="alert" className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 ${m.surface} ${m.border}`}>
-          <span>Draft recovery could not be saved. Keep this tab open and retry before leaving.</span>
+          <span>Draft recovery could not be saved. {storageQuotaFull() ? STORAGE_FULL_MESSAGE : 'Keep this tab open and retry before leaving.'}</span>
           <button type="button" onClick={() => persistenceFlow.draftCheckpoint.retry()}>Retry draft recovery</button>
         </aside>
       )}
@@ -1433,12 +1447,13 @@ export default function App({
           {batchProgress.active && <button type="button" onClick={cancelBatch}>Stop batch</button>}
         </aside>
       )}
-      <AccountSyncBar sync={accountSync} m={m} onOpen={(focus) => setShowAccountSync(focus || true)} />
+      <AccountSyncBar sync={accountSync} m={m} onOpen={(focus) => setShowAccountSync(focus || true)} onSignIn={accountSync.signIn} />
       <AccountSyncPanel
         sync={accountSync}
         m={m}
         open={Boolean(showAccountSync)}
         focus={showAccountSync === 'conflicts' ? 'conflicts' : undefined}
+        onSignIn={accountSync.signIn}
         onClose={() => setShowAccountSync(false)}
         onSignOut={clerkUser && clerkAccountActions?.signOut
           ? () => { setShowAccountSync(false); clerkAccountActions.signOut(); }
@@ -1485,6 +1500,36 @@ export default function App({
         </div>
       )}
 
+      {telemetryNoticeVisible && (
+        <div className={`pl-consent-bar ${m.surface} ${m.border} border-b px-4 py-3`} data-telemetry-notice role="region" aria-label="Usage analytics">
+          <div className="pl-consent-inner mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className={`pl-consent-copy text-sm ${m.text}`}>
+              <span className="pl-consent-long">Prompt Lab counts anonymous usage to improve the app: event names and a random id, never prompt text. Turn it off anytime in Settings.</span>
+              <span className="pl-consent-short">Anonymous usage stats are on.</span>
+            </p>
+            <div className="pl-consent-actions flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="telemetry-notice-ok"
+                onClick={acknowledgeTelemetryNotice}
+                className="ui-control rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
+              >
+                OK
+              </button>
+              <button
+                type="button"
+                data-testid="telemetry-deny"
+                aria-label="Turn off usage analytics"
+                onClick={telemetry.denyConsent}
+                className={`ui-control rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${m.border} ${m.textSub} hover:bg-white/[0.06]`}
+              >
+                Turn off
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {primaryView === 'create' && (workspaceView === 'editor' || workspaceView === 'split') && (
         <div className="px-3 py-1 shrink-0">
           <CreateContextBar m={m} compact={viewportHeight < 500 || viewportWidth < 1100} currentEntry={currentEntry} raw={raw} enhanced={workspaceView === 'split' ? raw : enhanced}
@@ -1504,7 +1549,7 @@ export default function App({
         Sensitive data detected. Review this draft before saving it to Library.
       </div>}
       {libraryAutosave.status === 'failed' && !lib.saveError && <div role="alert" className={`px-4 py-2 text-sm ${m.text}`}>
-        Library autosave failed. Your draft is still available.
+        Library autosave failed. Your draft is still available.{storageQuotaFull() ? ` ${STORAGE_FULL_MESSAGE}` : ''}
         {' '}<button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button>
       </div>}
       {lib.saveError && <div role="alert" data-testid="library-save-error" className={`px-4 py-2 text-sm ${m.text}`}>

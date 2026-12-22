@@ -5,13 +5,22 @@ import assert from 'node:assert/strict';
 const ids = ['native-library-alpha', 'native-library-hidden', 'native-library-beta'];
 const collection = 'Native acceptance collection';
 
-// Phones (<=520 px) fold the theme toggle into the header's More menu.
+// Theme lives in More. Skip the click when the shell is already in that mode,
+// because the menu only offers the other one.
 async function switchTheme({ execute, click }, mode) {
+  const current = await execute('return document.querySelector(".pl-app-shell")?.getAttribute("data-theme");');
+  if (current === mode) return;
   const label = `Switch to ${mode} mode`;
   const visible = await execute('const b = document.querySelector(`[aria-label="${arguments[0]}"]`); return Boolean(b && b.getClientRects().length);', [label]);
   if (visible) return click(`[aria-label="${label}"]`);
   await click('button[aria-label="More actions"]');
-  return click(`//div[@id="pl-header-more-panel"]//button[normalize-space()="${mode === 'dark' ? 'Dark' : 'Light'} mode"]`, 'xpath');
+  await click(`//div[@id="pl-header-more-panel"]//button[normalize-space()="${mode === 'dark' ? 'Dark' : 'Light'} mode"]`, 'xpath');
+}
+
+// Phone Library keeps sort and status inside the Filters sheet.
+async function ensureLibrarySelects({ execute, click }) {
+  const mounted = await execute('return Boolean(document.querySelector(`[aria-label="Sort prompts"]`));');
+  if (!mounted) await click('button[aria-controls="library-filters-sheet"]');
 }
 
 export async function checkLibraryPersisted({ readLibrary, execute, click, fill, waitFor, screenshot, recordDiagnostic }, expected) {
@@ -41,17 +50,23 @@ export async function checkLibraryPersisted({ readLibrary, execute, click, fill,
       colorScheme: style.colorScheme,
       classes: [...button.classList],
     };`, [theme]);
-  if (await execute('return Boolean(document.querySelector(`[aria-label="Switch to light mode"]`));')) await switchTheme({ execute, click }, 'light');
+  await switchTheme({ execute, click }, 'light');
+  await ensureLibrarySelects({ execute, click });
   assert.equal(await execute('return getComputedStyle(document.querySelector(`[aria-label="Sort prompts"]`)).colorScheme;'), 'light');
   assert.equal(await execute('return getComputedStyle(document.querySelector(`button[aria-label="Settings"]`)).appearance;'), 'none');
   assert.equal(await execute('return getComputedStyle(document.querySelector(`button[aria-label="Settings"]`)).getPropertyValue("-webkit-appearance");'), 'none');
   const lightSettingsAppearance = await settingsAppearance('light');
   await screenshot('library-light-controls');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   await switchTheme({ execute, click }, 'dark');
+  await ensureLibrarySelects({ execute, click });
   assert.equal(await execute('return getComputedStyle(document.querySelector(`[aria-label="Sort prompts"]`)).colorScheme;'), 'dark');
   assert.equal(await execute('return getComputedStyle(document.querySelector(`button[aria-label="Settings"]`)).appearance;'), 'none');
   assert.equal(await execute('return getComputedStyle(document.querySelector(`button[aria-label="Settings"]`)).getPropertyValue("-webkit-appearance");'), 'none');
   const darkSettingsAppearance = await settingsAppearance('dark');
+  // Phones opened the Filters sheet to read the selects; close it so the
+  // next scenario can reach the navigation it covers.
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   await screenshot('library-restored');
   recordDiagnostic?.('settingsButtonAppearance', { light: lightSettingsAppearance, dark: darkSettingsAppearance });
 }
@@ -65,8 +80,10 @@ export async function exerciseLibrary(api) {
   await waitFor(async () => (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments').length === 14, 'actual native starter pack persisted');
   const loaded = (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments');
   assert.ok(loaded.every(row => row.metadata.packLoadedAt && row.title && (row.original || row.enhanced)));
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Sort prompts"]');
   await click('[aria-label="Sort prompts"] option[value="newest"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   const first = await execute('return document.querySelector(`[aria-label="Saved prompts"]`)?.firstElementChild?.innerText || "";');
   assert.ok(loaded.some(row => first.includes(row.title)), 'Actual old starter sorts newest after loading');
   await click('//summary[normalize-space(.)="Starter Libraries"]', 'xpath');
@@ -121,8 +138,10 @@ export async function exerciseLibrary(api) {
   await waitFor(() => execute('return document.querySelector(`[aria-label="Saved prompts"]`)?.firstElementChild?.innerText.includes("Native matrix Beta");'), 'newly loaded old starter sorts first');
   if (await execute('return Boolean(document.querySelector(`[aria-label="Show Library drawer"]`));')) await click('[aria-label="Show Library drawer"]');
   await click('//button[normalize-space(.)="#native-matrix"]', 'xpath');
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Filter by status"]');
   await click('[aria-label="Filter by status"] option[value="active"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   await waitFor(() => execute('return document.querySelectorAll(`[aria-label="Saved prompts"] [role="listitem"]`).length === 1 && document.querySelector(`[aria-label="Saved prompts"]`)?.innerText.includes("Native matrix Alpha");'), 'native tag/status intersection');
   await click('//button[normalize-space(.)="Clear all"]', 'xpath');
   await fill('[data-testid="library-search"]', 'avery navigation');
@@ -137,8 +156,10 @@ export async function exerciseLibrary(api) {
   await fill('[data-testid="library-search"]', '');
   if (await execute('return Boolean(document.querySelector(`[aria-label="Show Library drawer"]`));')) await click('[aria-label="Show Library drawer"]');
   await click('//button[starts-with(normalize-space(.),"Native acceptance collection")]', 'xpath');
+  await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Sort prompts"]');
   await click('[aria-label="Sort prompts"] option[value="manual"]');
+  if (await execute('return Boolean(document.querySelector("#library-filters-sheet"));')) await click('button[aria-label="Close filters"]');
   const beforeMove = await readLibrary();
   const alphaIndex = beforeMove.findIndex(row => row.id === ids[0]);
   assert.ok(alphaIndex >= 0 && beforeMove.findIndex(row => row.id === ids[2]) > alphaIndex, 'Beta starts after Alpha in the filtered collection');

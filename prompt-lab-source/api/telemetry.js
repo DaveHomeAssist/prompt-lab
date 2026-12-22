@@ -15,6 +15,7 @@ import {
 import { hasTelemetryStoreConfig } from './_lib/assertProductionConfig.js';
 import { TAURI_SHELL_ORIGINS, corsRejectionResponse, getRequestOrigin, isAllowedRequestOrigin } from './_lib/allowedOrigins.js';
 import { isExternalFetchTimeout, isFeatureEnabled } from './_lib/runtimeSafety.js';
+import { requiresExplicitConsentForCountry } from '../shared/telemetryConsent.js';
 
 // Terminal response for telemetry-off deployments: clients must treat this as
 // a final state and drop the queued event instead of replaying it forever.
@@ -130,8 +131,18 @@ export default async function handler(request) {
         })
       : normalizeTelemetryEvent(body);
 
+    // Default-on consent (shared/telemetryConsent.js) never applies where the
+    // law expects an explicit opt-in. Answer 200 so the client does not queue
+    // and retry, and store nothing.
+    const country = request.headers.get('x-vercel-ip-country');
+    if (payload.consentBasis === 'default' && requiresExplicitConsentForCountry(country)) {
+      return jsonResponse({ ok: true, stored: false, reason: 'explicit-consent-required' }, 200, {
+        'X-RateLimit-Remaining': String(rateLimit.remaining),
+      }, request);
+    }
+
     const result = await persistTelemetryEvent(payload, telemetryConfig, {
-      country: request.headers.get('x-vercel-ip-country'),
+      country,
     });
     return jsonResponse(result, 200, {
       'X-RateLimit-Remaining': String(rateLimit.remaining),

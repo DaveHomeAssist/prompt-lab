@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { runLifecycle, testCredentials } from '../../scripts/stripe-test-lifecycle.mjs';
-import { forbiddenRequestCategory, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 const exec = promisify(execFile);
 
@@ -87,6 +87,8 @@ test('@production isolated paid billing transitions and signed webhook replay', 
     localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
   });
   await page.route('**/*', async route => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === appUrl.origin && url.pathname.startsWith('/api/billing/')) {

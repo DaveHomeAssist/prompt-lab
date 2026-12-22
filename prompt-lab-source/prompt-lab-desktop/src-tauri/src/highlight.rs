@@ -74,6 +74,9 @@ pub fn permission_message() -> &'static str {
 #[derive(Clone)]
 pub(crate) enum ClipHold {
     Text(String),
+    /// Rich text copied from a browser or editor: the HTML flavor and its plain
+    /// text, so a restore keeps the formatting and the plain-text fallback.
+    TextAndHtml { text: String, html: String },
     Html(String),
     Image(arboard::ImageData<'static>),
     Files(Vec<PathBuf>),
@@ -83,7 +86,7 @@ pub(crate) enum ClipHold {
 impl ClipHold {
     fn text_content(&self) -> Option<&str> {
         match self {
-            ClipHold::Text(text) => Some(text),
+            ClipHold::Text(text) | ClipHold::TextAndHtml { text, .. } => Some(text),
             _ => None,
         }
     }
@@ -101,9 +104,9 @@ fn restore_hold<C: ClipboardPort>(clip: &mut C, hold: &ClipHold) -> Result<(), S
     // Text is compared exactly. An image the OS re-encodes can come back with
     // different bytes even though apply_hold succeeded, so a failed re-read
     // there is not treated as data loss.
-    if let ClipHold::Text(text) = hold {
+    if let Some(text) = hold.text_content() {
         let restored = clip.capture_hold()?;
-        if restored.text_content() != Some(text.as_str()) {
+        if restored.text_content() != Some(text) {
             return Err("Couldn't restore the clipboard.".into());
         }
     }
@@ -115,9 +118,7 @@ fn restore_hold<C: ClipboardPort>(clip: &mut C, hold: &ClipHold) -> Result<(), S
 pub fn capture_selection<C: ClipboardPort>(clip: &mut C, copy: impl FnOnce(&mut C) -> Result<(), String>, nonce: u64) -> Result<String, String> {
     let original = clip.capture_hold()?;
     let sentinel = format!("\u{0}promptlab-{nonce}");
-    if let Err(error) = clip.write_text(&sentinel) {
-        return Err(error);
-    }
+    clip.write_text(&sentinel)?;
     if let Err(error) = copy(clip) {
         let _ = clip.apply_hold(&original);
         return Err(error);
@@ -198,7 +199,11 @@ impl OsClipboard {
 impl ClipboardPort for OsClipboard {
     fn capture_hold(&mut self) -> Result<ClipHold, String> {
         match self.inner.get_text() {
-            Ok(text) => Ok(ClipHold::Text(text)),
+            // Keep the HTML flavor too, so restoring rich text does not flatten it.
+            Ok(text) => Ok(match self.inner.get().html() {
+                Ok(html) if !html.is_empty() => ClipHold::TextAndHtml { text, html },
+                _ => ClipHold::Text(text),
+            }),
             Err(arboard::Error::ContentNotAvailable) => self.capture_non_text(),
             Err(error) => Err(format!("Couldn't read the clipboard: {error}")),
         }
@@ -206,6 +211,7 @@ impl ClipboardPort for OsClipboard {
     fn apply_hold(&mut self, hold: &ClipHold) -> Result<(), String> {
         match hold {
             ClipHold::Text(text) => self.inner.set_text(text).map_err(|error| format!("Couldn't write the clipboard: {error}")),
+            ClipHold::TextAndHtml { text, html } => self.inner.set_html(html.as_str(), Some(text.as_str())).map_err(|error| format!("Couldn't restore clipboard HTML: {error}")),
             ClipHold::Html(html) => self.inner.set_html(html.as_str(), None::<&str>).map_err(|error| format!("Couldn't restore clipboard HTML: {error}")),
             ClipHold::Image(image) => self.inner.set_image(image.clone()).map_err(|error| format!("Couldn't restore the clipboard image: {error}")),
             ClipHold::Files(files) => self.inner.set().file_list(files).map_err(|error| format!("Couldn't restore the clipboard files: {error}")),
@@ -394,8 +400,6 @@ fn on_shortcut(app: &AppHandle) {
         reveal(app, json!({ "kind": "permission", "message": permission_message() }));
         return;
     }
-    let point = cursor_position();
-    let _ = point;
     match capture_os() {
         Ok(text) => reveal(app, json!({ "kind": "selection", "text": text })),
         Err(message) => reveal(app, json!({ "kind": "notice", "message": message })),
@@ -835,6 +839,17 @@ mod tests {
         }, 9).unwrap();
         assert_eq!(selected, "selected text");
         assert!(matches!(clip.hold, ClipHold::Html(html) if html == "<b>picture</b>"));
+    }
+
+    #[test]
+    fn capture_keeps_html_beside_plain_text() {
+        let mut clip = HoldClipboard { hold: ClipHold::TextAndHtml { text: "bold".into(), html: "<b>bold</b>".into() } };
+        let selected = capture_selection(&mut clip, |clip| {
+            clip.write_text("selected text")?;
+            Ok(())
+        }, 12).unwrap();
+        assert_eq!(selected, "selected text");
+        assert!(matches!(&clip.hold, ClipHold::TextAndHtml { text, html } if text == "bold" && html == "<b>bold</b>"));
     }
 
     #[test]

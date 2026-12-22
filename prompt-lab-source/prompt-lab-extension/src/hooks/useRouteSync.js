@@ -34,6 +34,7 @@ export default function useRouteSync({
   splitPane, setSplitPane,
   compact = false,
   preserveSharedHash = false,
+  preserveSharedHashRef = null,
   onUnknownRoute,
   onRouteModal,
   onRouteResultTab,
@@ -63,7 +64,9 @@ export default function useRouteSync({
   useEffect(() => {
     // Shared prompt/pack fragments are application payloads, not routes.
     // Leave them untouched until usePersistenceFlow has decoded the payload.
-    if (preserveSharedHash) return;
+    // The ref is set synchronously when a shared fragment arrives, before the
+    // pending state re-render, so an unhandled fragment is never replaced.
+    if (preserveSharedHash || preserveSharedHashRef?.current) return;
     const mapping = resolveRouteState(location.pathname);
     if (!mapping) {
       // L-2: an unknown route used to fall through silently — nav state kept
@@ -111,7 +114,7 @@ export default function useRouteSync({
 
   // State → URL: when nav state changes, update the URL
   useEffect(() => {
-    if (suppressPush.current || preserveSharedHash) return;
+    if (suppressPush.current || preserveSharedHash || preserveSharedHashRef?.current) return;
 
     const target = stateToRoute(primaryView, workspaceView, runsView, { compact, splitPane });
     if (target !== location.pathname) {

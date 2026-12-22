@@ -306,4 +306,20 @@ describe('usePersistenceFlow share + template paths', () => {
       }
     });
   });
+
+  it('keeps a shared link that route sync rewrote before the queued hashchange ran', async () => {
+    const { result } = renderPersistenceFlow({ raw: 'Live draft' });
+    const shareHash = '#share=' + encodeShare({ original: 'Late hashchange share', title: 'Late share' });
+    // Browsers fire popstate synchronously when the hash changes, then queue
+    // hashchange. Route sync can replace the fragment with #/ in between.
+    await act(async () => {
+      window.location.hash = shareHash;
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.history.replaceState(null, '', '#/');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(result.current.showSave).toBe(true));
+    expect(result.current.raw).toBe('Late hashchange share');
+    expect(result.current.sharedHashPendingRef.current).toBe(false);
+  });
 });

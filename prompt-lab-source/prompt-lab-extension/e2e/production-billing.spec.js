@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
-import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig } from './production-auth.mjs';
+import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 
 // Explicit manual scope only: scheduled Library smoke must never create checkouts.
 test('@production authenticated billing creates unpaid checkout and portal sessions', async ({ page, browser }) => {
@@ -17,6 +17,8 @@ test('@production authenticated billing creates unpaid checkout and portal sessi
     localStorage.setItem('pl2-telemetry', JSON.stringify({ telemetryEnabled: false, pendingEvents: [] }));
   });
   await page.route('**/*', async route => {
+    // Keep the shared QA account's synced Library out of this device-local fixture.
+    if (isAccountSyncRequest(route.request().url())) { await route.abort('internetdisconnected'); return; }
     const category = forbiddenRequestCategory(route.request().url());
     if (category) { blocked.push(category); await route.abort('blockedbyclient'); }
     else await route.continue();

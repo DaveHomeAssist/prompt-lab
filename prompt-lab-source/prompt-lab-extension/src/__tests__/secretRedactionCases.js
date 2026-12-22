@@ -60,6 +60,19 @@ export const SECRET_REDACTION_CASES = [
   ['later assignment after a short password', 'password: short and token: mnopqrstuvwx', 'password: short and token: SECRET', 'mnopqrstuvwx'],
   ['space-separated api key label', 'api key: abcdefghijklmnop', 'API_KEY', 'abcdefghijklmnop'],
   ['space-separated secret key label', 'note secret key: abcdefghijklmnop end', 'note API_KEY end', 'abcdefghijklmnop'],
+  // Values with symbols after a colon went out whole before Dec 2026 because
+  // the assignment branch only allowed [A-Za-z0-9_-].
+  ['colon api_key with symbols', 'api_key: x#9FAKEFAKEFAKEFAKE', 'API_KEY', 'x#9FAKEFAKEFAKEFAKE'],
+  ['x-api-key header with symbols', 'x-api-key: x#9FAKEFAKEFAKEFAKE', 'x-API_KEY', 'x#9FAKEFAKEFAKEFAKE'],
+  ['bare apikey with symbols', 'apikey: Zq!8FAKE#4FAKE0vR2', 'API_KEY', 'Zq!8FAKE#4FAKE0vR2'],
+  ['quoted JSON apiKey', '{"apiKey": "Zq!8FAKE#4FAKE0vR2"}', '{"API_KEY"}', 'Zq!8FAKE#4FAKE0vR2'],
+  ['curl x-api-key header with symbols', 'curl -H "X-Api-Key: x#9FAKEFAKEFAKEFAKE" https://api.example.com', 'curl -H "X-API_KEY" https://api.example.com', 'x#9FAKEFAKEFAKEFAKE'],
+  // An & in a colon-separated value cut the match short before Dec 2026, so
+  // the whole value went out. After = it still ends the value (URL queries).
+  ['colon apikey with an ampersand', 'apikey: Zq!8FAKE^4FAKE&0vR2*', 'API_KEY', 'Zq!8FAKE^4FAKE&0vR2*'],
+  ['colon api_key with an ampersand', 'api_key: Zq!8FAKE^4FAKE&0vR2*', 'API_KEY', 'Zq!8FAKE^4FAKE&0vR2*'],
+  ['query api_key still stops at the ampersand', 'https://x.example/v1?api_key=FAKEFAKEFAKEFAKE&page=2', 'https://x.example/v1?API_KEY&page=2', 'FAKEFAKEFAKEFAKE'],
+  ['access token with dots and slashes', 'access_token: ya29.FAKE-FAKE_FAKE/FAKE+FAKE', 'API_KEY', 'ya29.FAKE-FAKE_FAKE/FAKE+FAKE'],
 ];
 
 export const PROSE_KEPT_CASES = [
@@ -76,4 +89,11 @@ export const PROSE_KEPT_CASES = [
   'AUTHOR=Jane Doe wrote the guide.',
   'MONKEY_PATCH=somevaluehere',
   'https://example.com/docs and http://localhost:8080/health',
+  'api_key: {{OPENAI_API_KEY}}',
+  'api_key: ${OPENAI_API_KEY}',
+  'api_key: $OPENAI_API_KEY_PROD',
+  'api_key: process.env.OPENAI_API_KEY',
+  'Find your api key: https://example.com/settings/keys',
+  'Order 123456789 shipped on Friday.',
+  'Tracking number 987654321 is in transit.',
 ];
