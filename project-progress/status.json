@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-22T05:08:55.229Z",
+  "snapshotAt": "2026-12-22T05:20:30.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -11,12 +11,12 @@
   },
   "mainSha": "a9f4a674ab00945145a3ed2a22b7f3237d6783cf",
   "overall": "Acceptance incomplete",
-  "nextAction": "Finish PR #388 CI on fix/enhance-split-native after the split-pane smoke fixes, then merge only after the required checks pass. Keep the broader Enhance UX row In progress until merge and verification.",
+  "nextAction": "Finish PR #388 CI on fix/enhance-split-native after the split-pane smoke fixes and the parse5 8.1.1 audit bump, then merge only after the required checks pass. Keep the broader Enhance UX row In progress until merge and verification.",
   "evidence": [
     {
       "label": "PR 388 split-pane smoke diagnosis",
       "state": "Running",
-      "detail": "December 22, 2026: merged origin/main a9f4a674 into fix/enhance-split-native and reproduced the four responsive smoke failures on both current main and the PR branch. The fixture counted GET_PROVIDER_SETTINGS plus MODEL_REQUEST, so the length assertion saw 2 instead of 1. Enabling split layout also hid the follow-up panel at 400px and moved Test Enhancer into the closed More menu. Local Node 22: 2223 Vitest passed, 237 legacy passed, 69 Playwright checks passed including responsive smoke at 400/560/768/1180. PR CI is pending after the push.",
+      "detail": "December 22, 2026: merged origin/main a9f4a674 into fix/enhance-split-native and reproduced the four responsive smoke failures on both current main and the PR branch. The fixture counted GET_PROVIDER_SETTINGS plus MODEL_REQUEST, so the length assertion saw 2 instead of 1. Enabling split layout also hid the follow-up panel at 400px and moved Test Enhancer into the closed More menu. After that fix, Extension CI passed on e19e1a75, but Landing CI failed audit:all because jsdom still resolved parse5 8.0.0 under GHSA-wp8c-jm64-5g84. The extension lockfile now pins parse5 8.1.1. Local Node 22: audit:all passed with 0 high/critical findings; 2223 Vitest passed; 237 legacy passed; rebuilt extension; previously failing smoke specs passed 9/9, including responsive smoke at 400/560/768/1180. Candidate 2506f28a is the parse5 bump. PR CI is pending after the push.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/388"
     },
     {
