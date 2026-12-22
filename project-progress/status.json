@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-22T06:05:00.000Z",
+  "snapshotAt": "2026-12-22T07:04:47.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,14 +9,38 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "22449619cb88ac01afa01c465387dcf466713aa2",
+  "mainSha": "fece676e3b0e4f02fc26913a1773f44486659bc3",
   "overall": "Acceptance incomplete",
-  "nextAction": "Finish PR #388 CI on fix/enhance-split-native after merging main 22449619 and raising the Landing CI timeout, then merge only after the required checks pass. Keep the broader Enhance UX row In progress until merge and verification.",
+  "nextAction": "Keep the broader Enhance UX row In progress after #388. Resume Notion backlog writes when the Dec 20 hold lifts. Q-005 and Q-006 remain blocked on Dave. Draft #248 still holds unique unmerged folder-library work and was left open.",
   "evidence": [
     {
-      "label": "PR 388 split-pane smoke diagnosis",
-      "state": "Running",
-      "detail": "December 22, 2026: merged origin/main a9f4a674 into fix/enhance-split-native and reproduced the four responsive smoke failures on both current main and the PR branch. The fixture counted GET_PROVIDER_SETTINGS plus MODEL_REQUEST, so the length assertion saw 2 instead of 1. Enabling split layout also hid the follow-up panel at 400px and moved Test Enhancer into the closed More menu. After that fix, Extension CI passed on e19e1a75, but Landing CI failed audit:all because jsdom still resolved parse5 8.0.0 under GHSA-wp8c-jm64-5g84. The extension lockfile now pins parse5 8.1.1. On 62c9e793, audit:all passed, then landing-gates hit the 15-minute job timeout during hosted app browser gates at 79/152 with no assertion failure; Chromium install had taken about 5.5 minutes versus 29 seconds on the last green main run. The job timeout is now 25 minutes. Main 22449619 was merged. Local Node 22 after that merge: audit:all passed; 2223 Vitest passed; 237 legacy passed; rebuilt extension; previously failing smoke specs passed 9/9. PR CI is pending after the push.",
+      "label": "Main fece676e after Q-001 and Q-002",
+      "state": "Verified",
+      "detail": "December 22, 2026: origin/main is fece676e3b0e4f02fc26913a1773f44486659bc3 after merge of PR #406. PR #388 merged earlier the same day as b02d6880. Live Notion Issue Backlog query returned 168 unique rows; display fields matched the previous snapshot (124 Done, 19 In progress, 25 Not started). Notion writes remain on the Dec 20 hold, so backlog rows were read and not patched. At snapshot time, GitHub check-runs on fece676e showed version-consistency, production-api-safety, markdown-lint, docs-links, and Pages deploy successful; landing-gates, test-and-build, and extension-tests were still in progress. This refresh did not wait for those remaining jobs.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/commit/fece676e3b0e4f02fc26913a1773f44486659bc3"
+    },
+    {
+      "label": "Storage-full recovery banners on quota save failures",
+      "state": "Verified",
+      "detail": "December 22, 2026: PR #406 merged as fece676e. #400 already recorded QuotaExceededError from saveJson, desktopSessionSet, and Scratch writes, and Draft/Library banners already appended storage-full copy. #406 shows storage-full recovery copy on the Scratch save-failure status and Library saveError banner, and adds Vitest coverage. QUEUE.md records local extension Vitest 202 files / 2238 passed and 237 legacy tests passed. Playwright e2e and a live full-quota browser tab were not re-verified in this refresh.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/406"
+    },
+    {
+      "label": "December 21 audit fixes 393 and 400-404",
+      "state": "Verified",
+      "detail": "December 21, 2026: #393 merged as a3305997 (colon api_key leak, bare 9-digit SSN false positive, imported pack merge). #400 merged as ba24c3c1 (sync backup moved out of localStorage). #401 merged as 3ce5090b (first-run conflict count). #402 merged as 5dc8871b (audit lows). #403 merged as 5df6de76 (audit version drift docs). #404 merged as a9f4a674 (colon-separated API keys containing an ampersand). Notion still lists Send-time PII redaction leaks secret tails as In progress. This refresh did not re-run those PR test suites.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/404"
+    },
+    {
+      "label": "Draft PR 248 unique folder-library work remains unmerged",
+      "state": "Open",
+      "detail": "December 22, 2026 read-only audit: draft PR #248 (codex/library-storage-candidate, head ab8155e1, last updated Oct 30) is still open. git log origin/main..pr-248 shows 129 commits; git cherry reports 120 unique patches. git diff origin/main...pr-248 is 220 files, 47765 insertions, 911 deletions, including 139 added paths. main has no prompt-lab-source/library-storage tree and none of promptLibraryStore.js or appLibraryRepository.js. #400 moved the Account Sync backup into IndexedDB and does not absorb this folder-service candidate. A merge-tree against current main reports many changed-in-both paths. The PR was left open and its branch was not deleted.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/248"
+    },
+    {
+      "label": "Enhance split pane landed on main",
+      "state": "Verified",
+      "detail": "December 22, 2026: PR #388 merged as b02d68801ba0a42ded005ec05e4e553a2003e55a. QUEUE.md records all 14 CI checks green on 4bcc04a2, responsive smoke 9/9, and desktop builds plus package acceptance green. The broader Enhance UX backlog row stays In progress because human and installed acceptance remain open. This refresh did not re-run the #388 CI jobs.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/388"
     },
     {
@@ -841,7 +865,7 @@
       "url": "https://app.notion.com/43c255fc8f44814aa319e500af7517be",
       "inPlan": false,
       "nextAction": null,
-      "verification": "Notion disposition only; not independently re-audited in this refresh."
+      "verification": "December 21-22, 2026: PR #400 merged as ba24c3c1 and moved the Account Sync backup out of localStorage. PR #406 merged as fece676e and shows storage-full recovery copy on Scratch and Library save failures, with Vitest coverage. Notion disposition is Done. Live quota on a real browser tab was not remeasured in this refresh."
     },
     {
       "id": "40b255fc8f44817d98dae197c1b19ddb",
@@ -1477,7 +1501,7 @@
       "url": "https://app.notion.com/43c255fc8f4481089e73e657701d9244",
       "inPlan": false,
       "nextAction": null,
-      "verification": "Notion disposition only; not independently re-audited in this refresh."
+      "verification": "December 21, 2026: PR #401 merged as 3ce5090b. Notion disposition is Done. This refresh did not re-run the first-sync conflict-count tests."
     },
     {
       "id": "438255fc8f448183b862e4282a602b24",
@@ -2028,8 +2052,8 @@
       "type": "UX",
       "url": "https://app.notion.com/59fa88b863524c9dad1d77de40f4ffee",
       "inPlan": false,
-      "nextAction": "Complete the existing human/physical, disposable macOS installed interaction/signing, prior-version upgrade/snapshot restore and tagged-release acceptance gates. Preserve independent pricing PR183 and CNAME PR179 ownership; no later feature scope inferred. Private Next Steps Board mapping remains absent.",
-      "verification": "2026-10-19: PR184/ea73681 fixes keyboard entry into cancelled results in stacked desktop and split short landscape. Dominic Node22.22.1 passed4 regressions and30 structural scans across both layouts,3 viewports and5 states; contrast excluded and prior palette proof retained. All15 candidate checks and7 exact-main workflows ultimately passed; PR184 merged before checks completed, so these are subsequent verification. Landing39211387626 passed1222 shared,25 landing and35 hosted tests. Desktop39211387600 passed all6 jobs; eight final MSI/NSIS/DEB/AppImage exercise/retention receipts passed, with package hashes retained. Separate authenticated Create39211510446 passed2 cases and session cleanup. PR185/160176f corrects stale Free-plan acceptance assumptions, download rejection cleanup and mobile drawer fixture, after6 candidate checks and4 Library cases passed. Full Production39213547604 passed9 in49.6s with5 opt-in skips; gated file export and collection removal are explicitly not exercised on Free. All4 other exact160176f workflows passed. Product source matches ea73681; exact production dpl_HdUTD6qbBYZ4hRT2wpQCbfv76nfJ READY. Pricing PR183 untouched. Original/intermediate failures retained. Notion UX/Library/Desktop/RUN/Hub written and read back;46rows/14plan IDs preserved. Dominic owned container/claim removed and verified; evidence retained. No new chats/agents, paid calls or personal-data edits. Full parent UX remains In progress for human/physical acceptance. Earlier record: Graphite merged/live verified at dd190d9; scoped CI corrections delivered as PR180/df5da95 with all15 candidate checks and all7 exact-main workflows passing. Both candidate and main MSI/NSIS/DEB/AppImage exercise/retention passed. Full parent UX remains In progress; human/physical/macOS/tagged-release acceptance remains open. Old Dominic allocation cleanup verified2026-10-19; interrupted local result unavailable, independent passing CI retained."
+      "nextAction": "Keep this Enhance UX row In progress for remaining human, installed, and interaction acceptance after #388 enabled the split pane.",
+      "verification": "2026-10-19: PR184/ea73681 fixes keyboard entry into cancelled results in stacked desktop and split short landscape. December 22, 2026: PR #388 merged as b02d6880 and enabled the Enhance split pane in desktop and extension after fixing the responsive smoke fixture. The broader UX row stays In progress. Human and installed acceptance remain open. Earlier record: Graphite merged/live verified at dd190d9; scoped CI corrections delivered as PR180/df5da95."
     },
     {
       "id": "40b255fc8f4481c3a4eaddbc51035604",
@@ -2400,8 +2424,8 @@
       "type": "Security",
       "url": "https://app.notion.com/3f0255fc8f4481ed9dacfe608a61e14e",
       "inPlan": false,
-      "nextAction": "Complete the remaining PII acceptance recorded on its Notion row; PR #126 is already merged.",
-      "verification": "2026-10-05 integration correction: PR #126 merged as 3a3d723; its code and regression tests are preserved in this merge. The Notion row remains In progress. Earlier local/CI evidence is historical; no new PII acceptance claim in this refresh."
+      "nextAction": "Keep this row In progress until the remaining PII acceptance on the Notion record is closed. #393 and #404 landed additional api_key redaction fixes.",
+      "verification": "2026-10-05 integration correction: PR #126 merged as 3a3d723; its code and regression tests are preserved in this merge. December 21, 2026: #393 merged as a3305997 and #404 merged as a9f4a674 for remaining colon/ampersand api_key leaks. The Notion row remains In progress. This refresh did not re-run PII acceptance."
     },
     {
       "id": "423255fc8f4481a38ad3c599896316a7",
@@ -2545,7 +2569,7 @@
       "url": "https://app.notion.com/424255fc8f4481f4b085c6e11c796bb6",
       "inPlan": false,
       "nextAction": null,
-      "verification": "See the linked issue for its recorded status and acceptance evidence."
+      "verification": "December 21, 2026: PR #393 merged as a3305997 and stopped treating a bare nine-digit number as an SSN unless an SSN label is present. Notion disposition is Done. This refresh did not re-run the piiEngine suite."
     },
     {
       "id": "32d255fc8f44810488b3c6b8dc5f02fe",
@@ -2773,7 +2797,7 @@
       "url": "https://app.notion.com/424255fc8f448135bc5ff87d9a275bee",
       "inPlan": false,
       "nextAction": null,
-      "verification": "See the linked issue for its recorded status and acceptance evidence."
+      "verification": "December 21, 2026: PR #393 merged as a3305997 and merges imported packs into the device registry instead of overwriting pl2-packs. Notion disposition is Done. This refresh did not re-run the pack-import tests."
     },
     {
       "id": "424255fc8f4481be916adc36fe11997a",
