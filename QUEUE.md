@@ -1,0 +1,88 @@
+# Prompt Lab 2-Week Cross-Agent Work Queue
+
+## How to Claim
+
+Git-backed lock flow for Grok Bots, Codex, and Claude:
+
+1. `git fetch origin && git pull --rebase origin main`
+2. Pick the highest-priority `open` task whose dependencies are `done` (or reclaim a `claimed` task only if `lease_until` expired >15m and its branch/PR has no commits in 30m)
+3. Update `status: claimed`, `claimed_by: <agent>:<host-or-bot>` (e.g. `grokbot:preamp`, `codex:mickey`, `claude:duncan`), `claimed_at`, and `lease_until` (+2h), commit `queue: claim Q-XXX (<agent>)`, push to `main` (on push conflict, `git pull --rebase` and pick the next `open` task; never force-push)
+4. Execute on a feature branch, verify tests/CI, merge when green (Dave's Dec 15 rule: merges/deploys do not wait for approval), then mark `[x]` / `status: done` with verification proof in `notes:`
+5. Park tasks requiring spending, destructive deletions, external sends, or Notion writes (Dec 20 Notion hold) as `status: blocked`
+
+## Baseline (Dec 21, 2026, `main` @ `a9f4a674`)
+
+`#393` (`fix/next-up-highs-1215`), `#400` (`fix/sync-backup-out-of-localstorage`), `#401` (`fix/sync-first-run-conflict-count`), `#402` (`chore/audit-lows-1220`), `#403` (`docs/audit-version-drift-1220`), and `#404` (`fix/apikey-no-separator`) already landed on `main` on Dec 21, 2026.
+
+## 2-Week Queue (Dec 21, 2026 – Jan 4, 2027)
+
+### Phase 1 — Open Branch Triage & Storage/Progress Hygiene
+
+- [ ] **Q-001** — Fix unstable responsive smoke checks and land Enhance split pane (`#388`)
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:preamp`
+  - `claimed_at:` `2026-12-21T23:50:00-05:00`
+  - `lease_until:` `2026-12-22T01:50:00-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/388`
+  - `done_when:` `fix/enhance-split-native` is updated with latest `main`, the 4 failing responsive smoke checks are fixed without weakening tests, all CI checks pass, and `#388` merges to `main`.
+  - `notes:` In flight via Promptlab Preamp; branch notes indicate responsive smoke fixture counts a second extension message.
+
+- [ ] **Q-002** — Verify or add explicit `QuotaExceededError` messaging in Draft recovery, Library autosave, and Scratch banners
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Confirm whether `#400` already propagates `QuotaExceededError` through `saveJson` (`storage.js`) and `desktopSessionSet` (`platform.js`) into `App.jsx` and `ScratchSidePanel.jsx`; if still swallowed as `false`, surface a clear storage-full recovery banner with unit tests and merge green.
+  - `notes:` Follow-up to Dec 20–21 live banner screenshots after `#400` moved sync snapshots out of `localStorage`.
+
+- [ ] **Q-003** — Refresh `project-progress/status.json` and `project-progress/index.html` for `main` (`a9f4a674`+)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `project-progress/` is regenerated per `project-progress/README.md` (AGENTS.md Section 9) reflecting `#393`, `#400`–`#404`, and `Q-001`, with clean diff and green CI.
+  - `notes:` Depends on `Q-001` if batching, or can run independently after `#404`.
+
+- [ ] **Q-004** — Clean up stale root audit/report artifacts and audit draft `#248` for unique changes
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Any remaining stale root HTML/report artifacts from earlier audits are archived/removed cleanly, and a short audit note confirms whether draft `#248` (`codex/library-storage-candidate`, Oct 30) has any unmerged work worth keeping before closing.
+  - `notes:` Do not close `#248` destructively if unique work remains; summarize findings in `notes:`.
+
+### Phase 2 — Parked / Blocked on Dave or External Holds
+
+- [ ] **Q-005** — Validate Skydive Custom Authoring Mode (zero-code first) across 3 acceptance cases
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Draft `Skydive` custom authoring mode passes all 3 acceptance cases across `Refined`/`Expanded`/`Rebuilt` and decision is recorded on built-in promotion.
+  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab.
+
+- [ ] **Q-006** — Verify Duncan installed-app sync status (`C:\Users\Public\PromptLabSmoke\prompt-lab-desktop.exe`)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Confirmed whether working sync runs in Duncan's installed app vs. Sync Test app, and cutover completed if approved.
+  - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation.
+
+- [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
+  - `notes:` blocked by Dec 20 Notion write hold; resume once Dave lifts Notion write pause.
+
+## Scope and deferred items
+
+Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
