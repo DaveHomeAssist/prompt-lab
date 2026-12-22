@@ -18,23 +18,23 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 
 ### Phase 1 — Open Branch Triage & Storage/Progress Hygiene
 
-- [ ] **Q-001** — Fix unstable responsive smoke checks and land Enhance split pane (`#388`)
-  - `status:` `claimed`
+- [x] **Q-001** — Fix unstable responsive smoke checks and land Enhance split pane (`#388`)
+  - `status:` `done`
   - `claimed_by:` `grokbot:preamp`
   - `claimed_at:` `2026-12-21T23:50:00-05:00`
   - `lease_until:` `2026-12-22T01:50:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/388`
   - `done_when:` `fix/enhance-split-native` is updated with latest `main`, the 4 failing responsive smoke checks are fixed without weakening tests, all CI checks pass, and `#388` merges to `main`.
-  - `notes:` In flight via Promptlab Preamp; branch notes indicate responsive smoke fixture counts a second extension message.
+  - `notes:` Merged to main at b02d6880 (all 14 CI checks green on 4bcc04a2; responsive smoke 9/9, desktop builds & package acceptance green).
 
-- [ ] **Q-002** — Verify or add explicit `QuotaExceededError` messaging in Draft recovery, Library autosave, and Scratch banners
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-002** — Verify or add explicit `QuotaExceededError` messaging in Draft recovery, Library autosave, and Scratch banners
+  - `status:` `done`
+  - `claimed_by:` `grokbot:preamp`
+  - `claimed_at:` `2026-12-22T01:25:00-05:00`
+  - `lease_until:` `2026-12-22T03:25:00-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/406`
   - `done_when:` Confirm whether `#400` already propagates `QuotaExceededError` through `saveJson` (`storage.js`) and `desktopSessionSet` (`platform.js`) into `App.jsx` and `ScratchSidePanel.jsx`; if still swallowed as `false`, surface a clear storage-full recovery banner with unit tests and merge green.
-  - `notes:` Follow-up to Dec 20–21 live banner screenshots after `#400` moved sync snapshots out of `localStorage`.
+  - `notes:` `#400` already notes quota via `storageHealth.js` (`isQuotaError` L6–13; `saveJson` L70–77; `desktopSessionSet` L294–297) and Draft/Library banners (`App.jsx` L1441, L1553). Scratch in-panel status was still generic (`ScratchSidePanel.jsx` L276). PR #406 shows storage-full recovery copy on Scratch save failure and Library `saveError`, and adds Vitest coverage (`storageHealth.test.js`, `App.storageQuotaBanners.test.jsx`, Scratch/desktop-smoke). Local: extension Vitest 202 files / 2238 passed; node --test 237 passed; extension + web builds pass.
 
 - [ ] **Q-003** — Refresh `project-progress/status.json` and `project-progress/index.html` for `main` (`a9f4a674`+)
   - `status:` `open`
