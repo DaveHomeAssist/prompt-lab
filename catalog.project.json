@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "1.0",
+  "id": "prompt-lab",
+  "name": "Prompt Lab",
+  "tagline": "Prompt engineering workbench for browser, web, desktop, iPhone and iPad.",
+  "shortDescription": "Prompt Lab enhances, scores, lints and organizes prompts across a Chrome/Vivaldi extension, a hosted web app and a Tauri desktop app that share one React frontend. A native SwiftUI iPhone/iPad app is in the repo but not yet released.",
+  "targetAudience": "TBD",
+  "status": "TBD",
+  "version": "1.9.0 (latest tag v1.9.0, Oct 27, 2026)",
+  "techStack": [
+    "React 18",
+    "Vite",
+    "Tailwind CSS",
+    "Tauri 2 (Rust)",
+    "Chrome extension Manifest V3",
+    "IndexedDB",
+    "Vercel edge proxy",
+    "Clerk (accounts)",
+    "Stripe (Pro billing)",
+    "SwiftUI + SwiftData + Keychain (iOS)",
+    "Vitest + Playwright (tests)"
+  ],
+  "platforms": [
+    "Chrome / Vivaldi extension (MV3 side panel, local/unpacked build; store submission not complete)",
+    "Web (https://promptlab.tools/app/)",
+    "React mobile prototype (https://promptlab.tools/mobile/)",
+    "macOS desktop (universal .app / .dmg)",
+    "Windows desktop (.exe / .msi)",
+    "Linux desktop (.deb / .AppImage)",
+    "iPhone / iPad (native SwiftUI, iOS/iPadOS 17+; not yet released)"
+  ],
+  "testedEnvironments": [
+    "GitHub Actions desktop builds: macos-latest, windows-latest, ubuntu-22.04",
+    "GitHub Actions web, extension, docs and API checks: ubuntu-latest",
+    "GitHub Actions native iOS build: macos-15"
+  ],
+  "pricing": {
+    "model": "freemium",
+    "price": "Free tier; Pro $9/mo or $79/yr",
+    "details": "Existing $99/yr Pro subscribers keep the legacy annual price, which is no longer offered at checkout."
+  },
+  "license": "All rights reserved. Source-available for reading and evaluation; no license to use, copy, modify or redistribute without written permission.",
+  "links": {
+    "repo": "https://github.com/DaveHomeAssist/prompt-lab",
+    "docs": "TBD",
+    "download": "TBD",
+    "homepage": "https://promptlab.tools/",
+    "issues": "https://github.com/DaveHomeAssist/prompt-lab/issues"
+  },
+  "features": [
+    {
+      "benefit": "Enhance prompts",
+      "detail": "Prompt enhancement via any supported LLM provider (Anthropic, OpenAI, Gemini, OpenRouter, Ollama)."
+    },
+    {
+      "benefit": "Score quality",
+      "detail": "Prompt quality scoring across role, task, format, constraints and context."
+    },
+    {
+      "benefit": "Lint and fix",
+      "detail": "Rule-based prompt linting with quick-fix suggestions."
+    },
+    {
+      "benefit": "Protect private data",
+      "detail": "PII scanning and redaction before send, including API keys, tokens and pasted .env secrets."
+    },
+    {
+      "benefit": "Organize a library",
+      "detail": "Prompt library with tags, search, collections and drag-and-drop reorder."
+    },
+    {
+      "benefit": "Compare side by side",
+      "detail": "Compare prompt variants or models side by side, with run history."
+    },
+    {
+      "benefit": "Compose prompts",
+      "detail": "Drag-and-drop prompt composer."
+    },
+    {
+      "benefit": "Keep experiment history",
+      "detail": "Experiment history with IndexedDB persistence."
+    },
+    {
+      "benefit": "Reuse templates",
+      "detail": "Variable templates with fill-before-send."
+    },
+    {
+      "benefit": "Share and move prompts",
+      "detail": "Share via URL and JSON export/import."
+    }
+  ],
+  "media": [
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/store-assets/cws/screenshot-1-workbench.png",
+      "caption": "Write workspace in the browser side panel, with draft, quick prompts and quality score (store screenshot shows v1.8.0).",
+      "alt": "Prompt Lab Write workspace in the side panel"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/store-assets/cws/screenshot-2-library.png",
+      "caption": "Library with collections, tags, views and import/export (store screenshot shows v1.8.0).",
+      "alt": "Prompt Lab Library"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/store-assets/cws/screenshot-3-experiments.png",
+      "caption": "Evaluate: Compare model arena with two variants side by side (store screenshot shows v1.8.0).",
+      "alt": "Prompt Lab Compare view"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/store-assets/cws/screenshot-4-notebook.png",
+      "caption": "Scratch notes with markdown, status, color and linked prompt (store screenshot shows v1.8.0).",
+      "alt": "Prompt Lab Scratch notes"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/store-assets/cws/screenshot-5-providers.png",
+      "caption": "Settings: choose Anthropic, OpenAI, Gemini, OpenRouter or Ollama and store the key locally.",
+      "alt": "Prompt Lab provider settings"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://raw.githubusercontent.com/DaveHomeAssist/prompt-lab/main/prompt-lab-ios/QA/phase2-three-column.png",
+      "caption": "Native iPad app, three-column layout with Workbench, Editor and Results (unreleased).",
+      "alt": "Prompt Lab native iPad app"
+    }
+  ],
+  "systemRequirements": {
+    "minimum": {
+      "os": "macOS 10.15+ (desktop); iOS/iPadOS 17+ (native app, unreleased); Chromium browser for the extension; TBD for Windows/Linux",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "Build from source: Node 22; Rust and Tauri 2 prerequisites for desktop; Xcode with an iOS 17+ simulator for the native app"
+    },
+    "recommended": {
+      "os": "TBD",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "TBD"
+    }
+  },
+  "quickStart": [
+    {
+      "title": "Use the web app",
+      "detail": "No install needed.",
+      "code": "open https://promptlab.tools/app/",
+      "language": "bash"
+    },
+    {
+      "title": "Run the extension build",
+      "detail": "Load the built dist/ folder unpacked in Chrome.",
+      "code": "cd prompt-lab-source/prompt-lab-extension\nnpm install && npm run dev",
+      "language": "bash"
+    },
+    {
+      "title": "Run the hosted web app locally",
+      "detail": "Hosted web app and React mobile prototype source.",
+      "code": "cd prompt-lab-source/prompt-lab-web\nnpm install && npm run dev",
+      "language": "bash"
+    },
+    {
+      "title": "Run the desktop app",
+      "detail": "Tauri 2 development build.",
+      "code": "cd prompt-lab-source/prompt-lab-desktop\nnpm install && cargo tauri dev",
+      "language": "bash"
+    },
+    {
+      "title": "Build the native iPhone/iPad app",
+      "detail": "Choose an installed simulator.",
+      "code": "xcodebuild build \\\n  -project prompt-lab-ios/PromptLab.xcodeproj \\\n  -scheme PromptLab \\\n  -destination 'platform=iOS Simulator,name=iPhone 16'",
+      "language": "bash"
+    }
+  ],
+  "roadmap": {
+    "now": [
+      {
+        "title": "Enhance split pane for desktop and extension (Q-001)",
+        "status": "done",
+        "note": "Merged to main at b02d6880 with all 14 CI checks green."
+      },
+      {
+        "title": "Storage-full (QuotaExceededError) banners for Draft recovery, Library autosave and Scratch (Q-002)",
+        "status": "done",
+        "note": "Landed on main at fece676e."
+      },
+      {
+        "title": "Refresh project-progress and archive stale root artifacts (Q-003, Q-004)",
+        "status": "done",
+        "note": "Landed on main at 91063128."
+      }
+    ],
+    "next": [
+      {
+        "title": "Validate Skydive custom authoring mode (Q-005)",
+        "status": "blocked",
+        "note": "Needs Dave to confirm testing it in hosted Prompt Lab."
+      },
+      {
+        "title": "Verify installed-app sync on Duncan (Q-006)",
+        "status": "blocked",
+        "note": "Awaiting Dave's confirmation."
+      },
+      {
+        "title": "Reconcile Notion Canonical Hub and Issue Backlog (Q-007)",
+        "status": "blocked",
+        "note": "Blocked by the Dec 20 Notion write hold."
+      }
+    ],
+    "later": [
+      {
+        "title": "Finish Chrome Web Store submission materials",
+        "status": "planned",
+        "note": "Listing copy, screenshots, promo assets and permission review."
+      },
+      {
+        "title": "Tighten desktop release packaging and distribution",
+        "status": "planned",
+        "note": "Desktop builds are CI/local artifacts today."
+      },
+      {
+        "title": "Native iPhone/iPad distribution (M4, TestFlight, App Store)",
+        "status": "blocked",
+        "note": "Blocked on bundle identifier, store assets, Apple distribution access and privacy metadata."
+      },
+      {
+        "title": "Additional providers beyond the current five",
+        "status": "planned",
+        "note": "Under consideration, not committed."
+      },
+      {
+        "title": "Prompt Lab Server (self-hosted mode)",
+        "status": "planned",
+        "note": "Proposed; not shipped."
+      }
+    ]
+  },
+  "knownIssues": [
+    {
+      "summary": "Chrome Web Store submission is not complete; the extension is a local/unpacked build.",
+      "workaround": "Load prompt-lab-source/prompt-lab-extension/dist unpacked in Chrome.",
+      "severity": "TBD"
+    },
+    {
+      "summary": "Desktop builds are CI/local artifacts, not a public release.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    },
+    {
+      "summary": "Native iPhone/iPad app has no TestFlight or App Store release.",
+      "workaround": "Build for the simulator with Xcode.",
+      "severity": "TBD"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "Unreleased (after 1.9.0)",
+      "date": "TBD",
+      "added": [
+        "Enhance split pane for desktop and extension.",
+        "Storage-full recovery copy on Scratch save failure and Library save errors."
+      ],
+      "changed": [
+        "Account Sync backup moved to IndexedDB.",
+        "Workspace backup restore keeps two different prompts that share a title."
+      ],
+      "fixed": [
+        "Send-time checks redact current Anthropic, OpenAI, GitHub, Stripe, Slack, AWS and Google keys, JWTs, PEM private keys and pasted .env secrets.",
+        "Colon-separated API keys containing an ampersand are redacted."
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "date": "2026-10-27",
+      "added": [
+        "Pro badges on locked tabs and buttons.",
+        "Prompt Lab \"Page not found\" page for unknown addresses."
+      ],
+      "changed": [
+        "Checkout refuses a second Pro subscription; Go Pro is hidden for Pro users.",
+        "Landing page, upgrade dialog and feature gates read prices and the Pro feature list from one source; the Diff viewer is free.",
+        "Pricing toggle and upgrade dialog start on the $79/year plan.",
+        "Variant comparison is called Compare everywhere.",
+        "Desktop app links to the plan page on promptlab.tools instead of in-app billing screens.",
+        "Narrow screens keep the account menu, Report and Settings reachable."
+      ],
+      "fixed": [
+        "Links such as /app/compare or /app/settings open that view.",
+        "Library version counts include the current version; migrating a library from the old demo address works again.",
+        "Restart test no longer fails intermittently."
+      ]
+    }
+  ],
+  "support": {
+    "contact": "avbydave@gmail.com",
+    "docsUrl": "TBD",
+    "issuesUrl": "https://github.com/DaveHomeAssist/prompt-lab/issues"
+  },
+  "contributing": {
+    "summary": "TBD",
+    "url": "TBD"
+  },
+  "tags": [
+    "prompts",
+    "AI",
+    "LLM",
+    "extension",
+    "desktop",
+    "web",
+    "iOS"
+  ],
+  "updatedAt": "2026-12-22"
+}
