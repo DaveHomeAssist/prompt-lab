@@ -2,6 +2,9 @@
 
 Read [the current root agent guide](../AGENTS.md) for setup, authorization, checks and direct fast-forward delivery.
 
+Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](../QUEUE.md).
+Grok Bots, Codex, and Claude claim tasks there before starting so they do not collide.
+
 ## Dave OS — Architecture (2026-03-28)
 
 ### Agent roster
