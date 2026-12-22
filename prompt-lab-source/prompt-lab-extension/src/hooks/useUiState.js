@@ -12,8 +12,7 @@ export default function useUiState() {
   const [density, setDensity] = usePersistedState('pl2-density', 'comfortable', {
     validate: value => ['compact', 'comfortable', 'spacious'].includes(value) ? value : 'comfortable',
   });
-  // Two-pane Create workspace. Split Pane is the factory default. App only
-  // honours it on hosted web. A stored "stacked" value is an explicit opt-out.
+  // Split Pane is the default. A stored "stacked" value is an explicit opt-out.
   const [createLayout, setCreateLayout] = usePersistedState(CREATE_LAYOUT_STORAGE_KEY, CREATE_LAYOUT_DEFAULT, {
     validate: resolveCreateLayout,
   });

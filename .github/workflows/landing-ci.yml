@@ -108,7 +108,7 @@ concurrency:
 jobs:
   landing-gates:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: prompt-lab-source

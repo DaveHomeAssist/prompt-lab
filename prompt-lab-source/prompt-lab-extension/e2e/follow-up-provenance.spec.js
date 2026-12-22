@@ -40,6 +40,11 @@ for (const width of [400, 1180]) {
         };
       });
       await page.goto(`chrome-extension://${new URL(worker.url()).host}/panel.html`);
+      await expect(page.getByTestId('prompt-input')).toBeVisible();
+      const paneSwitch = page.getByRole('group', { name: 'Workspace pane' });
+      if (await paneSwitch.isVisible()) {
+        await paneSwitch.getByRole('button', { name: 'Result', exact: true }).click();
+      }
       const panel = page.getByTestId('follow-up-panel');
       await expect(panel).toBeVisible();
       await panel.getByRole('combobox', { name: 'Follow-up source' }).selectOption('source-run');
