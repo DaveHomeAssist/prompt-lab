@@ -12,6 +12,9 @@ repo or GitHub. The self-hosted runners API returned 403 on this check, so
 
 Apply host and permission constraints, Dave’s current request, the project rules here and the applicable workspace contract. This root guide owns current Prompt Lab release instructions. Older project notes provide decision history.
 
+Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](QUEUE.md).
+Grok Bots, Codex, and Claude claim tasks there before starting so they do not collide.
+
 ---
 
 ## 1. Purpose and product map
