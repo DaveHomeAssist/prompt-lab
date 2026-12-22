@@ -17,6 +17,19 @@ describe('desktop smoke', () => {
     const value = await new Promise((resolve) => platform.sessionGet('alpha', resolve));
     expect(value).toEqual({ ok: true });
     expect(JSON.parse(localStorage.getItem('pl2-session-alpha'))).toEqual({ ok: true });
+    const { resetStorageHealth, storageQuotaFull } = await import('../src/lib/storageHealth.js');
+    resetStorageHealth();
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function quota() {
+      throw new DOMException('Storage full', 'QuotaExceededError');
+    };
+    try {
+      expect(platform.sessionSet({ alpha: { ok: false } })).toBe(false);
+      expect(storageQuotaFull()).toBe(true);
+    } finally {
+      Storage.prototype.setItem = setItem;
+      resetStorageHealth();
+    }
     await platform.saveProviderSettings({ provider: 'ollama', ollamaModel: 'llama3.2:3b' });
     expect(await platform.loadProviderSettings()).toMatchObject({ provider: 'ollama', ollamaModel: 'llama3.2:3b' });
     expect(JSON.parse(localStorage.getItem('pl2-provider-settings'))).toMatchObject({ provider: 'ollama' });
