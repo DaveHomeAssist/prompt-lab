@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ScratchSidePanel from '../ScratchSidePanel.jsx';
 import { SCRATCH_KEY, SCRATCH_SCHEMA_VERSION_KEY } from '../lib/scratchSchema.js';
 import { clearUnsavedScratchDraft } from '../lib/scratchUnsavedDraft.js';
+import { resetStorageHealth, STORAGE_FULL_MESSAGE } from '../lib/storageHealth.js';
 
 const NOW = Date.now();
 
@@ -39,11 +40,11 @@ function writeFromOtherTab(next) {
 
 // Every storage write fails, as when localStorage is full.
 const failWrites = () => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-  throw new Error('QuotaExceededError');
+  throw new DOMException('quota', 'QuotaExceededError');
 });
 
-beforeEach(() => { localStorage.clear(); seed(); clearUnsavedScratchDraft(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+beforeEach(() => { localStorage.clear(); seed(); clearUnsavedScratchDraft(); resetStorageHealth(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); resetStorageHealth(); });
 
 describe('ScratchSidePanel', () => {
   it('shows the active note and one-line rows with pinned notes first', () => {
@@ -163,6 +164,7 @@ describe('ScratchSidePanel', () => {
     first.unmount();
     expect(first.notify).toHaveBeenCalledTimes(1);
     expect(first.notify).toHaveBeenCalledWith(expect.stringContaining('comes back when you reopen'));
+    expect(first.notify).toHaveBeenCalledWith(expect.stringContaining(STORAGE_FULL_MESSAGE));
     expect(storedPad('a').content).toBe('First idea');
 
     writes.mockRestore();
@@ -186,6 +188,18 @@ describe('ScratchSidePanel', () => {
     expect(editor()).toHaveValue('Closed from the context bar');
     expect(storedPad('a').content).toBe('Closed from the context bar');
     expect(storedPad('b').content).toBe('Plan text');
+  });
+
+  it('shows storage-full recovery copy when Scratch cannot save', () => {
+    vi.useFakeTimers();
+    renderPanel();
+    fireEvent.change(editor(), { target: { value: 'Keep this note text' } });
+    const writes = failWrites();
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(screen.getByTestId('scratch-side-save-status')).toHaveTextContent('Save failed. Your text is still here.');
+    expect(screen.getByTestId('scratch-side-save-status')).toHaveTextContent(STORAGE_FULL_MESSAGE);
+    expect(editor()).toHaveValue('Keep this note text');
+    writes.mockRestore();
   });
 
   it('renames a note on double-click and offers dictation', () => {

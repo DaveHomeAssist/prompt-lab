@@ -273,7 +273,9 @@ export default function ScratchSidePanel({
     ? 'Notes could not be read. Stored data has not been overwritten.'
     : saveState === 'saving' ? 'Saving…'
       : saveState === 'saved' ? 'Saved'
-        : saveState === 'error' ? 'Save failed. Your text is still here; keep typing or retry.'
+        : saveState === 'error' ? (storageQuotaFull()
+          ? `Save failed. Your text is still here. ${STORAGE_FULL_MESSAGE}`
+          : 'Save failed. Your text is still here; keep typing or retry.')
           : saveState === 'dirty' ? 'Unsaved changes'
           : 'Saved locally';
 

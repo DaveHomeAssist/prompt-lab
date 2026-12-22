@@ -1554,7 +1554,7 @@ export default function App({
         {' '}<button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button>
       </div>}
       {lib.saveError && <div role="alert" data-testid="library-save-error" className={`px-4 py-2 text-sm ${m.text}`}>
-        {lib.saveError}
+        {lib.saveError}{storageQuotaFull() ? ` ${STORAGE_FULL_MESSAGE}` : ''}
         {libraryAutosave.status === 'failed' && <> <button type="button" onClick={libraryAutosave.retry}>Retry Library autosave</button></>}
       </div>}
       {lib.saving && <div role="status" className={`px-4 py-2 text-sm ${m.text}`}>Saving to durable storage…</div>}

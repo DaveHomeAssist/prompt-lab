@@ -19,7 +19,7 @@ export function noteStorageWrite(key, error = null) {
 
 export const storageQuotaFull = () => fullKeys.size > 0;
 
-export const STORAGE_FULL_MESSAGE = 'Browser storage for this site is full. Export your Library to keep a copy, remove prompts or Scratch notes you no longer need, then retry.';
+export const STORAGE_FULL_MESSAGE = 'Browser storage is full. Your open text is still safe in this tab. Export your Library, remove prompts or Scratch notes you no longer need, then retry.';
 
 // For tests.
 export const resetStorageHealth = () => fullKeys.clear();
