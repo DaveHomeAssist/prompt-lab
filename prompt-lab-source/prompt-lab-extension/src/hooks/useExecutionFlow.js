@@ -384,7 +384,31 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
       const continuationPrefix = ensureString(payload?.continuationPrefix);
       const wirePayload = { ...payload };
       delete wirePayload.continuationPrefix;
-      let data = await callWithRetry(wirePayload, 1, streamOptions);
+      // A stream that stopped partway is read like one cut off at the output
+      // limit: keep the prompt text that arrived, then report why it stopped.
+      const callStream = async (streamPayload, retries) => {
+        try {
+          return await callWithRetry(streamPayload, retries, streamOptions);
+        } catch (caught) {
+          if (caught?.code !== 'stream_interrupted' || !caught.partialText) throw caught;
+          return {
+            content: [{ type: 'text', text: caught.partialText }],
+            truncated: true,
+            interruption: caught,
+          };
+        }
+      };
+      const readResult = (text, response) => {
+        const result = parseEnhancedPayload(text, { modern: true, truncated: responseWasTruncated(response) });
+        if (response?.interruption && result.metadataIncomplete) {
+          result.notes = result.partial === true
+            ? 'Partial result. The response stopped before it finished.'
+            : 'The enhanced prompt completed, but the response stopped before its variants and notes arrived.';
+        }
+        return result;
+      };
+      const cutOffError = (response, detail) => response?.interruption || truncationError(detail);
+      let data = await callStream(wirePayload, 1);
       if (reqId !== enhanceReqRef.current) return;
       executionProvider = data?.provider || executionProvider;
       executionModel = data?.model || executionModel;
@@ -416,16 +440,16 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
         setStreamPreview('');
         setStreaming(false);
         continuationRef.current = { prefix: sourceText, maxTokens: payload.max_tokens };
-        const cutOffError = truncationError('Structured output ended inside a string at the output limit.');
-        cutOffError.salvagedText = parsedResult.enhanced;
-        throw cutOffError;
+        const err = cutOffError(response, 'Structured output ended inside a string at the output limit.');
+        err.salvagedText = parsedResult.enhanced;
+        throw err;
       };
       let parsed;
       try {
-        parsed = parseEnhancedPayload(txt, { modern: true, truncated: responseWasTruncated(data) });
+        parsed = readResult(txt, data);
       } catch (parseErr) {
         continuationRef.current = { prefix: txt, maxTokens: payload.max_tokens };
-        const err = responseWasTruncated(data) ? truncationError(parseErr?.message) : parseErr;
+        const err = responseWasTruncated(data) ? cutOffError(data, parseErr?.message) : parseErr;
         err.partialText = txt;
         throw err;
       }
@@ -438,7 +462,7 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
         setStreaming(false);
         setStreamPreview('');
         const correctionPayload = buildEnhancementCorrectionPayload(payload, txt, qualityAssessment);
-        const correctionData = await callWithRetry(correctionPayload, 0, streamOptions);
+        const correctionData = await callStream(correctionPayload, 0);
         if (reqId !== enhanceReqRef.current) return;
         executionProvider = correctionData?.provider || executionProvider;
         executionModel = correctionData?.model || executionModel;
@@ -446,9 +470,10 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
         const correctionText = extractTextFromAnthropic(correctionData);
         let corrected;
         try {
-          corrected = parseEnhancedPayload(correctionText, { modern: true, truncated: responseWasTruncated(correctionData) });
+          corrected = readResult(correctionText, correctionData);
         } catch (parseErr) {
-          const err = responseWasTruncated(correctionData) ? truncationError(parseErr?.message) : parseErr;
+          continuationRef.current = { prefix: correctionText, maxTokens: payload.max_tokens };
+          const err = responseWasTruncated(correctionData) ? cutOffError(correctionData, parseErr?.message) : parseErr;
           err.partialText = correctionText;
           throw err;
         }

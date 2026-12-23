@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useExecutionFlow from '../hooks/useExecutionFlow.js';
 import { normalizeEvalRunRecord } from '../lib/evalSchema.js';
+import { streamInterruptedError } from '../lib/errorTaxonomy.js';
 
 const {
   callModel,
@@ -409,6 +410,51 @@ describe('useExecutionFlow', () => {
     expect(result.current.enhanced).toBe('Prior enhanced output');
     await waitFor(() => expect(savedRuns).toHaveLength(1));
     expect(savedRuns[0]).toMatchObject({ status: 'error', output: 'Partial fixture' });
+  });
+
+  describe('a response that stops partway', () => {
+    const interrupted = (partialText) => Object.assign(streamInterruptedError('anthropic', 'network error'), { partialText });
+    beforeEach(async () => {
+      const actual = await vi.importActual('../promptUtils');
+      parseEnhancedPayload.mockImplementation(actual.parseEnhancedPayload);
+    });
+
+    it('shows the prompt text instead of raw JSON and does not resend', async () => {
+      const cut = '{"schema_version":2,"primary_id":"expanded","primary_label":"Expanded","enhanced":"Extract the framework.\\n\\n1. Research';
+      callModel.mockImplementationOnce(async (_payload, options) => {
+        options.onChunk(cut, cut);
+        throw interrupted(cut);
+      });
+      const { result } = renderExecutionFlow();
+      await act(async () => { await result.current.enhance(); });
+      expect(callModel).toHaveBeenCalledOnce();
+      expect(result.current.enhanced).toBe('Extract the framework.\n\n1. Research');
+      expect(result.current.notes).toBe('Partial result. The response stopped before it finished.');
+      expect(result.current.streamPreview).toBe('');
+      expect(result.current.error).toMatchObject({ code: 'stream_interrupted' });
+      expect(result.current.loading).toBe(false);
+      await waitFor(() => expect(savedRuns).toHaveLength(1));
+      expect(savedRuns[0]).toMatchObject({ status: 'error', output: 'Extract the framework.\n\n1. Research' });
+    });
+
+    it('accepts the prompt when only the metadata after it was lost', async () => {
+      const cut = '{"schema_version":2,"primary_id":"expanded","enhanced":"Review the draft and list every risk with an owner and a due date.","variants":[';
+      callModel.mockRejectedValueOnce(interrupted(cut));
+      const { result } = renderExecutionFlow();
+      await act(async () => { await result.current.enhance(); });
+      expect(result.current.error).toBeNull();
+      expect(result.current.enhanced).toBe('Review the draft and list every risk with an owner and a due date.');
+      expect(result.current.notes).toMatch(/response stopped before its variants and notes arrived/);
+    });
+
+    it('keeps the raw text when no prompt can be read from it', async () => {
+      callModel.mockRejectedValueOnce(interrupted('{"schema_version":2,"primary_id":"expa'));
+      const { result } = renderExecutionFlow();
+      await act(async () => { await result.current.enhance(); });
+      expect(result.current.enhanced).toBe('Prior enhanced output');
+      expect(result.current.streamPreview).toBe('{"schema_version":2,"primary_id":"expa');
+      expect(result.current.error).toMatchObject({ code: 'stream_interrupted' });
+    });
   });
 
   it('retry_creates_new_eval_run', async () => {

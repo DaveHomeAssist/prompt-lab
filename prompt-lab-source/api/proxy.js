@@ -55,7 +55,13 @@ const DEFAULT_DEMO_DAILY_LIMIT = 3;
 const DEFAULT_GLOBAL_DAILY_LIMIT = 100;
 const DEMO_WINDOW_MS = 24 * 60 * 60_000;
 const DEFAULT_MAX_INPUT_CHARS = 50_000;
-const ANTHROPIC_TIMEOUT_MS = 55_000;
+// Longest silence allowed from a provider: before the answer starts, and
+// between chunks once it streams. An answer that keeps arriving is not cut.
+const PROVIDER_SILENCE_MS = 55_000;
+// Vercel ends an Edge response 300 seconds after the invocation starts. Stop
+// first, with room for the auth and budget checks that run before the fetch.
+// https://vercel.com/docs/functions/limitations#edge-runtime
+const PROVIDER_MAX_DURATION_MS = 280_000;
 const REDIS_TIMEOUT_MS = 2000;
 
 // Machine-readable 429 codes. The client keys recovery copy on these so a
@@ -850,8 +856,9 @@ export default async function handler(request) {
     }, {
       service: target.provider === 'anthropic' ? 'Anthropic' : target.provider,
       timeoutMs: target.provider === 'anthropic'
-        ? readBoundedIntEnv('PROMPTLAB_ANTHROPIC_TIMEOUT_MS', ANTHROPIC_TIMEOUT_MS, { max: 55_000 })
-        : ANTHROPIC_TIMEOUT_MS,
+        ? readBoundedIntEnv('PROMPTLAB_ANTHROPIC_TIMEOUT_MS', PROVIDER_SILENCE_MS, { max: PROVIDER_SILENCE_MS })
+        : PROVIDER_SILENCE_MS,
+      maxDurationMs: PROVIDER_MAX_DURATION_MS,
     });
 
     const responseHeaders = {

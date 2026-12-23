@@ -59,3 +59,35 @@ test('a truncated Expanded response stays usable and can be continued', async ({
   expect(sent[1].messages.at(-1).content).toMatch(/cut off by the output limit/);
   expect(sent[1].max_tokens).toBeGreaterThan(sent[0].max_tokens);
 });
+
+test('an Expanded response that stops partway shows readable text and can be continued', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  const sent = [];
+  await page.route('**/api/proxy', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fulfill({ json: { models: [] } });
+      return;
+    }
+    sent.push(JSON.parse(route.request().postDataJSON().body));
+    // No message_delta or message_stop: the stream ended before the answer did.
+    const body = sent.length === 1
+      ? `data: ${JSON.stringify({ type: 'content_block_delta', delta: { text: CUT } })}\n\n`
+      : anthropicStream({ text: TAIL, stopReason: 'end_turn', inputTokens: 911, outputTokens: 40 });
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body });
+  });
+
+  await page.goto('/app/');
+  await page.getByTestId('prompt-input').fill(DRAFT);
+  await page.getByTestId('refine-action').click();
+
+  const alert = page.getByRole('alert').filter({ hasText: 'The response stopped before it finished' });
+  await expect(alert).toBeVisible();
+  await expect(page.getByText(/Check your connection/)).toHaveCount(0);
+  await expect(page.getByTestId('output-textarea')).toHaveValue('# handle-intake and route the request');
+  await expect(page.getByTestId('partial-result')).toContainText('stops before the end');
+  expect(sent).toHaveLength(1);
+
+  await alert.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByTestId('output-textarea')).toHaveValue('# handle-intake and route the request before closing the ticket.');
+  await expect(alert).toHaveCount(0);
+});
