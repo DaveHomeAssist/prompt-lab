@@ -65,7 +65,9 @@ test('hosted web imports the library contract, reloads it, and exports the same 
     const trash = await readTrash();
     expect(trash[0].updated_at).toBe(fixture.trash[0].updated_at);
     expect(trash[0].updatedAt).toBe(trash[0].updated_at);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-collections') || '[]'))).toEqual(expect.arrayContaining(fixture.collections));
+    // The app's delayed startup save can briefly put the earlier empty list back
+    // before the imported one is saved again, so wait for the stored result.
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-collections') || '[]'))).toEqual(expect.arrayContaining(fixture.collections));
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-packs') || 'null'))).toEqual(fixture.packs);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-pads') || 'null'))).toEqual(fixture.scratch);
     await expect(page.getByRole('list', { name: 'Saved prompts' })).toContainText('Contract follow-up');
