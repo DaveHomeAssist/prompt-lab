@@ -54,6 +54,8 @@ test('Free accounts can save test cases but batch runs open the Pro dialog', asy
   await expect(cases).toContainText('Test Cases (1)');
 
   await page.getByRole('button', { name: 'Open in Editor' }).click();
+  // isVisible() does not wait, so let the editor render before asking.
+  await expect(page.getByTestId('prompt-input')).toBeVisible();
   const more = page.getByTestId('editor-more-actions');
   if (await more.isVisible()) await more.locator('summary').click();
   const runCases = page.getByRole('button', { name: 'Test Enhancer Pro feature', exact: true });
