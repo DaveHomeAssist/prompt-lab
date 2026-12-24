@@ -12,7 +12,7 @@ repo or GitHub. The self-hosted runners API returned 403 on this check, so
 
 Apply host and permission constraints, Dave’s current request, the project rules here and the applicable workspace contract. This root guide owns current Prompt Lab release instructions. Older project notes provide decision history.
 
-Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](QUEUE.md).
+Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](QUEUE.md). Each task is also a row in `DB | Agent Work Queue` in Dave's Notion, the one task list for every agent: add, claim and close the row to match, with the date, the result and a commit or PR link.
 Grok Bots, Codex, and Claude claim tasks there before starting so they do not collide.
 
 ---
@@ -389,6 +389,8 @@ anything not verified.
   In progress / Done) in the same turn the work changes: status, date, commit link
   and delivered SHA. Fetch before writing, patch existing rows, and don't create
   duplicates. Mark a row Done only after merge and verification.
+  The backlog holds issue detail. Any issue being worked also needs a row in
+  `DB | Agent Work Queue`, which is where it is claimed and closed.
 - **Refresh `project-progress/`** after meaningful implementation, verification,
   merge, release, blocker, or scope updates, and before closeout. Follow
   `project-progress/README.md`. Explicit read-only or no-write requests take

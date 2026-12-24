@@ -2,7 +2,7 @@
 
 Read [the current root agent guide](../AGENTS.md) for setup, authorization, checks and direct fast-forward delivery.
 
-Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](../QUEUE.md).
+Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](../QUEUE.md). Each task is also a row in `DB | Agent Work Queue` in Dave's Notion, the one task list for every agent: add, claim and close the row to match, with the date, the result and a commit or PR link.
 Grok Bots, Codex, and Claude claim tasks there before starting so they do not collide.
 
 ## Dave OS — Architecture (2026-03-28)
