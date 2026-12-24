@@ -292,7 +292,7 @@ Rules:
    `RELEASE_GATES.md` changes, update the gate in the same change. That script is
    not under `prompt-lab-source/scripts/`.
 8. Deliver directly under the workspace fast-forward rule. Record the tested commit, checks and verified remote revision.
-9. Agents may change Stripe, Clerk, Vercel, DNS and Chrome Web Store settings and env when the task needs it. Do the work; do not hand it back to Dave.
+9. Agents may change Stripe, Clerk, Vercel, DNS and Chrome Web Store settings and env when the task needs it. Do the work; do not hand it back to Dave. Dave confirmed this on 2026-12-24. The section 10 limits on prices, spending, telemetry, deploy commands and store submission still apply.
 
 Delivery receipt: what changed and why, the surfaces affected, tests run
 locally with real counts, screenshots for UI changes, linked backlog row, and
@@ -404,7 +404,7 @@ anything not verified.
 ## 10. Hard don'ts checklist
 
 - [ ] Verify the applicable gates on the candidate and fast-forward ancestry before the main push. Protect other agents’ active files and avoid history rewrites.
-- [ ] No Stripe, Clerk or Vercel env or dashboard changes, no DNS, no CWS dashboard or submission, no `deploy:prod`/`deploy:preview`, no Release workflow.
+- [ ] Stripe, Clerk, Vercel, DNS and CWS settings changes are allowed when the task needs them (section 6 rule 9). Record the old and new value of each, except secrets. No CWS submission, no `deploy:prod`/`deploy:preview`, no Release workflow.
 - [ ] Don't turn production telemetry off or weaken its Production Smoke check without Dave's own instruction for that exact change (section 5).
 - [ ] No price, price ID or plan-structure changes.
 - [ ] No publishing of draft Terms, Privacy or legal text without Dave's explicit approval.

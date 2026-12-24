@@ -8,7 +8,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 2. Pick the highest-priority `open` task whose dependencies are `done` (or reclaim a `claimed` task only if `lease_until` expired >15m and its branch/PR has no commits in 30m)
 3. Update `status: claimed`, `claimed_by: <agent>:<host-or-bot>` (e.g. `grokbot:preamp`, `codex:mickey`, `claude:duncan`), `claimed_at`, and `lease_until` (+2h), commit `queue: claim Q-XXX (<agent>)`, push to `main` (on push conflict, `git pull --rebase` and pick the next `open` task; never force-push)
 4. Execute on a feature branch, verify tests/CI, merge when green (Dave's Dec 15 rule: merges/deploys do not wait for approval), then mark `[x]` / `status: done` with verification proof in `notes:`
-5. Park tasks requiring spending, destructive deletions, external sends, or Notion writes (Dec 20 Notion hold) as `status: blocked`
+5. Park tasks requiring spending, destructive deletions, or external sends as `status: blocked`. Notion writes are allowed
 
 ## Baseline (Dec 21, 2026, `main` @ `a9f4a674`)
 
@@ -75,13 +75,13 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation.
 
 - [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
-  - `notes:` blocked by Dec 20 Notion write hold; resume once Dave lifts Notion write pause.
+  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold.
 
 ### Phase 3 — Paid path
 
