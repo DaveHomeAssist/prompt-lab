@@ -6,6 +6,7 @@ const LANDING_ATTRIBUTION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const LANDING_ATTRIBUTION_CLOCK_SKEW_MS = 5 * 60 * 1000;
 const LANDING_INTENT_KEYS = ['upgrade', 'period', 'source'];
 const BILLING_PERIODS = new Set(['monthly', 'annual']);
+const PRICING_PAGE_SOURCE = 'landing-pricing';
 
 const EVENT_FIELDS = {
   'landing.cta_clicked': ['placement', 'intent', 'destination', 'period'],
@@ -67,22 +68,14 @@ export function parseLandingIntent(search = '') {
     return null;
   }
 
-  if (LANDING_INTENT_KEYS.some((key) => params.getAll(key).length !== 1)) return null;
+  if (['upgrade', 'period'].some((key) => params.getAll(key).length !== 1)) return null;
 
-  const period = params.get('period');
-  if (
-    params.get('upgrade') !== 'pro'
-    || params.get('source') !== 'landing-pricing'
-    || !BILLING_PERIODS.has(period)
-  ) {
-    return null;
-  }
-
-  return {
-    upgrade: 'pro',
-    period,
-    source: 'landing-pricing',
-  };
+  const sources = params.getAll('source');
+  return normalizeLandingIntent({
+    upgrade: params.get('upgrade'),
+    period: params.get('period'),
+    source: sources.length === 1 ? sources[0] : undefined,
+  });
 }
 
 export function buildLandingIntentRedirectUrl(urlLike, intent) {
@@ -94,7 +87,7 @@ export function buildLandingIntentRedirectUrl(urlLike, intent) {
     LANDING_INTENT_KEYS.forEach((key) => url.searchParams.delete(key));
     url.searchParams.set('upgrade', safeIntent.upgrade);
     url.searchParams.set('period', safeIntent.period);
-    url.searchParams.set('source', safeIntent.source);
+    if (safeIntent.source) url.searchParams.set('source', safeIntent.source);
     return url.toString();
   } catch {
     return '';
@@ -159,7 +152,9 @@ export function clearLandingAttribution(storage) {
 }
 
 export function buildLandingTelemetryEvents({ landingIntent, landingAttribution, now = Date.now() } = {}) {
-  const safeIntent = normalizeLandingIntent(landingIntent);
+  // Only a link from the pricing page counts as a pricing-page click.
+  const planIntent = normalizeLandingIntent(landingIntent);
+  const safeIntent = planIntent?.source === PRICING_PAGE_SOURCE ? planIntent : null;
   const safeAttribution = sanitizeLandingAttribution(landingAttribution, { now });
   const storedEvents = safeAttribution?.events || [];
   if (!safeIntent && storedEvents.length === 0) return [];
@@ -210,20 +205,15 @@ export function buildLandingTelemetryEvents({ landingIntent, landingAttribution,
   return events.slice(0, LANDING_ATTRIBUTION_EVENT_LIMIT);
 }
 
+// The plan is the upgrade flag and the period. `source` only feeds attribution,
+// so a plan link with a missing or unknown source keeps its plan and drops the
+// source instead of losing both.
 export function normalizeLandingIntent(value) {
   if (!value || typeof value !== 'object') return null;
-  if (
-    value.upgrade !== 'pro'
-    || value.source !== 'landing-pricing'
-    || !BILLING_PERIODS.has(value.period)
-  ) {
-    return null;
-  }
-  return {
-    upgrade: 'pro',
-    period: value.period,
-    source: 'landing-pricing',
-  };
+  if (value.upgrade !== 'pro' || !BILLING_PERIODS.has(value.period)) return null;
+  const intent = { upgrade: 'pro', period: value.period };
+  if (value.source === PRICING_PAGE_SOURCE) intent.source = PRICING_PAGE_SOURCE;
+  return intent;
 }
 
 function sanitizeLandingAttributionEvent(value, now) {

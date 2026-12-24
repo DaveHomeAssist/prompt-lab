@@ -13,7 +13,7 @@ import {
   readLandingAttribution,
   stripLandingIntentParams,
 } from '../../prompt-lab-extension/src/lib/landingAttribution.js';
-import { buildAuthRedirectUrls, buildSignInContext } from '../../prompt-lab-extension/src/lib/signInContext.js';
+import { buildAuthRedirectUrls, buildSignInContext, clearSignUpStep } from '../../prompt-lab-extension/src/lib/signInContext.js';
 import { signInAppearance } from './signInAppearance.js';
 import '../../prompt-lab-extension/src/index.css';
 import './sign-in.css';
@@ -74,6 +74,12 @@ const authRedirectUrls = typeof window !== 'undefined'
   : {};
 const signInContext = buildSignInContext(initialLandingIntent);
 
+// Clerk hides its "Sign up" link when sign-up happens in the same card, so the
+// card says it instead. Clerk only uses this line with `withSignUp`.
+const clerkLocalization = {
+  signIn: { start: { subtitleCombined: 'New here? Enter your email and the next step will create your account.' } },
+};
+
 function consumeLandingIntent() {
   if (typeof window === 'undefined' || !initialLandingIntent) return;
   const nextUrl = stripLandingIntentParams(window.location.href);
@@ -133,6 +139,10 @@ function SignInShell({ pending = false }) {
         fallbackRedirectUrl={authRedirectUrls.fallbackRedirectUrl}
         signUpForceRedirectUrl={authRedirectUrls.signUpForceRedirectUrl}
         signUpFallbackRedirectUrl={authRedirectUrls.signUpFallbackRedirectUrl}
+        // Without this, Sign up (and the username step for new Google and
+        // GitHub accounts) leaves for Clerk's hosted page, which does not show
+        // the chosen plan and can end on the marketing page.
+        withSignUp={signInContext.upgrade}
         appearance={signInAppearance}
       />}
     </main>
@@ -156,6 +166,9 @@ function AuthGate() {
     // loading screen so a signed-in user never sees a sign-in flash.
     return likelySignedIn ? <LoadingScreen /> : <SignInShell pending />;
   }
+  // Before HashRouter reads the address. Signed-out visitors keep the step,
+  // because Clerk still needs it.
+  if (user) clearSignUpStep(window);
 
   return (
     <>
@@ -213,6 +226,7 @@ if (!CLERK_KEY) {
       <ClerkProvider
         publishableKey={CLERK_KEY}
         telemetry={false}
+        localization={clerkLocalization}
         signInFallbackRedirectUrl={authRedirectUrls.fallbackRedirectUrl}
         signUpFallbackRedirectUrl={authRedirectUrls.signUpFallbackRedirectUrl}
       >

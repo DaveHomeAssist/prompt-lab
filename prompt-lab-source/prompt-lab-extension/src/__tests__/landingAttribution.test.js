@@ -44,11 +44,36 @@ describe('landing pricing intent', () => {
     '',
     '?upgrade=free&period=monthly&source=landing-pricing',
     '?upgrade=pro&period=weekly&source=landing-pricing',
-    '?upgrade=pro&period=annual&source=campaign',
+    '?upgrade=pro&period=weekly',
+    '?upgrade=pro',
+    '?period=annual',
     '?upgrade=pro&period=annual&period=monthly&source=landing-pricing',
-    '?upgrade=pro&period=annual',
   ])('ignores invalid or ambiguous intent: %s', (search) => {
     expect(parseLandingIntent(search)).toBeNull();
+  });
+
+  it.each([
+    ['monthly', '?upgrade=pro&period=monthly'],
+    ['annual', '?upgrade=pro&period=annual'],
+    ['annual', '?upgrade=pro&period=annual&source=campaign'],
+    ['annual', '?upgrade=pro&period=annual&source=landing-pricing&source=campaign'],
+  ])('keeps the %s plan when the attribution source is missing or unknown: %s', (period, search) => {
+    expect(parseLandingIntent(search)).toEqual({ upgrade: 'pro', period });
+  });
+
+  it('carries a plan without a source through the Clerk redirect', () => {
+    expect(buildLandingIntentRedirectUrl(
+      'https://promptlab.tools/app?upgrade=pro&period=annual&source=campaign',
+      { upgrade: 'pro', period: 'annual' },
+    )).toBe('https://promptlab.tools/app?upgrade=pro&period=annual');
+  });
+
+  it('does not report a pricing-page click for a plan link that did not come from there', () => {
+    expect(buildLandingTelemetryEvents({
+      landingIntent: { upgrade: 'pro', period: 'annual' },
+      landingAttribution: null,
+      now: NOW,
+    })).toEqual([]);
   });
 
   it('builds a same-page Clerk redirect from allowlisted values only', () => {

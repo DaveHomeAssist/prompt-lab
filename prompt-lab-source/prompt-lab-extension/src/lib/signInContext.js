@@ -1,7 +1,7 @@
 // AUD-006: context and redirect targets for the signed-out /app/ sign-in card.
 // A visitor who clicked "Go Pro" on the landing page arrives at
 // /app/?upgrade=pro&period=<monthly|annual>&source=landing-pricing while
-// signed out. The card must say why they are signing in, and every Clerk
+// signed out (source is optional). The card must say why they are signing in, and every Clerk
 // redirect (sign-in, sign-up, extra verification steps) must come back to
 // that same URL so App reopens the upgrade dialog with the plan selected.
 import { buildLandingIntentRedirectUrl, normalizeLandingIntent } from './landingAttribution.js';
@@ -42,7 +42,7 @@ export function buildSignInContext(intent) {
   return {
     upgrade: true,
     period: safeIntent.period,
-    heading: 'Sign in to upgrade to Prompt Lab Pro',
+    heading: 'Sign in or sign up to get Prompt Lab Pro',
     body: `You chose ${PLAN_COPY[safeIntent.period]}. After you sign in or create an account, Prompt Lab reopens the upgrade options with that plan selected. Nothing is charged until you confirm in Stripe Checkout.`,
   };
 }
@@ -88,4 +88,16 @@ export function buildAuthRedirectUrls(href, intent) {
     signUpForceRedirectUrl: intentUrl || undefined,
     signUpFallbackRedirectUrl: target || undefined,
   };
+}
+
+// Clerk runs sign-up steps under #/create/... on the sign-in page. A
+// verification link can open a tab that is already signed in, where the app
+// router would report that finished step as "Page not found".
+export function clearSignUpStep(win) {
+  if (!/^#\/create\/./.test(win?.location?.hash || '')) return;
+  try {
+    win.history.replaceState(win.history.state, '', `${win.location.pathname}${win.location.search}`);
+  } catch {
+    // Without History the app still opens; it only shows its own notice.
+  }
 }
