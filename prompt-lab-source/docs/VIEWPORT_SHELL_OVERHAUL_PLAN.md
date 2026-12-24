@@ -211,6 +211,11 @@ until each is separately promoted after web is proven. **A web regression can
 therefore never reach the Chrome Web Store**, which is the slowest surface to
 roll back.
 
+Desktop was promoted to `'contained'` on 2026-12-24 (Q-025). Its document is
+locked with `overflow: hidden`, so `'page'` left everything below the first
+screen unreachable. Only the extension stays on `'page'`. The proof is
+`prompt-lab-web/tests/desktop/desktop-scroll.spec.js`, run by Desktop Build.
+
 ### Work order — worst overflow first, one panel per pull request
 
 | PR | Change | Removes |
@@ -262,7 +267,7 @@ B1 requires sign-off on the four-destination model before implementation.
 | --- | --- |
 | Hosted web | Vercel instant rollback to the prior deployment |
 | Extension | Unaffected during Phase A (`layoutMode: 'page'`) |
-| Desktop | Unaffected during Phase A (`layoutMode: 'page'`) |
+| Desktop | Contained since Q-025. Revert that commit and ship a new build |
 | Any single panel | `git revert` of that panel's PR; no other panel is touched |
 
 ## Local environment note

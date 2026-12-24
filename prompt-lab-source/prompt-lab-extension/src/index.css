@@ -943,7 +943,11 @@ textarea:disabled {
 }
 
 /* Dual Pane */
-.pl-dual-prompt-list { flex: 1 1 42%; }
+.pl-dual-prompt-list { flex: 1 1 42%; grid-auto-rows: max-content; }
+/* Short windows scroll the editor pane instead of clipping its toolbars. */
+.pl-dual-editor { overflow-y: auto; overscroll-behavior: contain; }
+.pl-dual-editor > * { flex-shrink: 0; }
+.pl-dual-editor > textarea { min-height: 9rem; flex: 1 0 9rem; }
 .pl-dual-title-field { display: grid; min-width: 0; flex: 1; gap: 0.2rem; }
 .pl-dual-title-field input { min-width: 0; border: 0; background: transparent; color: inherit; font: 1.35rem/1.2 'Instrument Serif', Georgia, serif; outline: none; }
 .pl-dual-title-field input:focus-visible { box-shadow: 0 2px 0 var(--pl-brand-ember); }
