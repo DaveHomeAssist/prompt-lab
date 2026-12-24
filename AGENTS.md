@@ -128,8 +128,9 @@ and PII. It's consumed via `src/piiScanner.js` (`scanSensitiveData`,
 `hooks/useSensitivePreflight.js` (Enhance, Compare), `hooks/useExecutionFlow.js`,
 `ChainRunnerPanel.jsx`, `App.jsx`, `lib/highlight/enhancePayload.js` (highlight
 Enhance). PR #338 (merged 2026-11-25) added modern key prefixes, `.env`
-SNAKE_CASE secrets and passphrases. Known open gap: a generic `api_key=` value
-with symbols such as `!` or `#` and no known prefix can still pass. The native
+SNAKE_CASE secrets and passphrases. Known open gaps: a key with no known
+prefix written after its label without `=` or `:`, and a quoted `api_key` value
+that contains a space, can still pass. The native
 iOS app compiles the same spec (`prompt-lab-source/shared/pii-patterns.json`)
 and holds Enhance until the user redacts or sends.
 

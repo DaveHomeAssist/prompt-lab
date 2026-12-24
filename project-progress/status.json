@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-22T07:04:47.000Z",
+  "snapshotAt": "2026-12-24T11:02:40.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,28 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "fece676e3b0e4f02fc26913a1773f44486659bc3",
+  "mainSha": "c19dfe1ae14f1c7414b7f7286dd4f652108e966d",
   "overall": "Acceptance incomplete",
-  "nextAction": "Keep the broader Enhance UX row In progress after #388. Resume Notion backlog writes when the Dec 20 hold lifts. Q-005 and Q-006 remain blocked on Dave. Draft #248 still holds unique unmerged folder-library work and was left open.",
+  "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave. The live Stripe webhook does not send charge.dispute.created, so dispute cancellation does not run; adding it needs Dave.",
   "evidence": [
+    {
+      "label": "Production waits for passing checks (Q-009)",
+      "state": "Verified",
+      "detail": "December 24, 2026: 34fe874e added the production-gate workflow, and Vercel Deployment Checks now requires it for Production (before: no checks configured). The gate failed on d980fcb0 and Vercel held that deployment. The gate passed on c19dfe1a and Vercel released it with no manual step. promptlab.tools itself was not reachable from the session for a revision check.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/51569740473"
+    },
+    {
+      "label": "Live Stripe webhook sends subscription events (Q-010)",
+      "state": "Verified",
+      "detail": "December 24, 2026: the enabled live endpoint for /api/billing/webhook was read back with customer.subscription.created and customer.subscription.updated already on, so nothing was changed. No live duplicate was triggered and no charge was made. charge.dispute.created is not enabled on it.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/blob/main/prompt-lab-source/docs/billing-policy.md"
+    },
+    {
+      "label": "Open High backlog rows rechecked (Q-011)",
+      "state": "Verified",
+      "detail": "December 24, 2026: ten open High rows were checked against 34fe874e. Two are fixed and ready to close, two closed through Q-009 and Q-010, two are still true (desktop scroll, desktop packaging), and four wait on Dave. Verdicts are at the top of each Notion page.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/blob/main/QUEUE.md"
+    },
     {
       "label": "Main fece676e after Q-001 and Q-002",
       "state": "Verified",
@@ -1020,7 +1038,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/3f0255fc8f44811d8794c092ba1bb88f",
       "inPlan": false,
-      "nextAction": "Complete Tauri deletion, provider-backed verdict and signed-in human acceptance; resolve the existing TC-A/B/C runner-semantics decision.",
+      "nextAction": "Choose TC-A, B or C for what a test case tests (Dave).",
       "verification": "2026-10-05 merge closeout: PR #127 merged as 09a52b0bea841c0ba81e4d2a2a5a9bcf0b248c99 after all 15 current PR check/status entries passed on abceb881f5a9c71f84b2f97fe2e38e7fcf1e5073. Required approvals: zero; review threads: none; mergeable/CLEAN rechecked immediately before SHA-pinned normal merge. Production dpl_CZVB48KnTJ3VgTCGUp3AEGb5MCko is READY at the merge SHA and assigned promptlab.tools. The first NSIS native cancellation run timed out waiting for a slow provider request; one isolated retry passed against unchanged source and installer. Original failure artifact and unconfirmed cause remain tracked on the desktop acceptance issue. Dominic validation: 1103 Vitest, 222 legacy Node, 21 tooling, four audits, build and two browser cases passed. Existing dev-only braces exception through 2026-11-05 was inherited unchanged from #129. Main post-merge CI is still running as of this update. Remaining: Tauri webview deletion, provider-backed verdict, signed-in live/human acceptance and TC-A/B/C decision. Keep In progress. Next: complete the Library Tests acceptance in supported shells and resolve the existing semantics decision; retire the dependency exception before expiry. Public /app/ and app-DSpBAESb.js returned HTTP 200; the production bundle contains Add Case. This is asset verification, not signed-in UI acceptance."
     },
     {
@@ -1672,6 +1690,18 @@
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
+      "id": "43f255fc8f448173a77dd62d69f2e572",
+      "title": "Imported collections can be briefly overwritten by the startup save",
+      "status": "Not started",
+      "severity": "Low",
+      "area": "Import",
+      "type": "Bug",
+      "url": "https://app.notion.com/43f255fc8f448173a77dd62d69f2e572",
+      "inPlan": false,
+      "nextAction": "Work Q-012 in QUEUE.md.",
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
       "id": "40b255fc8f448181994dcf7ad9aac5b2",
       "title": "Improve artwork picker design with native emoji selection and color coding",
       "status": "Done",
@@ -1814,6 +1844,18 @@
       "inPlan": false,
       "nextAction": "Obtain the remaining human/physical-touch and macOS interaction acceptance; keep In progress until the full contract passes.",
       "verification": "Pricing PR183 f9e6f60: Free JSON downloads/content and association checks passed at375/1440px in production39235873168; Pro collection gate retained. Parent stays In progress for existing human/physical/macOS acceptance. Earlier evidence retained: 2026-10-19: PR185/160176f fixture aligns with current Free gates. Four Library39212882244 cases and full Production39213547604 (9pass/5skip) passed; sessions revoked/read back. Current Free export/collection gates verified without fake entitlement; gated file export and folder removal not exercised. Search/reorder/import/restart associations pass. Independent pricing PR183 unchanged; later free-export policy reactivates file assertions. 2026-10-18: PR170 merged eda7142 and PR171 merged 4b9319b after all 16 checks passed on 934ad07. Candidate/merge source tree 42d5672a458e9b32a0e71df25635ab8cfb24c53d matches. All 10 returned exact-main runs passed, including Desktop 39182308915: MSI/NSIS/DEB/AppImage installed retention and macOS universal packaging. Extension 39182309041 passed 1195 shared, 223 legacy and 13 evaluator tests; six version regressions cover Windows CRLF. Scoped Production 39182361884 passed all four Library cases at 375/1440px with synthetic profiles and session cleanup. Vercel dpl_44KhvNRpp9Cj3qr5JGTxUisvstc1 READY exact 4b9319b; signed-in Library visibly reports 1.8.0-dev (4b9319b) and retains 15 personal prompts. All 32 Library browser, nine hosted and four desktop-shell checks passed on Dominic. Earlier failed runs 39178388110, 39178388142 and 39179694257 remain retained. Human/physical/macOS interaction and tagged-release acceptance remain open. No delegated subagents, real model calls, purchases or personal prompt edits."
+    },
+    {
+      "id": "43f255fc8f44810ca35fc6f908f9c9e0",
+      "title": "Long hosted Enhance runs are cut off and show raw JSON with a connection error",
+      "status": "Done",
+      "severity": "High",
+      "area": "Editor",
+      "type": "Bug",
+      "url": "https://app.notion.com/43f255fc8f44810ca35fc6f908f9c9e0",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
     },
     {
       "id": "402255fc8f448100b411f4a4a101b4a9",
@@ -1962,7 +2004,7 @@
     {
       "id": "43c255fc8f4481909ae8e5e28b259ce5",
       "title": "Nothing stops a failing commit from deploying to production",
-      "status": "Not started",
+      "status": "Done",
       "severity": "High",
       "area": "Background",
       "type": "Tech Debt",
@@ -2064,7 +2106,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/40b255fc8f4481c3a4eaddbc51035604",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Close under Q-007: both parts are on main.",
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
@@ -2388,7 +2430,7 @@
       "type": "Unknown",
       "url": "https://app.notion.com/42e255fc8f44804c8f76cf27dc180862",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Fix desktop page scroll under Q-025.",
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
@@ -2424,7 +2466,7 @@
       "type": "Security",
       "url": "https://app.notion.com/3f0255fc8f4481ed9dacfe608a61e14e",
       "inPlan": false,
-      "nextAction": "Keep this row In progress until the remaining PII acceptance on the Notion record is closed. #393 and #404 landed additional api_key redaction fixes.",
+      "nextAction": "Close under Q-007: the recorded api_key forms redact on main.",
       "verification": "2026-10-05 integration correction: PR #126 merged as 3a3d723; its code and regression tests are preserved in this merge. December 21, 2026: #393 merged as a3305997 and #404 merged as a9f4a674 for remaining colon/ampersand api_key leaks. The Notion row remains In progress. This refresh did not re-run PII acceptance."
     },
     {
@@ -2634,7 +2676,7 @@
     {
       "id": "424255fc8f44818ab1f2f17cb8eb2ff6",
       "title": "Two parallel checkouts can create duplicate Stripe subscriptions",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Unknown",
       "type": "Bug",

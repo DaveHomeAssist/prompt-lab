@@ -81,7 +81,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
-  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold.
+  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here.
 
 ### Phase 3 — Paid path
 
@@ -98,32 +98,32 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 
 Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in the Issue Backlog named in `AGENTS.md` section 9.
 
-- [ ] **Q-009** — Make production wait for passing checks before a `main` push goes live
-  - `status:` `claimed`
+- [x] **Q-009** — Make production wait for passing checks before a `main` push goes live
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-p1`
   - `claimed_at:` `2026-12-24T05:39:09-05:00`
   - `lease_until:` `2026-12-24T07:39:09-05:00`
   - `branch_or_pr:` `claude/project-thread-gilffi` (`34fe874e`)
   - `done_when:` A commit on `main` with a failing required check does not reach promptlab.tools, and a passing commit still goes live with no manual step. Both cases are shown with deployment evidence. The old and new Vercel settings are recorded in the notes.
-  - `notes:` Priority P1. Backlog row `43c255fc8f4481909ae8e5e28b259ce5`. Checked Dec 24: on `640ee3dd` Vercel reported at 00:19 UTC and `landing-gates` finished at 00:35 UTC, and `vercel.json` has no gate. Start with Vercel Deployment Checks (`https://vercel.com/docs/deployment-checks`), which keeps direct delivery and needs no PR rule. Confirm it is free on the current plan first; park as blocked if it costs money. Require only checks that run on every `main` push, because a path-filtered check that never starts could hold a deploy forever.
+  - `notes:` Priority P1. Backlog row `43c255fc8f4481909ae8e5e28b259ce5`. Checked Dec 24: on `640ee3dd` Vercel reported at 00:19 UTC and `landing-gates` finished at 00:35 UTC, and `vercel.json` has no gate. Start with Vercel Deployment Checks (`https://vercel.com/docs/deployment-checks`), which keeps direct delivery and needs no PR rule. Confirm it is free on the current plan first; park as blocked if it costs money. Require only checks that run on every `main` push, because a path-filtered check that never starts could hold a deploy forever. Done Dec 24. Vercel Deployment Checks, old: no checks configured. New: `production-gate` (GitHub) required for Production. No price or upgrade prompt appeared. Failing case: gate run `51568437742` failed on `d980fcb0` and Vercel did not release it. Passing case: gate run `51569740473` passed on `c19dfe1a` and Vercel released it with no manual step. Local on `34fe874e`: `test:api` 344 passed, `test:tooling` 32 passed, `docs:check` and `version:check` passed. promptlab.tools was not reachable from the session, so the evidence is Vercel deployment status.
 
-- [ ] **Q-010** — Confirm the live Stripe webhook sends subscription created and updated events
-  - `status:` `claimed`
+- [x] **Q-010** — Confirm the live Stripe webhook sends subscription created and updated events
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-p1`
   - `claimed_at:` `2026-12-24T05:44:20-05:00`
   - `lease_until:` `2026-12-24T07:44:20-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` The live endpoint for `/api/billing/webhook` is read back with `customer.subscription.created` and `customer.subscription.updated` enabled, the old and new event lists are recorded, and the duplicate-subscription backlog row is updated. No real charge is made.
-  - `notes:` Priority P1. Backlog row `424255fc8f44818ab1f2f17cb8eb2ff6`. The duplicate check is on `main` (`api/_lib/stripeBilling.js` L863) but only runs when Stripe sends these events, as `docs/billing-policy.md` L126-132 says. Needs Stripe dashboard access. Settings only: no price changes.
+  - `notes:` Priority P1. Backlog row `424255fc8f44818ab1f2f17cb8eb2ff6`. The duplicate check is on `main` (`api/_lib/stripeBilling.js` L863) but only runs when Stripe sends these events, as `docs/billing-policy.md` L126-132 says. Needs Stripe dashboard access. Settings only: no price changes. Done Dec 24. Live endpoint read through the Stripe API: enabled, URL `/api/billing/webhook`. Old and new event lists are the same, because both events were already on: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`. An older endpoint for the same URL is disabled. No setting changed, no charge made. Found: `charge.dispute.created` is not enabled, so the dispute cancellation in `docs/billing-policy.md` does not run; adding it needs Dave.
 
-- [ ] **Q-011** — Check the remaining High backlog rows against `main`
-  - `status:` `claimed`
+- [x] **Q-011** — Check the remaining High backlog rows against `main`
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-p1`
   - `claimed_at:` `2026-12-24T05:53:06-05:00`
   - `lease_until:` `2026-12-24T07:53:06-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Every open High row has a verdict of fixed, still true or needs Dave, each with a file line, test or live check as proof. Rows proven fixed are handed to Q-007 to close. No product code changes.
-  - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface.
+  - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface. Done Dec 24, checked on `34fe874e`; proof is at the top of each Notion row. Fixed, handed to Q-007 to close: `3f0255fc8f4481ed9dacfe608a61e14e`, `40b255fc8f4481c3a4eaddbc51035604`. Closed by Q-009 and Q-010: `43c255fc8f4481909ae8e5e28b259ce5`, `424255fc8f44818ab1f2f17cb8eb2ff6`. Still true: `42e255fc8f44804c8f76cf27dc180862` (queued as Q-025), `d39b7b5b076041de8718e4c2f1134422`. Needs Dave: `3f0255fc8f44811d8794c092ba1bb88f` (choose TC-A, B or C), `402255fc8f448180ba6aebfcf47cabdb` (login security on his own accounts), `be7baaee46ea4f01a3b69a78cb164225` (Terms review, Stripe renewal emails), `428255fc8f44813daf1adfeea8cb8d69` (TestFlight upload).
 
 - [ ] **Q-012** — Stop the startup save from overwriting freshly imported collections
   - `status:` `open`
