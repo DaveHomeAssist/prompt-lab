@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-24T11:02:40.000Z",
+  "snapshotAt": "2026-12-24T11:57:38.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "c19dfe1ae14f1c7414b7f7286dd4f652108e966d",
+  "mainSha": "e96e7eb0497149232882d091bc88e2ea5ef14f1d",
   "overall": "Acceptance incomplete",
   "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
   "evidence": [
+    {
+      "label": "Pro sign-up keeps the chosen plan (Q-008)",
+      "state": "Verified",
+      "detail": "December 24, 2026: bd77e4c3 keeps sign-up in the same card under the plan and price, then opens the upgrade window with that plan selected. Extension CI, Landing CI (with 14 new browser tests), API Safety, Version Consistency and Production Gate passed on that commit. Read back live at 1280 and 390 px for $9/month and $79/year; the page without a plan and with an invalid period is pixel-identical to before. Sign-in, email-link sign-up and a new Google account ran on the live code with a stand-in account service. No real account, social login or purchase was made.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/commit/bd77e4c35364bd3c7de3bae5e0b9fc88b22a52e8"
+    },
     {
       "label": "Production waits for passing checks (Q-009)",
       "state": "Verified",
@@ -2588,6 +2594,18 @@
       "inPlan": false,
       "nextAction": null,
       "verification": "PR350 merged 3e62991; post-merge Landing CI passed; live production acceptance on November 27."
+    },
+    {
+      "id": "440255fc8f44817dae42f0a418377965",
+      "title": "Signed-out Pro buyers lose the chosen plan when they sign up",
+      "status": "Done",
+      "severity": "High",
+      "area": "Layout",
+      "type": "UX",
+      "url": "https://app.notion.com/440255fc8f44817dae42f0a418377965",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
     },
     {
       "id": "424255fc8f4481799440c6e995601e09",

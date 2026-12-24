@@ -85,14 +85,14 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 
 ### Phase 3 — Paid path
 
-- [ ] **Q-008** — Keep the chosen Pro plan on screen through signed-out sign-in and sign-up
-  - `status:` `claimed`
+- [x] **Q-008** — Keep the chosen Pro plan on screen through signed-out sign-in and sign-up
+  - `status:` `done`
   - `claimed_by:` `claude:mickey`
   - `claimed_at:` `2026-12-24T04:51:00-05:00`
   - `lease_until:` `2026-12-24T06:51:00-05:00`
-  - `branch_or_pr:` `fix/pro-signin-plan-context`
+  - `branch_or_pr:` `fix/pro-signin-plan-context` (`bd77e4c3`)
   - `done_when:` A signed-out visitor who opens either Pro price sees that plan and price on the sign-in and sign-up screens at desktop and 390 px, the choice survives to the upgrade dialog, tests cover monthly, annual, no upgrade parameter and an invalid period, and the change is read back live.
-  - `notes:` Live on Dec 24: the Pro button shows the plan on sign-in, but Sign up leaves for `accounts.promptlab.tools/sign-up` with no plan and no return URL, and `?upgrade=pro&period=annual` without `source` shows the generic screen.
+  - `notes:` Live on Dec 24: the Pro button shows the plan on sign-in, but Sign up leaves for `accounts.promptlab.tools/sign-up` with no plan and no return URL, and `?upgrade=pro&period=annual` without `source` shows the generic screen. Done Dec 24 in `bd77e4c3`, backlog row `440255fc8f44817dae42f0a418377965`. Sign-up now happens in the same card under the plan and price, new Google and GitHub accounts choose a username there, and `source` is optional. Live at 1280 and 390 px: `$9/month` and `$79/year` show, and the page with no plan or an invalid period is pixel-identical to before. Extension CI, Landing CI (14 new tests in `pro-sign-in.spec.js`) and Production Gate passed. Sign-in, email-link sign-up and a new Google account reached the upgrade window with the plan selected on the live code with a stand-in account service. Not done: a real new account, a real social login or a real purchase.
 
 ### Phase 4 — Backlog work checked against `main` (`8617265c`) on Dec 24
 
