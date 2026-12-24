@@ -254,20 +254,20 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 ### Phase 5 — User journey audit (Dec 24)
 
 - [ ] **Q-026** — Open each template in the app from the templates page
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-templates`
+  - `claimed_at:` `2026-12-24T06:48:16-05:00`
+  - `lease_until:` `2026-12-24T08:48:16-05:00`
+  - `branch_or_pr:` `claude/project-thread-6xqe8i`
   - `done_when:` From `/templates/`, every template button opens the hosted app with that template's text loaded, signed out through sign-in as well as signed in. A test covers all 12 buttons and fails on the current links. The page wording is unchanged.
   - `notes:` Priority P1. Checked on `35d8bc7`: all 12 buttons in `prompt-lab-web/public/templates/index.html` link to plain `/app/`, so the template is dropped. The existing `#share=` payload already imports a prompt and `signInContext.js` keeps it through sign-in. Page claims are Q-034. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-027** — Put the Share link button where people can use it
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-templates`
+  - `claimed_at:` `2026-12-24T06:48:16-05:00`
+  - `lease_until:` `2026-12-24T08:48:16-05:00`
+  - `branch_or_pr:` `claude/project-thread-6xqe8i`
   - `done_when:` A saved prompt in the Library inspector has a Share link action that copies a link, opening that link in a fresh browser imports the same prompt, and a browser test covers the round trip on desktop and phone widths.
   - `notes:` Priority P1. Checked on `35d8bc7`: the only button is at `LibraryPanel.jsx` L467, and `App.jsx` L721 to 724 does not render that panel in Library view. It appeared on none of the screens checked. Opening a received link works. User journey audit, Dec 24, approved for the queue by Dave.
 
