@@ -281,7 +281,7 @@ export default function ComposerTab({ m, library, composerBlocks, setComposerBlo
 
         <div className={`flex ${pageScroll ? '' : 'flex-1 overflow-hidden'} gap-3 p-3 ${compact ? 'flex-col' : ''}`}>
           {showLibrary && (
-            <div className={`${compact ? 'min-h-0 max-h-56' : 'hidden'} rounded-xl border ${m.border} overflow-hidden`}>
+            <div className={`${compact ? 'min-h-0 max-h-56' : 'hidden'} rounded-xl border ${m.border} overflow-y-auto`}>
               <div className={`px-3 py-2 border-b ${m.border} shrink-0`}>
                 <p className={`text-xs font-semibold ${m.textSub} uppercase tracking-wider`}>Library</p>
                 <p className={`text-xs ${m.textMuted} mt-1`}>Start with pinned blocks, then reach for specialized prompts when the job gets more specific.</p>
@@ -310,7 +310,7 @@ export default function ComposerTab({ m, library, composerBlocks, setComposerBlo
                 </div>
                 <p className={`text-[11px] ${m.textMuted} mt-1 px-0.5`}>{filtered.length} of {library.length}</p>
               </div>
-              <div className="overflow-y-auto p-2 flex flex-col gap-3 h-full">
+              <div className="p-2 flex flex-col gap-3">
                 {renderLibraryList({ draggable: false })}
               </div>
             </div>

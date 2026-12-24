@@ -10,12 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // browser suite cannot: it pins the shell's height contract for all three
 // surfaces at once.
 //
-// Extension, desktop and hosted web all render the same `src/App.jsx`. Phase A
-// changes the hosted web shell to a viewport-locked container and must leave
-// the other two byte-identical, because a bad extension build waits on a Chrome
-// Web Store re-review to undo. That makes this a deliberate change detector:
-// when Phase A lands, update the `web` expectation *only*. If the extension or
-// desktop expectation fails, the blast radius escaped its intended surface.
+// Extension, desktop and hosted web all render the same `src/App.jsx`. Hosted
+// web and desktop use a viewport-locked container. The extension does not, and a
+// bad extension build waits on a Chrome Web Store re-review to undo. That makes
+// this a deliberate change detector: if the extension expectation fails, the
+// blast radius escaped its intended surface.
 
 const platform = vi.hoisted(() => ({ isExtension: true }));
 
@@ -256,11 +255,14 @@ describe('app shell height contract per surface', () => {
     expect(shell.className).not.toContain('min-h-screen');
   });
 
-  it('leaves the desktop shell on the unbounded document flow', () => {
+  it('binds the desktop shell to the viewport', () => {
     const shell = renderShell({ isExtension: false, webMode: false });
 
-    // Desktop is out of scope until hosted web has been proven in production.
-    expect(shell).toHaveClass('min-h-screen');
+    // Q-025. The desktop document is locked, so an unbounded shell hides
+    // everything below the first screen. The behavioural proof is
+    // prompt-lab-web/tests/desktop/desktop-scroll.spec.js.
+    expect(shell).toHaveClass('pl-shell-contained');
+    expect(shell).not.toHaveClass('min-h-screen');
   });
 
   it('binds the hosted web shell to the viewport', () => {

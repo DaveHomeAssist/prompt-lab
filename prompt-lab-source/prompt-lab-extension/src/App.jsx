@@ -213,13 +213,13 @@ export default function App({
   // 'contained' locks the shell to the viewport and scrolls inside it.
   // 'page' is the legacy document flow.
   //
-  // Hosted web is promoted first. Extension and desktop stay on 'page' until
-  // each is separately promoted, because a bad extension build waits on a
-  // Chrome Web Store re-review to undo. That keeps this change off the two
-  // surfaces that are slowest to roll back.
-  const layoutMode = isWeb ? 'contained' : 'page';
+  // Hosted web was promoted first and desktop followed (Q-025): its document is
+  // locked, so 'page' left everything below the first screen out of reach. The
+  // extension stays on 'page' until it is separately promoted, because a bad
+  // extension build waits on a Chrome Web Store re-review to undo.
+  const layoutMode = isExtension ? 'page' : 'contained';
   const contained = layoutMode === 'contained';
-  // Unchanged for extension (true) and desktop (false); only web flips.
+  // True for the extension only.
   // pageScroll is a LAYOUT decision only. Never pass it where a component needs
   // to know which surface it is on — see showLegacyRecover below.
   const pageScroll = !contained && isExtension;
@@ -1781,7 +1781,7 @@ export default function App({
         // Phase A3. In a contained shell the panel needs a bounded flex parent,
         // or ComposerTab's flex-1 grows to its content and <main> scrolls as one
         // block. This mirrors the Evaluate wrapper, which already scrolls
-        // panel-locally. Extension and desktop keep the bare wrapper unchanged.
+        // panel-locally. The extension keeps the bare wrapper unchanged.
         <div className={contained ? 'pl-tab-panel flex h-full min-h-0 flex-col overflow-hidden' : 'pl-tab-panel'}>
         <ComposerTab m={m} library={lib.library} composerBlocks={composerBlocks} setComposerBlocks={setComposerBlocks}
           addToComposer={addToComposer} notify={notify} copy={copy} onSendToEditor={sendComposerToEditor} onClear={clearComposer} onUndoClear={undoComposerClear} canUndoClear={Boolean(composerRecovery)} saveChain={saveComposerChain} compact={compact} pageScroll={pageScroll} profileSendRef={projectProfiles.sendRef} />
@@ -1809,7 +1809,9 @@ export default function App({
             role="tabpanel"
             id={`evaluate-panel-${runsView}`}
             aria-labelledby={`evaluate-tab-${runsView}`}
-            className={`min-h-0 flex-1 ${pageScroll ? '' : 'overflow-hidden'}`}
+            // The timeline and Compare keep their natural height, so this panel
+            // is their scroll container. Clipping it hid everything below the fold.
+            className={`min-h-0 flex-1 ${pageScroll ? '' : 'overflow-y-auto overscroll-contain'}`}
           >
             {runsView === 'compare' && canUseAbTesting
               ? <ABTestTab m={m} copy={copy} compact={compact} pageScroll={pageScroll} pinGoldenResponse={lib.pinGoldenResponse} {...abTest} />
