@@ -94,6 +94,154 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `done_when:` A signed-out visitor who opens either Pro price sees that plan and price on the sign-in and sign-up screens at desktop and 390 px, the choice survives to the upgrade dialog, tests cover monthly, annual, no upgrade parameter and an invalid period, and the change is read back live.
   - `notes:` Live on Dec 24: the Pro button shows the plan on sign-in, but Sign up leaves for `accounts.promptlab.tools/sign-up` with no plan and no return URL, and `?upgrade=pro&period=annual` without `source` shows the generic screen.
 
+### Phase 4 — Backlog work checked against `main` (`8617265c`) on Dec 24
+
+Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in the Issue Backlog named in `AGENTS.md` section 9.
+
+- [ ] **Q-009** — Make production wait for passing checks before a `main` push goes live
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A commit on `main` with a failing required check does not reach promptlab.tools, and a passing commit still goes live with no manual step. Both cases are shown with deployment evidence. The old and new Vercel settings are recorded in the notes.
+  - `notes:` Priority P1. Backlog row `43c255fc8f4481909ae8e5e28b259ce5`. Checked Dec 24: on `640ee3dd` Vercel reported at 00:19 UTC and `landing-gates` finished at 00:35 UTC, and `vercel.json` has no gate. Start with Vercel Deployment Checks (`https://vercel.com/docs/deployment-checks`), which keeps direct delivery and needs no PR rule. Confirm it is free on the current plan first; park as blocked if it costs money. Require only checks that run on every `main` push, because a path-filtered check that never starts could hold a deploy forever.
+
+- [ ] **Q-010** — Confirm the live Stripe webhook sends subscription created and updated events
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The live endpoint for `/api/billing/webhook` is read back with `customer.subscription.created` and `customer.subscription.updated` enabled, the old and new event lists are recorded, and the duplicate-subscription backlog row is updated. No real charge is made.
+  - `notes:` Priority P1. Backlog row `424255fc8f44818ab1f2f17cb8eb2ff6`. The duplicate check is on `main` (`api/_lib/stripeBilling.js` L863) but only runs when Stripe sends these events, as `docs/billing-policy.md` L126-132 says. Needs Stripe dashboard access. Settings only: no price changes.
+
+- [ ] **Q-011** — Check the remaining High backlog rows against `main`
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Every open High row has a verdict of fixed, still true or needs Dave, each with a file line, test or live check as proof. Rows proven fixed are handed to Q-007 to close. No product code changes.
+  - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface.
+
+- [ ] **Q-012** — Stop the startup save from overwriting freshly imported collections
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The delayed collections save writes the current list, a regression test fails on the old code and passes on the new, and the extension suite plus `library-contract.spec.js` pass.
+  - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small.
+
+- [ ] **Q-013** — Add a content security policy to the hosted pages that have none
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Every hosted HTML page either has a policy with `script-src` and `connect-src` or a written reason for an exception, a test fails when a new page lacks one, and `/mobile/`, `/tools`, `/templates/` and `/prototypes/` still work with no console violations.
+  - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag.
+
+- [ ] **Q-014** — Move highlight capture and paste off the desktop main thread
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `highlight_accept` and the shortcut capture run their waits and keystrokes off the main thread, the busy flag still blocks a second run, `cargo test` passes, and the Desktop Build workflow is green on all three systems.
+  - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run.
+
+- [ ] **Q-015** — Draft privacy and landing wording that matches telemetry being on
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Exact before and after text for each affected line is on the backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
+  - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that.
+
+- [ ] **Q-016** — Share one KV client and one env reader across the API
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` One KV helper with a timeout serves billing, proxy, telemetry and desktop-token, one `readStringEnv` replaces the six copies, each caller keeps its current failure behavior, and `test:api` and `test:sync` pass.
+  - `notes:` Priority P3. Backlog rows `424255fc8f448151a9d7ccd4e58355f1` and `424255fc8f4481799440c6e995601e09`. Checked Dec 24: six `readStringEnv` copies with two signatures remain, and the KV calls in `desktop-token.js` have no timeout. This touches billing code, so wait until Q-008 is done.
+
+- [ ] **Q-017** — Move the billing origin rules into the shared origin helper
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `isAllowedCorsOrigin` is gone from `stripeBilling.js`, billing uses `allowedOrigins.js` with explicit options, the same origins are accepted and refused as before, and `test:api` passes.
+  - `notes:` Priority P3. Backlog row `424255fc8f4481a4a364d010f8627c90`. Checked Dec 24: both policies still exist. Do this after Q-016 because both edit `stripeBilling.js`.
+
+- [ ] **Q-018** — Show the build date beside the version and revision
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The header and Settings show version, build date and short revision, two builds from different commits show different labels, a release build shows no `-dev`, and screenshots cover desktop, 390 px and side-panel width.
+  - `notes:` Priority P3. Backlog row `405255fc8f4481aeb2bce32e01f19771`. Approved by Dave in D-017 (D-INT-6), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 6. Checked Dec 24: Settings shows the revision, but `buildIdentity.js` has no date and the header has no version label.
+
+- [ ] **Q-019** — Retire Dual Pane and send its routes to Write
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Dual Pane is gone from navigation and the command palette, old Dual Pane routes and saved view state open Write with the draft intact, the Enhance split pane is unchanged, and extension and hosted app tests pass.
+  - `notes:` Priority P3. Backlog row `405255fc8f4481e0998dcf99824e8bd2`. Approved by Dave in D-017 (D-INT-2) once Scratch beside Write shipped, and `ScratchSidePanel.jsx` is now mounted in `App.jsx`. `navigationRegistry.js` L26 and L192 still list Dual Pane.
+
+- [ ] **Q-020** — Write the current menu manifest and a reorganization proposal
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `docs/CURRENT_MENU_SYSTEM.md` lists every visible menu control on `main` with its location, purpose and route, and a separate proposal gives a keep, move, merge or remove call with a reason for each. No menu changes ship.
+  - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal.
+
+- [ ] **Q-021** — Bring the release gates and project report up to 1.9.0
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `RELEASE_GATES.md` is re-verified against current `main` with `node scripts/release-gates.mjs` output recorded, `CURRENT_PROJECT_REPORT.md` is refreshed or archived with its links fixed, and `docs:check` passes.
+  - `notes:` Priority P2. Backlog row `43c255fc8f4481b2b2f4f1f99cdff54d`. Checked Dec 24: the gates file was last verified Sep 4 on 1.7.1 and the report is from August. The Canonical Hub part of that row belongs to Q-007.
+
+- [ ] **Q-022** — Prepare the next release for Dave's go
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A change list since `v1.9.0`, a recommended version number, release-gate results and a list of open blockers are ready in one place. No version bump, tag, Release workflow run or store submission happens.
+  - `notes:` Priority P2. Depends on Q-021. Backlog row `43c255fc8f4481a38d67ec1a9beaa19b`. Checked Dec 24: 644 commits since `v1.9.0` and every version field still says 1.9.0. Extension and desktop users only get those changes through a release.
+
+- [ ] **Q-023** — Test ten favorite Active prompts and recommend which to approve
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Each of ten favorite Active prompts from different areas has pass criteria written first and three recorded runs (normal, messy, should fail or refuse) with input, output, model, date and verdict on its own `DB | Prompts` row, plus a recommendation. Dave approves; agents do not.
+  - `notes:` Priority P2. No code. Claude runs inside the session are fine. A paid provider needs Dave's yes on provider, run count and spend limit. Keep prompt text and results in Notion only, because this repository is public.
+
+- [ ] **Q-024** — Remove the retired `mobile.promptlab.tools` domain from Vercel if it is still attached
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The Vercel project's domain list is read before and after, `mobile.promptlab.tools` is not on it, `https://promptlab.tools/mobile/` still loads, and the backlog row is closed.
+  - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
