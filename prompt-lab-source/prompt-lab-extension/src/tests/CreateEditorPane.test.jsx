@@ -133,6 +133,15 @@ describe('CreateEditorPane', () => {
     expect(enhance).toHaveBeenNthCalledWith(2, undefined, { retryLarger: true });
   });
 
+  it('labels unreadable text from an interrupted response without calling it a network error', () => {
+    renderPane({
+      enhanced: '', streamPreview: 'Half an answer', loading: false,
+      error: { userMessage: 'Interrupted fixture', code: 'stream_interrupted', category: 'network', suggestions: [], actions: ['continue', 'retry'] },
+    });
+    expect(screen.getByText('The response stopped before it finished')).toBeInTheDocument();
+    expect(screen.queryByText(/Network error/)).not.toBeInTheDocument();
+  });
+
   it('saves the first draft without passing the click event as a Library entry', () => {
     const openSavePanel = vi.fn();
     renderPane({ raw: 'A first draft', currentEntry: null, enhanced: '', error: null, libraryCount: 0, evalRunCount: 0, openSavePanel });

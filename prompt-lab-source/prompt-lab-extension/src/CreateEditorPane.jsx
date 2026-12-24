@@ -39,6 +39,7 @@ function useMediaQuery(query) {
 
 function incompleteResponseHeading(error) {
   if (error?.code === 'output_truncated') return 'Response was cut off at the output limit';
+  if (error?.code === 'stream_interrupted') return 'The response stopped before it finished';
   if (error?.category === 'network') return 'Network error — the request did not finish';
   if (error?.code === 'parse_error') return 'Parse error — the response could not be read';
   if (error?.category === 'provider') return 'Provider error — the request failed';

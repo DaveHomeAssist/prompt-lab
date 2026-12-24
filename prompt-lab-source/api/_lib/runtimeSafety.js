@@ -52,6 +52,8 @@ function responseWithTimedBody(response, {
   controller,
   cleanup,
   getAbortError,
+  startSilence,
+  stopSilence,
 }) {
   if (!response.body) {
     cleanup();
@@ -70,7 +72,11 @@ function responseWithTimedBody(response, {
   const body = new ReadableStream({
     async pull(streamController) {
       try {
+        // Time only a read that is waiting on the upstream, so a slow client
+        // is not mistaken for a stalled provider.
+        startSilence();
         const result = await Promise.race([reader.read(), abortPromise]);
+        stopSilence();
         if (result.done) {
           finish();
           streamController.close();
@@ -97,9 +103,18 @@ function responseWithTimedBody(response, {
   });
 }
 
+/**
+ * fetch with a typed timeout.
+ *
+ * By default `timeoutMs` limits the whole exchange, body included. Pass
+ * `maxDurationMs` for a response that streams: `timeoutMs` then limits each
+ * silence (waiting for the response to start, then waiting for each chunk)
+ * and `maxDurationMs` limits the whole exchange.
+ */
 export async function fetchWithTimeout(input, init = {}, {
   service = 'External service',
   timeoutMs = 5000,
+  maxDurationMs = null,
 } = {}) {
   const controller = new AbortController();
   const upstreamSignal = init?.signal;
@@ -131,13 +146,25 @@ export async function fetchWithTimeout(input, init = {}, {
     upstreamSignal?.addEventListener?.('abort', forwardAbort, { once: true });
   }
 
-  const timeoutId = setTimeout(() => {
-    abort(new ExternalFetchTimeoutError(service, timeoutMs));
-  }, timeoutMs);
+  const abortAfter = (limitMs) => setTimeout(() => {
+    abort(new ExternalFetchTimeoutError(service, limitMs));
+  }, limitMs);
+  const streams = maxDurationMs != null;
+  const totalTimer = abortAfter(streams ? maxDurationMs : timeoutMs);
+  // A response nobody reads must not hold a Node process open for minutes.
+  if (streams) totalTimer.unref?.();
+  let silenceTimer;
+  const stopSilence = () => clearTimeout(silenceTimer);
+  const startSilence = () => {
+    stopSilence();
+    if (streams && !cleanedUp) silenceTimer = abortAfter(timeoutMs);
+  };
+  startSilence();
   const cleanup = () => {
     if (cleanedUp) return;
     cleanedUp = true;
-    clearTimeout(timeoutId);
+    clearTimeout(totalTimer);
+    stopSilence();
     upstreamSignal?.removeEventListener?.('abort', forwardAbort);
   };
 
@@ -149,11 +176,14 @@ export async function fetchWithTimeout(input, init = {}, {
       }),
       abortPromise,
     ]);
+    stopSilence();
     return responseWithTimedBody(response, {
       abortPromise,
       controller,
       cleanup,
       getAbortError: () => abortError,
+      startSilence,
+      stopSilence,
     });
   } catch (error) {
     cleanup();

@@ -32,8 +32,22 @@ for (const provider of ['anthropic', 'openai', 'openrouter']) {
   });
 
   it(`${provider}: rejects unexpected EOF after content`, async () => {
-    await expect(request(provider, vi.fn().mockResolvedValue(response([encode(delta(provider, 'Partial'))])))).rejects.toMatchObject({ category: 'network', partialText: 'Partial' });
+    await expect(request(provider, vi.fn().mockResolvedValue(response([encode(delta(provider, 'Partial'))])))).rejects.toMatchObject({ category: 'network', code: 'stream_interrupted', partialText: 'Partial' });
   });
+
+  // Chrome, Firefox and Safari each word a broken body differently.
+  for (const message of ['network error', 'Error in input stream', 'Load failed']) {
+    it(`${provider}: reports a connection that breaks after content as interrupted (${message})`, async () => {
+      let reads = 0;
+      const body = new ReadableStream({ pull(controller) {
+        reads += 1;
+        if (reads === 1) controller.enqueue(encode(delta(provider, 'Partial')));
+        else controller.error(new TypeError(message));
+      } });
+      await expect(request(provider, vi.fn().mockResolvedValue({ ok: true, body })))
+        .rejects.toMatchObject({ code: 'stream_interrupted', partialText: 'Partial' });
+    });
+  }
 
   it(`${provider}: distinguishes malformed complete events from partial frames`, async () => {
     await expect(request(provider, vi.fn().mockResolvedValue(response([encode(delta(provider, 'Partial') + 'data: {broken}\n\n')])))).rejects.toMatchObject({ status: 502, partialText: 'Partial' });

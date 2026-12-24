@@ -823,6 +823,167 @@ test('proxy keeps the Anthropic timeout active after streaming headers arrive', 
   assert.equal(upstreamAborted, true);
 });
 
+// An upstream SSE body the test feeds by hand, plus the abort the proxy sends.
+function manualStream() {
+  const encoder = new TextEncoder();
+  const stream = { aborted: false, controller: null };
+  stream.send = (text) => stream.controller.enqueue(encoder.encode(text));
+  stream.fetch = async (_url, init) => {
+    init.signal.addEventListener('abort', () => { stream.aborted = true; }, { once: true });
+    return new Response(new ReadableStream({
+      start(controller) { stream.controller = controller; },
+    }), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+  return stream;
+}
+
+const settleReads = () => new Promise((resolve) => setImmediate(resolve));
+
+for (const target of [
+  {
+    label: 'Anthropic',
+    targetUrl: 'https://api.anthropic.com/v1/messages',
+    headers: { 'x-api-key': 'user-key', 'anthropic-version': '2023-06-01' },
+    model: 'claude-sonnet-4-6',
+  },
+  {
+    label: 'OpenAI',
+    targetUrl: 'https://api.openai.com/v1/chat/completions',
+    headers: { authorization: 'Bearer user-key' },
+    model: 'gpt-4o-mini',
+  },
+]) {
+  const streamRequest = () => makeRequest({
+    targetUrl: target.targetUrl,
+    headers: target.headers,
+    body: {
+      model: target.model,
+      max_tokens: 8192,
+      stream: true,
+      messages: [{ role: 'user', content: 'hello' }],
+    },
+  });
+
+  test(`${target.label}: an answer that keeps streaming past 55 seconds finishes`, async (t) => {
+    const upstream = manualStream();
+    globalThis.fetch = upstream.fetch;
+    const handler = await loadHandler();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const response = await handler(streamRequest());
+    assert.equal(response.status, 200);
+    const text = response.text();
+    text.catch(() => {});
+    for (let second = 0; second < 150; second += 30) {
+      upstream.send(`data: ${second}\n\n`);
+      await settleReads();
+      t.mock.timers.tick(30_000);
+      await settleReads();
+    }
+    assert.equal(upstream.aborted, false);
+    upstream.controller.close();
+    assert.equal(await text, 'data: 0\n\ndata: 30\n\ndata: 60\n\ndata: 90\n\ndata: 120\n\n');
+  });
+
+  test(`${target.label}: a stream that goes silent for 55 seconds is stopped`, async (t) => {
+    const upstream = manualStream();
+    globalThis.fetch = upstream.fetch;
+    const handler = await loadHandler();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const response = await handler(streamRequest());
+    const text = response.text();
+    text.catch(() => {});
+    upstream.send('data: first\n\n');
+    await settleReads();
+    t.mock.timers.tick(54_000);
+    await settleReads();
+    assert.equal(upstream.aborted, false);
+    t.mock.timers.tick(1_000);
+    await assert.rejects(text, (error) => error?.code === 'EXTERNAL_FETCH_TIMEOUT');
+    assert.equal(upstream.aborted, true);
+  });
+
+  test(`${target.label}: a stream that never ends is stopped before the platform limit`, async (t) => {
+    const upstream = manualStream();
+    globalThis.fetch = upstream.fetch;
+    const handler = await loadHandler();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const response = await handler(streamRequest());
+    const text = response.text();
+    text.catch(() => {});
+    let elapsed = 0;
+    while (!upstream.aborted && elapsed < 400_000) {
+      upstream.send('data: more\n\n');
+      await settleReads();
+      t.mock.timers.tick(10_000);
+      elapsed += 10_000;
+      await settleReads();
+    }
+    await assert.rejects(text, (error) => error?.code === 'EXTERNAL_FETCH_TIMEOUT');
+    assert.ok(elapsed > 60_000, `stopped after ${elapsed}ms`);
+    assert.ok(elapsed < 300_000, `stopped after ${elapsed}ms`);
+  });
+
+  test(`${target.label}: a request that never answers times out at 55 seconds`, async (t) => {
+    let aborted = false;
+    globalThis.fetch = async (_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        aborted = true;
+        reject(init.signal.reason);
+      }, { once: true });
+    });
+    const handler = await loadHandler();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const pending = handler(streamRequest());
+    await settleReads();
+    t.mock.timers.tick(54_000);
+    await settleReads();
+    assert.equal(aborted, false);
+    t.mock.timers.tick(1_000);
+    const response = await pending;
+    assert.equal(response.status, 504);
+    assert.match(await response.text(), /timed out after 55000ms/i);
+  });
+}
+
+test('a slow reader does not count as a stalled upstream', async (t) => {
+  const upstream = manualStream();
+  globalThis.fetch = upstream.fetch;
+  const handler = await loadHandler();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const response = await handler(makeRequest({
+    headers: { 'x-api-key': 'user-key', 'anthropic-version': '2023-06-01' },
+  }));
+  upstream.send('data: first\n\n');
+  upstream.send('data: second\n\n');
+  await settleReads();
+  // Nothing has read the response yet, so no upstream read is waiting.
+  t.mock.timers.tick(120_000);
+  await settleReads();
+  assert.equal(upstream.aborted, false);
+  upstream.controller.close();
+  assert.equal(await response.text(), 'data: first\n\ndata: second\n\n');
+});
+
+test('cancelling a long stream still aborts the upstream request', async (t) => {
+  const upstream = manualStream();
+  globalThis.fetch = upstream.fetch;
+  const handler = await loadHandler();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const response = await handler(makeRequest({
+    headers: { 'x-api-key': 'user-key', 'anthropic-version': '2023-06-01' },
+  }));
+  const reader = response.body.getReader();
+  for (let second = 0; second < 90; second += 30) {
+    upstream.send('data: more\n\n');
+    await reader.read();
+    t.mock.timers.tick(30_000);
+    await settleReads();
+  }
+  assert.equal(upstream.aborted, false);
+  await reader.cancel();
+  assert.equal(upstream.aborted, true);
+});
+
 const ownerKeys = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const ownerJwk = { ...ownerKeys.publicKey.export({ format: 'jwk' }), kid: 'owner-test-key', alg: 'RS256' };
 const ownerIssuer = 'https://clerk.owner.example.test';
@@ -1020,6 +1181,24 @@ test('a stream that ends without its closing usage keeps its reservation', async
   const second = await handler(shared());
   assert.equal(second.status, 429);
   assert.equal((await second.json()).code, HostedLimitCode.DEMO);
+});
+
+test('a stream stopped for silence keeps its reservation', async (t) => {
+  budgetEnv({ ipDaily: '0.02' });
+  const upstream = manualStream();
+  globalThis.fetch = upstream.fetch;
+  const handler = await loadHandler();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const first = await handler(shared());
+  assert.equal(first.status, 200);
+  const text = first.text();
+  text.catch(() => {});
+  upstream.send(`data: ${JSON.stringify({ type: 'message_start', message: { usage: { input_tokens: 10, output_tokens: 1 } } })}\n\n`);
+  await settleReads();
+  t.mock.timers.tick(55_000);
+  await assert.rejects(text);
+  assert.equal(upstream.aborted, true);
+  assert.equal((await handler(shared())).status, 429);
 });
 
 test('a non-streamed shared-key response settles from its JSON usage', async () => {

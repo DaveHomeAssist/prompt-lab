@@ -81,6 +81,9 @@ async function readTextStream(stream, { onChunk, parser, signal }) {
   let completed = false;
   let model = null;
   let stopReason = null;
+  // True while waiting on the transport: a failure there is a broken stream,
+  // not an error the provider reported.
+  let interrupted = false;
 
   const mergeUsage = (next) => {
     if (!next) return;
@@ -119,7 +122,9 @@ async function readTextStream(stream, { onChunk, parser, signal }) {
   try {
     checkAbort(signal);
     while (true) {
+      interrupted = true;
       const { value, done } = await reader.read();
+      interrupted = false;
       checkAbort(signal);
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
@@ -128,10 +133,14 @@ async function readTextStream(stream, { onChunk, parser, signal }) {
     buffer += decoder.decode();
     if (buffer) consume(parser(buffer, true));
     checkAbort(signal);
-    if (!completed) throw new Error('Provider stream terminated before its completion event.');
+    if (!completed) {
+      interrupted = true;
+      throw new Error('Provider stream terminated before its completion event.');
+    }
     return { text: fullText, usage, model, stopReason };
   } catch (error) {
     error.partialText = fullText;
+    if (interrupted) error.interrupted = true;
     error.usage = usage;
     await reader.cancel().catch(() => {});
     throw error;

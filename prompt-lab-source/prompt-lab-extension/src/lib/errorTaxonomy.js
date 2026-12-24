@@ -230,6 +230,28 @@ export function networkError(source, detail) {
   });
 }
 
+/**
+ * An answer that stopped arriving partway: a timeout, a dropped stream or a
+ * lost connection. The client cannot tell which, so the copy names none.
+ */
+export function streamInterruptedError(source, detail) {
+  return new AppError({
+    category: ErrorCategory.NETWORK,
+    userMessage: 'The response stopped before it finished. The text that arrived is kept.',
+    debugMessage: detail || `Stream interrupted for ${source}`,
+    retryable: true,
+    source,
+    code: 'stream_interrupted',
+    recovery: {
+      suggestions: [
+        'Continue asks the model to finish from where the text stopped.',
+        'Try Again sends the whole prompt again.',
+      ],
+      actions: ['continue', 'retry'],
+    },
+  });
+}
+
 export function providerError(source, status, detail, userMsg) {
   return new AppError({
     category: ErrorCategory.PROVIDER,
@@ -338,6 +360,10 @@ export function normalizeError(err, source = 'unknown') {
   }
   if (msg.includes('not valid json') || msg.includes('missing an enhanced prompt')) {
     return parseResponseError(rawMessage);
+  }
+  // Set by readTextStream. Without text, the causes below still apply.
+  if (err?.interrupted === true && err.partialText) {
+    return streamInterruptedError(source, rawMessage);
   }
 
   // Hosted proxy limits carry an explicit code. Classify them before the
