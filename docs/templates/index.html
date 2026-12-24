@@ -936,6 +936,16 @@ prompt: <span class="hl3">Write a personalized</span>
     });
   }
 
+  // Each app link carries its own template in the #share= format the app
+  // already imports (encodeShare in prompt-lab-extension/src/promptUtils.js).
+  document.querySelectorAll('.template-card').forEach(card => {
+    const bytes = new TextEncoder().encode(JSON.stringify({
+      title: card.querySelector('.card-title').textContent.trim(),
+      original: card.querySelector('.card-preview').textContent.trim(),
+    }));
+    card.querySelector('a.card-btn').hash = 'share=' + btoa(String.fromCharCode(...bytes));
+  });
+
   function copyTemplate(btn) {
     const preview = btn.closest('.template-card').querySelector('.card-preview');
     const text = preview.innerText;

@@ -2,7 +2,8 @@ import { Fragment, memo, useEffect, useState } from 'react';
 import ProBadge from './ProBadge.jsx';
 import Ic from './icons';
 import { getVersionCount } from './lib/promptSchema.js';
-import { extractVars, looksSensitive } from './promptUtils';
+import { extractVars } from './promptUtils';
+import { confirmShare } from './lib/shareLink.js';
 import TagChip from './TagChip';
 import TestCasesPanel from './TestCasesPanel';
 import MarkdownPreview from './MarkdownPreview';
@@ -461,8 +462,7 @@ const LibraryPanel = memo(function LibraryPanel({
                     <button type="button" onClick={() => sendToABTest(entry, 'a')} className={`ui-control px-2 py-1 rounded ${m.btn} ${m.textAlt} text-xs transition-colors flex items-center gap-1`}><Ic n="FlaskConical" size={11} />Compare A{compareLocked && <ProBadge />}</button>
                     <button type="button" onClick={() => sendToABTest(entry, 'b')} className={`ui-control px-2 py-1 rounded ${m.btn} ${m.textAlt} text-xs transition-colors flex items-center gap-1`}><Ic n="FlaskConical" size={11} />Compare B{compareLocked && <ProBadge />}</button>
                     <button type="button" onClick={() => {
-                      if ((looksSensitive(entry.original) || looksSensitive(entry.enhanced) || looksSensitive(entry.notes))
-                        && !window.confirm('This shared link may include sensitive content. Continue?')) return;
+                      if (!confirmShare(entry)) return;
                       lib.setShareId(p => p === entry.id ? null : entry.id);
                     }} className={`ui-control px-2 py-1 rounded ${m.btn} ${m.textAlt} text-xs transition-colors flex items-center gap-1`}><Ic n="Share2" size={11} />Share link</button>
                     <button type="button" onClick={() => { lib.setRenamingId(entry.id); lib.setRenameValue(entry.title); }} className={`ui-control px-2 py-1 rounded ${m.btn} ${m.textAlt} text-xs transition-colors`}>Rename</button>

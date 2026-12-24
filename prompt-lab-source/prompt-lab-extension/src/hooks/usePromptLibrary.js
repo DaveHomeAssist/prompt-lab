@@ -1,7 +1,8 @@
 import { reconcileFolders, mergeFolders } from '../lib/collectionFolders.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION, DEFAULT_LIBRARY_SEEDS } from '../constants.js';
-import { encodeShare, looksSensitive } from '../promptUtils.js';
+import { looksSensitive } from '../promptUtils.js';
+import { buildShareUrl } from '../lib/shareLink.js';
 import {
   createPromptEntry,
   getVersionCount,
@@ -1371,11 +1372,7 @@ export default function usePromptLibrary(notify) {
     reader.readAsText(file);
   };
 
-  const getShareUrl = entry => {
-    if (!entry) return null;
-    const code = encodeShare(entry);
-    return code ? `${window.location.origin}${window.location.pathname}#share=${code}` : null;
-  };
+  const getShareUrl = entry => buildShareUrl(entry);
 
   const starterLibraries = useMemo(
     () => getStarterLibraries(loadedStarterPackIds),

@@ -110,6 +110,38 @@ describe('LibraryWorkspace', () => {
     expect(inspector).toHaveTextContent('Handoff');
   });
 
+  it('copies a share link for the selected prompt from the inspector', () => {
+    const lib = makeLib({ getShareUrl: vi.fn(() => 'https://promptlab.tools/app/#share=abc') });
+    const { callbacks } = renderLibrary({ lib });
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share link' }));
+    expect(lib.getShareUrl).toHaveBeenCalledWith(entries[0]);
+    expect(callbacks.copy).toHaveBeenCalledWith('https://promptlab.tools/app/#share=abc', 'Share link copied');
+  });
+
+  it('asks before sharing a prompt with sensitive content and copies nothing when declined', () => {
+    const secret = { ...entries[0], notes: 'api_key: fake-value' };
+    const lib = makeLib({ library: [secret], filtered: [secret], getShareUrl: vi.fn(() => 'https://promptlab.tools/app/#share=abc') });
+    const { callbacks } = renderLibrary({ lib });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Favorite prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share link' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(callbacks.copy).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Share link' }));
+    expect(callbacks.copy).toHaveBeenCalledOnce();
+    confirm.mockRestore();
+  });
+
+  it('does not offer a share link for a deleted prompt', () => {
+    renderLibrary();
+    fireEvent.click(screen.getByRole('button', { name: /Recently Deleted/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Deleted prompt' }));
+    expect(screen.getByRole('button', { name: 'Restore prompt' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share link' })).not.toBeInTheDocument();
+  });
+
   it('offers search, status filtering, visible filter chips, sort, and one clear action', () => {
     const { lib } = renderLibrary();
 

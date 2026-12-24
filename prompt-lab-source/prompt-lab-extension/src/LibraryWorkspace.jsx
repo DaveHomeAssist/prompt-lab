@@ -28,6 +28,7 @@ import TestCasesPanel from './TestCasesPanel.jsx';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import useDialogA11y from './hooks/useDialogA11y.js';
 import { extractVars, wordDiff } from './promptUtils.js';
+import { confirmShare } from './lib/shareLink.js';
 import usePersistedState from './usePersistedState.js';
 import PanelResizer, { clampWidth } from './PanelResizer.jsx';
 import { INSPECTOR_WIDTH, LIBRARY_DRAWER_WIDTH, inspectorMaxWidth } from './lib/sidePane.js';
@@ -1022,6 +1023,7 @@ export default function LibraryWorkspace({
             <button type="button" className="pl-secondary-button" onClick={() => addToComposer?.(selected)}>Composer</button>
             <button type="button" className="pl-secondary-button" onClick={() => sendToABTest?.(selected)}>Compare{compareLocked && <ProBadge />}</button>
             <button type="button" className="pl-secondary-button" onClick={() => copy(entryText(selected), undefined, promptCopyOptions(selected))}>Copy</button>
+            <button type="button" className="pl-secondary-button" onClick={() => { if (confirmShare(selected)) copy(lib.getShareUrl(selected), 'Share link copied'); }}>Share link</button>
             <button type="button" className="pl-icon-button" onClick={() => lib.setFavorite(selected.id)} aria-label={`${selected.favorite ? 'Unfavorite' : 'Favorite'} prompt`} aria-pressed={Boolean(selected.favorite)} title={selected.favorite ? 'Remove from favorites' : 'Add to favorites'}><Ic n="Star" size={14} /></button>
             <button type="button" className="pl-icon-button" onClick={() => lib.duplicateEntry(selected.id)} aria-label="Duplicate prompt" title="Duplicate prompt"><Ic n="CopyPlus" size={14} /></button>
             <button type="button" className="pl-icon-button" onClick={() => { const deleted = lib.del(selected.id); if (deleted !== false) setSelectedId(null); }} aria-label="Move prompt to Recently Deleted" title="Move to Recently Deleted"><Ic n="Trash2" size={14} /></button>
