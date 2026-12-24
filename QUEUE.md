@@ -99,10 +99,10 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in the Issue Backlog named in `AGENTS.md` section 9.
 
 - [ ] **Q-009** — Make production wait for passing checks before a `main` push goes live
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-p1`
+  - `claimed_at:` `2026-12-24T05:39:09-05:00`
+  - `lease_until:` `2026-12-24T07:39:09-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` A commit on `main` with a failing required check does not reach promptlab.tools, and a passing commit still goes live with no manual step. Both cases are shown with deployment evidence. The old and new Vercel settings are recorded in the notes.
   - `notes:` Priority P1. Backlog row `43c255fc8f4481909ae8e5e28b259ce5`. Checked Dec 24: on `640ee3dd` Vercel reported at 00:19 UTC and `landing-gates` finished at 00:35 UTC, and `vercel.json` has no gate. Start with Vercel Deployment Checks (`https://vercel.com/docs/deployment-checks`), which keeps direct delivery and needs no PR rule. Confirm it is free on the current plan first; park as blocked if it costs money. Require only checks that run on every `main` push, because a path-filtered check that never starts could hold a deploy forever.
