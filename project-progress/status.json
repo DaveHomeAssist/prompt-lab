@@ -11,7 +11,7 @@
   },
   "mainSha": "c19dfe1ae14f1c7414b7f7286dd4f652108e966d",
   "overall": "Acceptance incomplete",
-  "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave. The live Stripe webhook does not send charge.dispute.created, so dispute cancellation does not run; adding it needs Dave.",
+  "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
   "evidence": [
     {
       "label": "Production waits for passing checks (Q-009)",
@@ -22,7 +22,7 @@
     {
       "label": "Live Stripe webhook sends subscription events (Q-010)",
       "state": "Verified",
-      "detail": "December 24, 2026: the enabled live endpoint for /api/billing/webhook was read back with customer.subscription.created and customer.subscription.updated already on, so nothing was changed. No live duplicate was triggered and no charge was made. charge.dispute.created is not enabled on it.",
+      "detail": "December 24, 2026: the enabled live endpoint for /api/billing/webhook was read back with customer.subscription.created and customer.subscription.updated already on, so those were left alone. charge.dispute.created was missing and was added with Dave's approval, then read back. No live duplicate or dispute was triggered and no charge was made.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/blob/main/prompt-lab-source/docs/billing-policy.md"
     },
     {

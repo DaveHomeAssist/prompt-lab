@@ -114,8 +114,7 @@ If cancellation fails, the webhook answers 5xx so that Stripe redelivers the
 event.
 
 The production webhook endpoint must be subscribed to `charge.dispute.created`
-for this to run. Adding that event is a Stripe configuration change and needs
-explicit owner approval.
+for this to run. The owner approved it and it was added on December 24, 2026.
 
 ### Duplicate subscriptions are canceled
 
