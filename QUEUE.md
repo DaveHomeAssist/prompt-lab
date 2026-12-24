@@ -83,6 +83,17 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
   - `notes:` blocked by Dec 20 Notion write hold; resume once Dave lifts Notion write pause.
 
+### Phase 3 — Paid path
+
+- [ ] **Q-008** — Keep the chosen Pro plan on screen through signed-out sign-in and sign-up
+  - `status:` `claimed`
+  - `claimed_by:` `claude:mickey`
+  - `claimed_at:` `2026-12-24T04:51:00-05:00`
+  - `lease_until:` `2026-12-24T06:51:00-05:00`
+  - `branch_or_pr:` `fix/pro-signin-plan-context`
+  - `done_when:` A signed-out visitor who opens either Pro price sees that plan and price on the sign-in and sign-up screens at desktop and 390 px, the choice survives to the upgrade dialog, tests cover monthly, annual, no upgrade parameter and an invalid period, and the change is read back live.
+  - `notes:` Live on Dec 24: the Pro button shows the plan on sign-in, but Sign up leaves for `accounts.promptlab.tools/sign-up` with no plan and no return URL, and `?upgrade=pro&period=annual` without `source` shows the generic screen.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
