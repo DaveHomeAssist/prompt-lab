@@ -242,14 +242,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The Vercel project's domain list is read before and after, `mobile.promptlab.tools` is not on it, `https://promptlab.tools/mobile/` still loads, and the backlog row is closed.
   - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access.
 
-- [ ] **Q-025** — Make desktop app screens scroll again
-  - `status:` `claimed`
+- [x] **Q-025** — Make desktop app screens scroll again
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-scroll`
   - `claimed_at:` `2026-12-24T06:09:35-05:00`
   - `lease_until:` `2026-12-24T08:09:35-05:00`
-  - `branch_or_pr:` `claude/project-thread-pnj709`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/410`
   - `done_when:` Write, Library, Compose, Dual Pane and Evaluate reach their last control by wheel and keyboard in the desktop build at 1100x800 and 360x600, a test fails on the old shell and passes on the new one, the hosted app and extension layouts are unchanged, and Desktop Build is green.
-  - `notes:` Priority P1. Backlog row `42e255fc8f44804c8f76cf27dc180862`. Reproduced Dec 24 on `34fe874e` in the built desktop bundle in Chromium: at 1100x720 with 50 long prompts the Library is 5,370 px taller than the window and nothing scrolls. `prompt-lab-desktop/index.html` sets `body { overflow: hidden }`, while `App.jsx` L221 keeps desktop on the `page` layout (`min-h-screen`), which needs the document to scroll. The hosted app uses `contained` and scrolls. Moving desktop to `contained` is the likely fix. Not yet checked in an installed app. Needs a PR for the macOS and Windows builds.
+  - `notes:` Priority P1. Backlog row `42e255fc8f44804c8f76cf27dc180862`. Reproduced Dec 24 on `34fe874e` in the built desktop bundle in Chromium: at 1100x720 with 50 long prompts the Library is 5,370 px taller than the window and nothing scrolls. `prompt-lab-desktop/index.html` sets `body { overflow: hidden }`, while `App.jsx` L221 keeps desktop on the `page` layout (`min-h-screen`), which needs the document to scroll. The hosted app uses `contained` and scrolls. Moving desktop to `contained` is the likely fix. Not yet checked in an installed app. Needs a PR for the macOS and Windows builds. Done Dec 24: merged at `3256b96e`. `tests/desktop/desktop-scroll.spec.js` fails 10 of 14 cases on the old code and passes 14 of 14 on the new; Desktop Build now runs it. macOS, Windows and Linux builds, package acceptance, Landing CI and Production Gate passed. Layout exception to `done_when`: Evaluate, the narrow Compose library and the short Dual Pane editor clipped their content on the hosted app too, and now scroll there. Landing CI needed one re-run for an unrelated save-timing test. Not checked: scrolling in an installed app or in the signed-in live app. Installed apps need a new release (Q-038).
 
 ### Phase 5 — User journey audit (Dec 24)
 

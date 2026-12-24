@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-24T12:38:09.000Z",
+  "snapshotAt": "2026-12-24T12:41:21.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "3256b96ef6f14ba8358deb89559abf869d5a8090",
+  "mainSha": "04a6a903cf2868104c22653441a3039c5b1615b2",
   "overall": "Acceptance incomplete",
-  "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
+  "nextAction": "Reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
   "evidence": [
+    {
+      "label": "Desktop workspaces scroll to their last control (Q-025)",
+      "state": "Verified",
+      "detail": "December 24, 2026: PR 410 merged as 3256b96e. A wheel and keyboard test on the built desktop bundle at 1100x800 and 360x600 fails 10 of 14 cases on the old code and passes 14 of 14 on the new. macOS, Windows and Linux builds and Production Gate passed, and the fixed code is in the live hosted bundle. Not checked: an installed desktop app or the signed-in live app. Installed apps need a new release.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/410"
+    },
     {
       "label": "Templates open in the app and prompts can be shared (Q-026, Q-027)",
       "state": "Verified",
@@ -2436,14 +2442,14 @@
     {
       "id": "42e255fc8f44804c8f76cf27dc180862",
       "title": "Scroll broken on desktop",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Layout",
       "type": "Unknown",
       "url": "https://app.notion.com/42e255fc8f44804c8f76cf27dc180862",
       "inPlan": false,
-      "nextAction": "Fix desktop page scroll under Q-025.",
-      "verification": "Notion disposition only; not independently re-audited in this refresh."
+      "nextAction": null,
+      "verification": "PR 410 merged 3256b96e; desktop scroll test and Production Gate passed December 24."
     },
     {
       "id": "32d255fc8f448108880edaf71b679a42",
