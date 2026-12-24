@@ -271,6 +271,168 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` A saved prompt in the Library inspector has a Share link action that copies a link, opening that link in a fresh browser imports the same prompt, and a browser test covers the round trip on desktop and phone widths.
   - `notes:` Priority P1. Checked on `35d8bc7`: the only button is at `LibraryPanel.jsx` L467, and `App.jsx` L721 to 724 does not render that panel in Library view. It appeared on none of the screens checked. Opening a received link works. User journey audit, Dec 24, approved for the queue by Dave.
 
+- [ ] **Q-028** — Draft landing and privacy wording that matches account sync being on
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Exact before and after text for each affected line is on a backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
+  - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-029** — Give the browser extension an install path or stop promoting it
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Either a public page takes a new visitor from no extension to an installed one, or public pages no longer send visitors to extension setup. The path matches Dave's choice.
+  - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-030** — Create `USER_JOURNEYS.md` with users, journeys and proof
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `prompt-lab-source/docs/USER_JOURNEYS.md` lists the five invented users, labelled as invented, and all 21 journeys with action, expected outcome, result, proof and date last checked. Results are rechecked on the commit that adds it, and `docs:check` passes.
+  - `notes:` Priority P1. Documentation. No current repository document states who the users are or which journeys pass. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-031** — Make `USER_JOURNEYS.md` the source for journey status
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The project record points to `USER_JOURNEYS.md` for journey status, the older navigation map is marked as history with its content kept, and both changes are read back.
+  - `notes:` Priority P1. Documentation. Depends on Q-030. The map lists 56 flows, was last updated Nov 17 and has no current pass or fail. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-032** — Correct account sync status in `AGENTS.md` and the sync design
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `AGENTS.md` section 3 and `prompt-lab-source/docs/ACCOUNT_SYNC_DESIGN.md` separate the code default from production, state that production sync is on with the date and evidence, and `docs:check` passes.
+  - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-033** — State the daily free limit and decide how it is counted
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The approved limit is stated on the public pricing text before sign up, hosted runs are counted as Dave chose, and API tests cover two accounts behind one address and one account on two addresses.
+  - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-034** — Correct the claims on the templates page
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Template count, account requirement and model claims on `/templates/` match the product, in wording Dave approved, and `test:landing` passes.
+  - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-035** — Replace the default shortcuts and hide personal starter libraries
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A new user sees shortcuts for varied jobs, libraries written for Dave's own projects are not offered to everyone, and existing saved prompts are untouched.
+  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-036** — Remove personal machine names from the Ollama address list
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The Ollama endpoint list offers only generic addresses and a custom address, a saved custom address still works, and a test checks the shipped list.
+  - `notes:` Priority P2. `lib/providerRegistry.js` L73 to 77. Do not repeat the names in commits, screenshots or notes. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-037** — Label the mobile prototype or take it out of the sitemap
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `/mobile/` is either clearly labelled as sample data or absent from the sitemap, matching Dave's choice, and the page still loads.
+  - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-038** — Link the desktop installers from the site
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The landing page links working installers for each supported system from a release that contains the Q-025 fix, in wording Dave approved.
+  - `notes:` Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-039** — Rewrite the public guide to match the current app
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A full draft of `guide.html` matches the current modes, models, buttons, Chat, sync and free limits, with each step checked in the app, and is ready for Dave to approve. Nothing is published before that.
+  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-040** — Add web setup, provider keys and limits to the setup page
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A draft of `setup.html` covers web sign in, adding a provider key and the free limits as well as the extension, and is ready for Dave to approve. Nothing is published before that.
+  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-041** — Measure feature health again or archive its page
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `prompt-lab-source/docs/feature-health-dashboard.md` either has every row measured on a named current commit, or is marked archived with inbound links updated. `docs:check` passes.
+  - `notes:` Priority P2. Documentation. It was measured Aug 9 on `8d3b23c` and calls itself stale. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-042** — Interview five real people about their journeys
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Five interviews are recorded without personal details, and the invented users in `USER_JOURNEYS.md` are replaced or corrected from them.
+  - `notes:` Priority P2. Documentation. Needs Dave: choose and contact the people. An agent can prepare the interview guide. Depends on Q-030. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-043** — Reduce the first screen to one box and one button
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The design Dave approved is live, provider, model and mode options are folded away but reachable, Refine is visible without scrolling at 390 px wide, and browser tests pass.
+  - `notes:` Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-044** — Add an in-app Help link, then text and CSV import
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Help is reachable from the app and opens the guide, and text and CSV files import into Library with a preview before saving. Existing JSON import tests still pass.
+  - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-045** — Archive the old sprint plan and implementation plan
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `prompt-lab-source/docs/next-3-sprints-plan.md` and `IMPLEMENTATION_PLAN.md` are marked archived, neither claims to be active, inbound links still work, and `docs:check` passes.
+  - `notes:` Priority P3. Documentation. The sprint plan still says its status is active. User journey audit, Dec 24, approved for the queue by Dave.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
