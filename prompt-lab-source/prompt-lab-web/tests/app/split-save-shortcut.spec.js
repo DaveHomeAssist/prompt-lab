@@ -63,9 +63,21 @@ test('a stale tab cannot replace a newer saved body by changing Favorite', async
 });
 
 test('a stale editor retains its draft and can save a separate copy after another tab saves', async ({ page, context }) => {
+  // As above: a tab's startup write must land before the concurrent edit.
+  await context.addInitScript(() => {
+    window.__splitSaveReadyWrites = 0;
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      const result = setItem.call(this, key, value);
+      if (key === 'pl2-library' && Array.isArray(JSON.parse(value)?.[0]?.versions)) window.__splitSaveReadyWrites += 1;
+      return result;
+    };
+  });
   await prepare(page, true);
+  await expect.poll(() => page.evaluate(() => window.__splitSaveReadyWrites)).toBeGreaterThan(0);
   const stale = await context.newPage();
   await prepare(stale, true);
+  await expect.poll(() => stale.evaluate(() => window.__splitSaveReadyWrites)).toBeGreaterThan(0);
   await page.getByLabel('Dual pane prompt editor').fill(NEW);
   await page.getByLabel('Dual pane prompt editor').press('Control+s');
   await expect.poll(async () => (await readLibrary(page))[0]?.enhanced).toBe(NEW);

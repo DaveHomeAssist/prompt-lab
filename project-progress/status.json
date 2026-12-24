@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-24T11:57:38.000Z",
+  "snapshotAt": "2026-12-24T12:38:09.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "e96e7eb0497149232882d091bc88e2ea5ef14f1d",
+  "mainSha": "3256b96ef6f14ba8358deb89559abf869d5a8090",
   "overall": "Acceptance incomplete",
   "nextAction": "Fix desktop page scroll (Q-025) and reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
   "evidence": [
+    {
+      "label": "Templates open in the app and prompts can be shared (Q-026, Q-027)",
+      "state": "Verified",
+      "detail": "December 24, 2026: d252edad gives all 12 template buttons their own template and adds Share link to the Library inspector. Live since Production Gate passed on 3256b96e: 12 of 12 template links match, the signed-out screen returns to the chosen template (stand-in account service), and the share button is in the live bundle. Browser tests open every template and round-trip a shared prompt at 1280 and 390 px. No real account was used.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/commit/d252edadef68334225c27d15c6fc76c11b145618"
+    },
     {
       "label": "Pro sign-up keeps the chosen plan (Q-008)",
       "state": "Verified",
@@ -2882,6 +2888,30 @@
       "inPlan": false,
       "nextAction": "Slice 7: write the code-grounded menu manifest, then a reorganization proposal for approval.",
       "verification": "Backlog row created 2026-10-26 from the October intake brief; not started."
+    },
+    {
+      "id": "440255fc8f4481d4a1a3cafb9c7a0766",
+      "title": "Template buttons open the app without the template",
+      "status": "Done",
+      "severity": "High",
+      "area": "Import",
+      "type": "UX",
+      "url": "https://app.notion.com/440255fc8f4481d4a1a3cafb9c7a0766",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "440255fc8f44816581d7c7b25a9f8691",
+      "title": "Share link button is not reachable in the Library",
+      "status": "Done",
+      "severity": "High",
+      "area": "Library",
+      "type": "UX",
+      "url": "https://app.notion.com/440255fc8f44816581d7c7b25a9f8691",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
     }
   ]
 }
