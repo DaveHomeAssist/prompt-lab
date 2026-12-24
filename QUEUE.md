@@ -117,10 +117,10 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Backlog row `424255fc8f44818ab1f2f17cb8eb2ff6`. The duplicate check is on `main` (`api/_lib/stripeBilling.js` L863) but only runs when Stripe sends these events, as `docs/billing-policy.md` L126-132 says. Needs Stripe dashboard access. Settings only: no price changes.
 
 - [ ] **Q-011** — Check the remaining High backlog rows against `main`
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-p1`
+  - `claimed_at:` `2026-12-24T05:53:06-05:00`
+  - `lease_until:` `2026-12-24T07:53:06-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Every open High row has a verdict of fixed, still true or needs Dave, each with a file line, test or live check as proof. Rows proven fixed are handed to Q-007 to close. No product code changes.
   - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface.
@@ -241,6 +241,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `branch_or_pr:` `none`
   - `done_when:` The Vercel project's domain list is read before and after, `mobile.promptlab.tools` is not on it, `https://promptlab.tools/mobile/` still loads, and the backlog row is closed.
   - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access.
+
+- [ ] **Q-025** — Make desktop app screens scroll again
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Write, Library, Compose, Dual Pane and Evaluate reach their last control by wheel and keyboard in the desktop build at 1100x800 and 360x600, a test fails on the old shell and passes on the new one, the hosted app and extension layouts are unchanged, and Desktop Build is green.
+  - `notes:` Priority P1. Backlog row `42e255fc8f44804c8f76cf27dc180862`. Reproduced Dec 24 on `34fe874e` in the built desktop bundle in Chromium: at 1100x720 with 50 long prompts the Library is 5,370 px taller than the window and nothing scrolls. `prompt-lab-desktop/index.html` sets `body { overflow: hidden }`, while `App.jsx` L221 keeps desktop on the `page` layout (`min-h-screen`), which needs the document to scroll. The hosted app uses `contained` and scrolls. Moving desktop to `contained` is the likely fix. Not yet checked in an installed app. Needs a PR for the macOS and Windows builds.
 
 ## Scope and deferred items
 
