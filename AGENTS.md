@@ -62,7 +62,7 @@ Root (`prompt-lab-source/package.json`):
 | `npm run dev` / `npm run build` / `npm test` | Proxies to the extension package |
 | `npm run test:api` | `node --test` over the 29 API, billing, Clerk, CSP, Vercel and telemetry test files named in that script |
 | `npm run test:landing` | Landing, pricing-copy, Terms and Stripe-price tests |
-| `npm run test:tooling` | Runtime contract, workspace audit, desktop fixture server |
+| `npm run test:tooling` | Runtime contract, workspace audit, desktop fixture server, production gate |
 | `npm run test:sync` | Supabase DB tests + sync webhook, desktop token bridge, sync-preflight tests, no-Supabase-in-bundle checks |
 | `npm run sync:preflight` | Read-only Account Sync rollout check (`scripts/sync-preflight.mjs`). Does not enable sync. Don't run it against production unless Dave asks |
 | `npm run test:version` / `npm run version:check` | Versioning tests / every distributed version matches |
@@ -262,6 +262,7 @@ GitHub ruleset `protect-default-branch` (18819485) was active on 2026-12-15. Its
 |---|---|---|
 | Merge Gate | `merge-gate` | every PR |
 | Version Consistency | `version-consistency` | every PR |
+| Production Gate | `production-gate` | never. Runs on every `main` push and waits for API Safety, Version Consistency, Landing CI and Extension CI |
 | API Safety | `production-api-safety` (`npm run test:api`) | every PR (no path filter) |
 | Extension CI | `test-and-build` | extension, contracts, supabase, `api/sync`, sync-preflight scripts |
 | Desktop Build | `extension-tests`, `desktop-build` (`macos-latest` universal, `ubuntu-22.04`, `windows-latest`), `alternate-package-acceptance` (NSIS, AppImage) | `prompt-lab-desktop/**`, `prompt-lab-extension/src/**`, `contracts/promptlab-library-v2.json` |
@@ -273,6 +274,13 @@ GitHub ruleset `protect-default-branch` (18819485) was active on 2026-12-15. Its
 
 Release (`workflow_dispatch` only), Production Smoke (scheduled, job `smoke`),
 Deploy GitHub Pages, and Notion Docs Agent are not PR gates.
+
+Vercel Deployment Checks holds each production deployment until
+`production-gate` passes on its commit. The gate reads the newest run of each
+watched workflow on that commit or an ancestor, so a docs-only push cannot
+release an earlier commit whose checks failed. If a check was flaky, re-run it,
+then re-run Production Gate. Never use Force Promote to skip a red gate. Renaming
+the job means updating the Vercel project setting too.
 
 Rules:
 

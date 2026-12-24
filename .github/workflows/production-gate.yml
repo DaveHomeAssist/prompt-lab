@@ -1,0 +1,36 @@
+name: Production Gate
+
+# Vercel Deployment Checks holds production until the `production-gate` job passes.
+# Keep the job name and keep this free of path filters: a push that never starts
+# this job would never go live.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  production-gate:
+    name: production-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+
+    steps:
+      - name: Checkout with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: prompt-lab-source/.nvmrc
+
+      - name: Wait for the checks that guard production
+        run: node prompt-lab-source/scripts/production-gate.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
