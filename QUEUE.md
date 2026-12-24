@@ -251,6 +251,26 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Write, Library, Compose, Dual Pane and Evaluate reach their last control by wheel and keyboard in the desktop build at 1100x800 and 360x600, a test fails on the old shell and passes on the new one, the hosted app and extension layouts are unchanged, and Desktop Build is green.
   - `notes:` Priority P1. Backlog row `42e255fc8f44804c8f76cf27dc180862`. Reproduced Dec 24 on `34fe874e` in the built desktop bundle in Chromium: at 1100x720 with 50 long prompts the Library is 5,370 px taller than the window and nothing scrolls. `prompt-lab-desktop/index.html` sets `body { overflow: hidden }`, while `App.jsx` L221 keeps desktop on the `page` layout (`min-h-screen`), which needs the document to scroll. The hosted app uses `contained` and scrolls. Moving desktop to `contained` is the likely fix. Not yet checked in an installed app. Needs a PR for the macOS and Windows builds.
 
+### Phase 5 — User journey audit (Dec 24)
+
+- [ ] **Q-026** — Open each template in the app from the templates page
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` From `/templates/`, every template button opens the hosted app with that template's text loaded, signed out through sign-in as well as signed in. A test covers all 12 buttons and fails on the current links. The page wording is unchanged.
+  - `notes:` Priority P1. Checked on `35d8bc7`: all 12 buttons in `prompt-lab-web/public/templates/index.html` link to plain `/app/`, so the template is dropped. The existing `#share=` payload already imports a prompt and `signInContext.js` keeps it through sign-in. Page claims are Q-034. User journey audit, Dec 24, approved for the queue by Dave.
+
+- [ ] **Q-027** — Put the Share link button where people can use it
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A saved prompt in the Library inspector has a Share link action that copies a link, opening that link in a fresh browser imports the same prompt, and a browser test covers the round trip on desktop and phone widths.
+  - `notes:` Priority P1. Checked on `35d8bc7`: the only button is at `LibraryPanel.jsx` L467, and `App.jsx` L721 to 724 does not render that panel in Library view. It appeared on none of the screens checked. Opening a received link works. User journey audit, Dec 24, approved for the queue by Dave.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
