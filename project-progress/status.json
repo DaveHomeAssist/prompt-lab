@@ -52,7 +52,7 @@
     {
       "label": "Main fece676e after Q-001 and Q-002",
       "state": "Verified",
-      "detail": "December 22, 2026: origin/main is fece676e3b0e4f02fc26913a1773f44486659bc3 after merge of PR #406. PR #388 merged earlier the same day as b02d6880. Live Notion Issue Backlog query returned 168 unique rows; display fields matched the previous snapshot (124 Done, 19 In progress, 25 Not started). Notion writes remain on the Dec 20 hold, so backlog rows were read and not patched. At snapshot time, GitHub check-runs on fece676e showed version-consistency, production-api-safety, markdown-lint, docs-links, and Pages deploy successful; landing-gates, test-and-build, and extension-tests were still in progress. This refresh did not wait for those remaining jobs.",
+      "detail": "December 22, 2026: origin/main is fece676e3b0e4f02fc26913a1773f44486659bc3 after merge of PR #406. PR #388 merged earlier the same day as b02d6880. Live Notion Issue Backlog query returned 168 unique rows; display fields matched the previous snapshot (124 Done, 19 In progress, 25 Not started). Backlog rows were read and not patched in this refresh. At snapshot time, GitHub check-runs on fece676e showed version-consistency, production-api-safety, markdown-lint, docs-links, and Pages deploy successful; landing-gates, test-and-build, and extension-tests were still in progress. This refresh did not wait for those remaining jobs.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/commit/fece676e3b0e4f02fc26913a1773f44486659bc3"
     },
     {
