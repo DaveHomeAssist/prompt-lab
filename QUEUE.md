@@ -145,14 +145,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Every hosted HTML page either has a policy with `script-src` and `connect-src` or a written reason for an exception, a test fails when a new page lacks one, and `/mobile/`, `/tools`, `/templates/` and `/prototypes/` still work with no console violations.
   - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag. Done Dec 26. All 28 hosted pages carry a policy and there are no exceptions. `landingPageCsp.test.mjs` fails if a page lacks one. `page-csp.spec.js` opens the 14 pages with no violation and proves each blocks a request to an unknown host; the built pages were also opened with real React, Babel and Chart.js copies. Static pages keep `'unsafe-inline'` for scripts, like the existing ones, so the main gain is where a page can send data.
 
-- [ ] **Q-014** — Move highlight capture and paste off the desktop main thread
-  - `status:` `claimed`
+- [x] **Q-014** — Move highlight capture and paste off the desktop main thread
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:46:39-05:00`
   - `lease_until:` `2026-12-26T04:46:39-05:00`
-  - `branch_or_pr:` `claude/project-thread-a76xfx`
+  - `branch_or_pr:` `main` (PR 411, `b4769e3b`)
   - `done_when:` `highlight_accept` and the shortcut capture run their waits and keystrokes off the main thread, the busy flag still blocks a second run, `cargo test` passes, and the Desktop Build workflow is green on all three systems.
-  - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run.
+  - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run. Done 2026-12-26: merged with every PR check green, including the macOS, Windows and Linux desktop builds.
 
 - [x] **Q-015** — Draft privacy and landing wording that matches telemetry being on
   - `status:` `done`
@@ -190,14 +190,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The header and Settings show version, build date and short revision, two builds from different commits show different labels, a release build shows no `-dev`, and screenshots cover desktop, 390 px and side-panel width.
   - `notes:` Priority P3. Backlog row `405255fc8f4481aeb2bce32e01f19771`. Approved by Dave in D-017 (D-INT-6), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 6. Checked Dec 24: Settings shows the revision, but `buildIdentity.js` has no date and the header has no version label. Dec 26: `1.9.0-dev · Dec 26 · 5572cf3` shows in Settings and in the header's More menu at every size, and inline in the header from 1600 px. Narrower headers have no spare width, and a Nov 23 change had removed the version to keep them on one row. A release build shows no `-dev`. Checked at 320, 390, 480 (side panel), 1280, 1440, 1600 and 1920 px.
 
-- [ ] **Q-019** — Retire Dual Pane and send its routes to Write
-  - `status:` `claimed`
+- [x] **Q-019** — Retire Dual Pane and send its routes to Write
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T03:08:21-05:00`
   - `lease_until:` `2026-12-26T05:08:21-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` Dual Pane is gone from navigation and the command palette, old Dual Pane routes and saved view state open Write with the draft intact, the Enhance split pane is unchanged, and extension and hosted app tests pass.
-  - `notes:` Priority P3. Backlog row `405255fc8f4481e0998dcf99824e8bd2`. Approved by Dave in D-017 (D-INT-2) once Scratch beside Write shipped, and `ScratchSidePanel.jsx` is now mounted in `App.jsx`. `navigationRegistry.js` L26 and L192 still list Dual Pane.
+  - `notes:` Priority P3. Backlog row `405255fc8f4481e0998dcf99824e8bd2`. Approved by Dave in D-017 (D-INT-2) once Scratch beside Write shipped, and `ScratchSidePanel.jsx` is now mounted in `App.jsx`. `navigationRegistry.js` L26 and L192 still list Dual Pane. Done 2026-12-26: Dual Pane removed, /split links settle on Write, save safety tests moved to Write. Also fixed Write saving old text beside an edited plain prompt.
 
 - [ ] **Q-020** — Write the current menu manifest and a reorganization proposal
   - `status:` `open`
@@ -456,11 +456,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. See Notion prompt-lab/Q-047 for Daybreak details.
 
 - [ ] **Q-048** — Check mobile prompts before provider requests
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:38:09-05:00`
+  - `lease_until:` `2026-12-26T05:38:09-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Mobile checks the final payload and cancels unsafe sends before any network call.
   - `notes:` Priority P1. See Notion prompt-lab/Q-048 for Daybreak details.
 
