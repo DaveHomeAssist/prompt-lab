@@ -95,8 +95,11 @@ test('S-24: the tawny bridge iframe inside the apex sees partitioned (empty) sto
   await serveProductionOrigins(context, baseURL);
   await seedFirstParty(context, TAWNY, [prompt('tawny-1', 'Saved on tawny')]);
   await seedFirstParty(context, WWW, [prompt('www-1', 'Saved on www')]);
+  // A bare apex page holds the frames: the bridge's own policy blocks other origins' frames.
+  const host = `${APEX}/s24-frame-host`;
+  await context.route(host, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>S-24 frame host</title>' }));
   const page = await context.newPage();
-  await page.goto(`${APEX}${BRIDGE}`);
+  await page.goto(host);
   const readFrame = async (origin) => {
     await page.evaluate((src) => new Promise((resolve) => {
       const frame = document.createElement('iframe');
