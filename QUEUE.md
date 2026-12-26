@@ -155,11 +155,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run.
 
 - [ ] **Q-015** — Draft privacy and landing wording that matches telemetry being on
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:09:53-05:00`
+  - `lease_until:` `2026-12-26T04:09:53-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Exact before and after text for each affected line is on the backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
   - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that.
 
@@ -274,11 +274,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Checked on `35d8bc7`: the only button is at `LibraryPanel.jsx` L467, and `App.jsx` L721 to 724 does not render that panel in Library view. It appeared on none of the screens checked. Opening a received link works. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 24 in `d252edad`, backlog row `440255fc8f44816581d7c7b25a9f8691`. The Library inspector copies a link that imports the same prompt in a fresh browser, tested at 1280 and 390 px. Links made in the extension or desktop app point at `promptlab.tools`. The button is in the live bundle. Not done: a signed-in production run, or the installed extension and desktop app, which need the next release. Local checks for both: 2,282 unit, 237 node, 344 API, 75 landing, 32 tooling, 170 hosted app, 25 landing and 48 extension browser tests passed.
 
 - [ ] **Q-028** — Draft landing and privacy wording that matches account sync being on
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:09:53-05:00`
+  - `lease_until:` `2026-12-26T04:09:53-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Exact before and after text for each affected line is on a backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
   - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave.
 
