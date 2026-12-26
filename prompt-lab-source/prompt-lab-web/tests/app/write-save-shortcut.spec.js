@@ -86,6 +86,7 @@ test('a stale editor retains its draft and can save a separate copy after anothe
   await expect(stale.getByTestId('library-save-error')).toContainText('newer version');
   await expect(stale.getByTestId('prompt-input')).toHaveValue(draft);
   expect((await readLibrary(stale))[0]).toEqual(saved);
+  await stale.getByLabel('More result actions').click();
   await stale.getByRole('button', { name: 'Save as new prompt', exact: true }).click();
   await expect.poll(async () => (await readLibrary(stale)).length).toBe(2);
   expect((await readLibrary(stale)).find(row => row.id === saved.id)).toEqual(saved);

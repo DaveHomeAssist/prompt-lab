@@ -132,6 +132,7 @@ function renderPersistenceFlow({
     const [enhancedState, setEnhanced] = useState(enhanced);
     const [variants, setVariants] = useState(initialVariants);
     const [notes, setNotes] = useState(initialNotes);
+    const [resultMeta, setResultMeta] = useState(null);
     const [enhMode, setEnhMode] = useState('balanced');
     const [composerBlocks, setComposerBlocks] = useState([]);
 
@@ -143,11 +144,13 @@ function renderPersistenceFlow({
         enhanced: enhancedState,
         variants,
         notes,
+        resultMeta,
         enhMode,
         setRaw,
         setEnhanced,
         setVariants,
         setNotes,
+        setResultMeta,
         setEnhMode,
         setComposerBlocks,
       },
@@ -628,32 +631,37 @@ describe('usePersistenceFlow', () => {
 describe('a prompt saved without a refined result', () => {
   // The Library keeps its copy-ready body in `enhanced`, so it equals `original`.
   const plain = makeEntry({ original: 'Old text', enhanced: 'Old text' });
+  const edit = async (entry, text) => {
+    const view = renderPersistenceFlow({ entry });
+    await act(async () => { await view.result.current.loadEntry(entry); });
+    act(() => view.result.current.setRaw(text));
+    return view;
+  };
 
-  it('opens with no result, so an edit is what gets saved as the copy-ready body', async () => {
-    const { result, doSave } = renderPersistenceFlow({ entry: plain });
-    await act(async () => { await result.current.loadEntry(plain); });
-    expect(result.current.raw).toBe('Old text');
-    expect(result.current.enhanced).toBe('');
-    act(() => result.current.setRaw('New text'));
+  it('saves an edit as both the source and the copy-ready body', async () => {
+    const { result, doSave } = await edit(plain, 'New text');
+    expect(result.current.enhanced).toBe('New text');
     await act(async () => { await result.current.doSave(); });
-    expect(doSave.mock.lastCall[0]).toMatchObject({ raw: 'New text', enhanced: '' });
+    expect(doSave.mock.lastCall[0]).toMatchObject({ raw: 'New text', enhanced: 'New text' });
   });
 
-  it('keeps a result that belongs to a run, or that has variants, even when the text matches', async () => {
-    for (const kept of [
+  it('leaves a result alone when it came from a run, has variants, or differs from its source', async () => {
+    for (const refined of [
       makeEntry({ original: 'Same', enhanced: 'Same', resultMeta: { runId: 'run-1' } }),
       makeEntry({ original: 'Same', enhanced: 'Same', variants: [{ id: 'v1', label: 'Other', content: 'Other wording' }] }),
+      makeEntry({ original: 'Source', enhanced: 'Same' }),
     ]) {
-      const { result } = renderPersistenceFlow({ entry: kept });
-      await act(async () => { await result.current.loadEntry(kept); });
+      const { result } = await edit(refined, 'New text');
       expect(result.current.enhanced).toBe('Same');
     }
   });
 
-  it('keeps a result that differs from its source', async () => {
-    const refined = makeEntry();
-    const { result } = renderPersistenceFlow({ entry: refined });
-    await act(async () => { await result.current.loadEntry(refined); });
-    expect(result.current.enhanced).toBe('Enhanced text');
+  it('keeps the result of the next prompt when it matches the text just left', async () => {
+    const view = renderPersistenceFlow({ entry: plain });
+    await act(async () => { await view.result.current.loadEntry(plain); });
+    const next = makeEntry({ id: 'next-prompt', original: 'Rough idea', enhanced: 'Old text' });
+    await act(async () => { await view.result.current.loadEntry(next); });
+    expect(view.result.current.raw).toBe('Rough idea');
+    expect(view.result.current.enhanced).toBe('Old text');
   });
 });

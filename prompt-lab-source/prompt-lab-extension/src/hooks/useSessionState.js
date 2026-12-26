@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sessionGet, sessionSet } from '../lib/platform.js';
-import { savedResult } from '../lib/enhancementResult.js';
 import { readGenerationOptions, restoreEditorMode } from '../lib/generationOptions.js';
 
 const SESSION_KEY = 'pl2-session';
@@ -23,11 +22,10 @@ export function useSessionRestore(setters) {
     sessionGet(SESSION_KEY, (s) => {
       if (!s) { setRestored(true); return; }
       if ('raw' in s) setters.setRaw(s.raw);
-      const result = savedResult(s);
-      if ('enhanced' in s) setters.setEnhanced(result.enhanced);
+      if ('enhanced' in s) setters.setEnhanced(s.enhanced);
       if ('variants' in s) setters.setVariants(s.variants);
       if ('notes' in s) setters.setNotes(s.notes);
-      if ('resultMeta' in s && typeof setters.setResultMeta === 'function') setters.setResultMeta(result.resultMeta);
+      if ('resultMeta' in s && typeof setters.setResultMeta === 'function') setters.setResultMeta(s.resultMeta);
       if ('tab' in s && !hasExplicitRoute(routeAtMount)) setters.setTab(s.tab);
       if ('enhMode' in s) setters.setEnhMode(restoreEditorMode(s.enhMode, readGenerationOptions()));
       if ('editingId' in s && typeof setters.setEditingId === 'function') setters.setEditingId(s.editingId || null);

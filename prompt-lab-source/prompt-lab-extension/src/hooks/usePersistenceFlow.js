@@ -8,7 +8,7 @@ import { decodePackShare } from '../lib/packExport.js';
 import { importPresetPack } from '../lib/presetImport.js';
 import { linkEvalRunToPrompt } from '../experimentStore.js';
 import { createSaveReceipt } from '../lib/promptLifecycle.js';
-import { normalizeResultMeta, savedResult } from '../lib/enhancementResult.js';
+import { normalizeResultMeta } from '../lib/enhancementResult.js';
 import { normalizeFollowUpOrigin } from '../lib/followUpProvenance.js';
 import { linkScratchNoteToPrompt } from '../lib/sourceLink.js';
 import { profileSaveStamp } from '../lib/projectProfiles.js';
@@ -117,6 +117,26 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     editingId, editingVersionId, saveTitle, saveTags, saveCollection, sourceNoteId, followUpOrigin,
   }, sessionRestored);
 
+  // The Library fills `enhanced` with the source text when a prompt was never
+  // refined. That copy is not a result, so it follows edits to the source. Left
+  // alone it would freeze the old text, and Save and Copy would keep using it.
+  // Opening another prompt or version starts over from what that one holds.
+  const openPrompt = `${editingId || ''}:${editingVersionId || ''}`;
+  const sourceCopyRef = useRef({ openPrompt, raw, enhanced });
+  useEffect(() => {
+    const before = sourceCopyRef.current;
+    const isSourceCopy = before.openPrompt === openPrompt
+      && before.raw === before.enhanced && enhanced === before.enhanced
+      && !variants?.length && !resultMeta?.runId;
+    if (enhanced && raw !== before.raw && isSourceCopy) {
+      sourceCopyRef.current = { openPrompt, raw, enhanced: raw };
+      setEnhanced(raw);
+      setResultMeta?.(null);
+      return;
+    }
+    sourceCopyRef.current = { openPrompt, raw, enhanced };
+  }, [raw, enhanced, variants, resultMeta, openPrompt]);
+
   useEffect(() => {
     if (!sessionRestored || sharedHashHandledRef.current) return;
     // Prefer the fragment recorded synchronously on arrival: state can lag
@@ -172,12 +192,11 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     clearPersistenceState();
     setLastSaveReceipt(null);
     setTab('editor');
-    const result = savedResult({ ...normalized, raw: normalized.original });
     setRaw(normalized.original);
-    setEnhanced(result.enhanced);
+    setEnhanced(normalized.enhanced);
     setVariants(normalized.variants || []);
     setNotes(normalized.notes || '');
-    setResultMeta?.(result.resultMeta);
+    setResultMeta?.(normalized.resultMeta || null);
     setSaveTags(normalized.tags || []);
     setSaveTitle(normalized.title || '');
     setSourceNoteId(normalized.sourceNoteId || '');
@@ -277,12 +296,11 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
       setEditingId(normalized.id);
       setEditingVersionId(normalized.currentVersionId);
       setFollowUpOrigin(normalized.metadata?.followUpOrigin);
-      const result = savedResult({ ...normalized, raw: normalized.original });
       setRaw(normalized.original);
-      setEnhanced(result.enhanced);
+      setEnhanced(normalized.enhanced);
       setVariants(normalized.variants || []);
       setNotes(normalized.notes || '');
-      setResultMeta?.(result.resultMeta);
+      setResultMeta?.(normalized.resultMeta || null);
       setSaveTags(normalized.tags || []);
       setSaveTitle(normalized.title);
       setSaveCollection(normalized.collection || '');
@@ -464,12 +482,11 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     activeEntryRef.current = restoredEntry;
     setEditingId(restoredEntry.id);
     setEditingVersionId(restoredEntry.currentVersionId);
-    const result = savedResult({ ...restoredEntry, raw: restoredEntry.original });
     setRaw(restoredEntry.original);
-    setEnhanced(result.enhanced);
+    setEnhanced(restoredEntry.enhanced);
     setVariants(restoredEntry.variants || []);
     setNotes(restoredEntry.notes || '');
-    setResultMeta?.(result.resultMeta);
+    setResultMeta?.(restoredEntry.resultMeta || null);
     setSaveTitle(restoredEntry.title || '');
     setSaveTags(restoredEntry.tags || []);
     setSaveCollection(restoredEntry.collection || '');
