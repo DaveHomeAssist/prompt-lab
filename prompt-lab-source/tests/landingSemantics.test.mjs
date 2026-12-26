@@ -268,7 +268,6 @@ test('landing conversion controls have unique stable analytics identifiers', () 
     'landing.pricing.pro',
     'landing.privacy.open_policy',
     'landing.surface.desktop_source',
-    'landing.surface.extension',
     'landing.surface.web',
   ]);
 

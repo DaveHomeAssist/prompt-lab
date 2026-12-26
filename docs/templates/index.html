@@ -9,14 +9,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Prompt Lab">
 <meta property="og:title" content="ChatGPT Prompt Templates — Free Library | Prompt Lab">
-<meta property="og:description" content="Browse 40+ ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template through Compare in Prompt Lab.">
+<meta property="og:description" content="Browse 12 ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template in Prompt Lab.">
 <meta property="og:url" content="https://promptlab.tools/templates/">
 <meta property="og:image" content="https://promptlab.tools/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ChatGPT Prompt Templates — Free Library | Prompt Lab">
-<meta name="twitter:description" content="Browse 40+ ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template through Compare in Prompt Lab.">
+<meta name="twitter:description" content="Browse 12 ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template in Prompt Lab.">
 <meta name="twitter:image" content="https://promptlab.tools/og-image.png">
-<meta name="description" content="Browse 40+ ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template through Compare in Prompt Lab.">
+<meta name="description" content="Browse 12 ready-to-use ChatGPT prompt templates for sales, marketing, content, and outreach. Save, customize, and run any template in Prompt Lab.">
 <meta name="keywords" content="chatgpt prompt templates, ai prompt templates, prompt library, chatgpt templates free, prompt engineering templates">
 <link rel="canonical" href="https://promptlab.tools/templates/">
 <link rel="icon" type="image/png" href="../hero-logo.png">
@@ -144,6 +144,10 @@
     letter-spacing: -0.03em;
     margin-bottom: 1.5rem;
     max-width: 800px;
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: clamp(2rem, 10vw, 3rem); }
   }
 
   h1 em {
@@ -645,27 +649,19 @@
 <section class="hero">
   <div class="hero-kicker">Free prompt template library</div>
   <h1>ChatGPT prompt<br>templates that <em>actually work.</em></h1>
-  <p class="hero-sub">40+ production-ready templates for sales, marketing, content, and outreach. Copy any template, customize the variables, and test across multiple AI models in seconds.</p>
+  <p class="hero-sub">12 ready-to-use templates for sales, marketing, content, and outreach. Copy any template, customize the variables, and run it in Prompt Lab. Comparing models needs Pro.</p>
   <div class="hero-actions">
     <a href="https://promptlab.tools/app/" class="btn-primary">Open in Prompt Lab</a>
     <a href="#templates" class="btn-ghost">Browse templates ↓</a>
   </div>
   <div class="stats">
     <div class="stat-item">
-      <span class="stat-num">40+</span>
+      <span class="stat-num">12</span>
       <span class="stat-label">templates</span>
     </div>
     <div class="stat-item">
       <span class="stat-num">5</span>
       <span class="stat-label">AI providers</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-num">50+</span>
-      <span class="stat-label">models supported</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-num">0</span>
-      <span class="stat-label">backend required</span>
     </div>
   </div>
 </section>
@@ -732,7 +728,7 @@
       <div class="card-preview">Generate 5 email subject line variants for <span class="var">{{campaign_goal}}</span>. Audience is <span class="var">{{audience}}</span>. Tone: <span class="var">{{tone}}</span>. Mix curiosity, urgency, and specificity across variants.</div>
       <div class="card-actions">
         <button class="card-btn primary" onclick="copyTemplate(this)">Copy</button>
-        <a href="https://promptlab.tools/app/" class="card-btn">Compare in PLB</a>
+        <a href="https://promptlab.tools/app/" class="card-btn">Test in PLB</a>
       </div>
     </div>
 
@@ -797,7 +793,7 @@
       <div class="card-preview">Write a reply to a sales objection: "<span class="var">{{objection}}</span>". Product: <span class="var">{{product}}</span>. Buyer persona: <span class="var">{{persona}}</span>. Acknowledge the concern, reframe with evidence, and redirect to value.</div>
       <div class="card-actions">
         <button class="card-btn primary" onclick="copyTemplate(this)">Copy</button>
-        <a href="https://promptlab.tools/app/" class="card-btn">Compare in PLB</a>
+        <a href="https://promptlab.tools/app/" class="card-btn">Test in PLB</a>
       </div>
     </div>
 
@@ -836,7 +832,7 @@
       <div class="card-preview">Write a <span class="var">{{platform}}</span> ad for <span class="var">{{product}}</span>. Problem: <span class="var">{{pain_point}}</span>. Audience: <span class="var">{{audience}}</span>. Format: headline (6 words max), body (20 words max), CTA (3 words max).</div>
       <div class="card-actions">
         <button class="card-btn primary" onclick="copyTemplate(this)">Copy</button>
-        <a href="https://promptlab.tools/app/" class="card-btn">Compare in PLB</a>
+        <a href="https://promptlab.tools/app/" class="card-btn">Test in PLB</a>
       </div>
     </div>
 
@@ -864,7 +860,7 @@
     <div class="step">
       <div class="step-num">04 — Compare</div>
       <div class="step-title">Compare across models</div>
-      <div class="step-desc">Run your template against GPT-4, Claude, and Gemini side by side. Find which model produces the best output for your specific use case.</div>
+      <div class="step-desc">Run your template against GPT, Claude, and Gemini side by side. Find which model produces the best output for your specific use case. Comparing models needs Pro.</div>
     </div>
   </div>
 </section>
@@ -873,13 +869,13 @@
   <div class="callout-box">
     <div class="callout-text">
       <h2>Save templates.<br><em>Test everything.</em></h2>
-      <p>Prompt Lab's library stores every template you save with tags, search, and JSON export. Switch providers without losing your collection. Your keys stay in your browser — zero backend.</p>
+      <p>Prompt Lab's library stores every template you save with tags, search, and JSON export. Switch providers without losing your collection. Provider keys you add are saved in your browser.</p>
       <ul class="feature-list">
         <li>Save and tag your best prompts</li>
         <li>Export your library as JSON</li>
         <li>Reuse templates with dynamic variables</li>
-        <li>Compare variants across 5 providers</li>
-        <li>Works as Chrome extension or web app</li>
+        <li>Compare variants side by side with Pro</li>
+        <li>Works in your browser</li>
       </ul>
     </div>
     <div class="callout-demo">
@@ -911,7 +907,7 @@ prompt: <span class="hl3">Write a personalized</span>
 
 <section class="bottom-cta">
   <h2>Stop guessing.<br><em>Start engineering.</em></h2>
-  <p>Open the web app — no install, no account required. Bring your own API key.</p>
+  <p>No install. Sign in with a free account.</p>
   <div class="hero-actions" style="justify-content: center;">
     <a href="https://promptlab.tools/app/" class="btn-primary">Open Prompt Lab free →</a>
     <a href="https://github.com/DaveHomeAssist/prompt-lab" class="btn-ghost">Star on GitHub</a>

@@ -282,14 +282,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Exact before and after text for each affected line is on a backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
   - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: draft wording for 12 passages is on backlog row `442255fc8f4481d1a7bbe3003a70e86a`, waiting for Dave's approval. Nothing published. The live CSP allows the sync database, so production sync is on. Found while checking: Q-046.
 
-- [ ] **Q-029** — Give the browser extension an install path or stop promoting it
-  - `status:` `open`
+- [x] **Q-029** — Give the browser extension an install path or stop promoting it
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` Either a public page takes a new visitor from no extension to an installed one, or public pages no longer send visitors to extension setup. The path matches Dave's choice.
-  - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: stop promoting the extension until it is published.
+  - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: stop promoting the extension until it is published. Done Dec 26 on the landing, tools and templates pages. `setup.html` still opens with extension steps until Dave approves its rewritten draft.
 
 - [x] **Q-030** — Create `USER_JOURNEYS.md` with users, journeys and proof
   - `status:` `done`
@@ -319,22 +319,22 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: both files now separate the code default (off) from production (on since Dec 16), with the live CSP as evidence, and name the two endpoints that still answer 503. `docs:check` passed.
 
 - [ ] **Q-033** — State the daily free limit and decide how it is counted
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:15:13-05:00`
+  - `lease_until:` `2026-12-26T06:15:13-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` The approved limit is stated on the public pricing text before sign up, hosted runs are counted as Dave chose, and API tests cover two accounts behind one address and one account on two addresses.
   - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: publish 3 a day, counted per account. No higher Pro allowance was set.
 
-- [ ] **Q-034** — Correct the claims on the templates page
-  - `status:` `open`
+- [x] **Q-034** — Correct the claims on the templates page
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` Template count, account requirement and model claims on `/templates/` match the product, in wording Dave approved, and `test:landing` passes.
-  - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: correct the text: 12 templates, sign in with a free account, comparing models needs Pro.
+  - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: correct the text: 12 templates, sign in with a free account, comparing models needs Pro. Done Dec 26: the approved text is in, and the unproven "50+ models" and "0 backend" figures are gone.
 
 - [ ] **Q-035** — Replace the default shortcuts and hide personal starter libraries
   - `status:` `open`
@@ -354,14 +354,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The Ollama endpoint list offers only generic addresses and a custom address, a saved custom address still works, and a test checks the shipped list.
   - `notes:` Priority P2. `lib/providerRegistry.js` L73 to 77. Do not repeat the names in commits, screenshots or notes. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. The list offers This computer and Custom URL. A saved address from the old list now shows as a custom address and still loads models. The settings text now says that a packaged desktop build reaches Ollama only on the same computer, which its security policy already enforced.
 
-- [ ] **Q-037** — Label the mobile prototype or take it out of the sitemap
-  - `status:` `open`
+- [x] **Q-037** — Label the mobile prototype or take it out of the sitemap
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` `/mobile/` is either clearly labelled as sample data or absent from the sitemap, matching Dave's choice, and the page still loads.
-  - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: remove it from the sitemap; the page still loads.
+  - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: remove it from the sitemap; the page still loads. Done Dec 26: all five `/mobile/` addresses are out of the sitemap and the pages still load.
 
 - [ ] **Q-038** — Link the desktop installers from the site
   - `status:` `blocked`

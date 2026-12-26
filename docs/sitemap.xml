@@ -13,36 +13,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://promptlab.tools/mobile/</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://promptlab.tools/mobile/canvas.html</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://promptlab.tools/mobile/promptlab-mobile.html</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://promptlab.tools/mobile/prototype.html</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://promptlab.tools/mobile/standalone.html</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://promptlab.tools/privacy.html</loc>
     <lastmod>2026-08-07</lastmod>
     <changefreq>weekly</changefreq>

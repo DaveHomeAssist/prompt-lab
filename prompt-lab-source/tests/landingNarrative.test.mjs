@@ -47,7 +47,6 @@ test('landing hero leads with the outcome and one primary conversion path', () =
 test('landing explains surfaces without promising an unverified desktop download', () => {
   expectLandingToMatch(/Web app/i);
   expectLandingToMatch(/recommended/i);
-  expectLandingToMatch(/Browser extension/i);
   expectLandingToMatch(/Desktop/i);
   expectLandingToMatch(/build (?:information|notes)/i);
 

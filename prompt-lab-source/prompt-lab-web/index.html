@@ -1209,7 +1209,7 @@ section[id] { scroll-margin-top: 88px; }
 .surface-heading { margin-bottom: 32px; }
 .surface-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 .surface-card {
@@ -2118,8 +2118,7 @@ section[id] { scroll-margin-top: 88px; }
         <ul class="feature-bullets">
           <li>Run timeline with provider, model, latency and status</li>
           <li>Diff of every improvement on every plan; Compare in Pro</li>
-          <li>Extension and desktop support Claude, OpenAI, Gemini, OpenRouter and Ollama</li>
-          <li>The browser extension keeps the workbench beside ChatGPT, Claude and other AI tools</li>
+          <li>The desktop app supports Claude, OpenAI, Gemini, OpenRouter and Ollama</li>
         </ul>
       </article>
     </div>
@@ -2182,12 +2181,6 @@ section[id] { scroll-margin-top: 88px; }
         <p>Open the complete workspace in a browser. Sign in with a free account; no installation required.</p>
         <span class="surface-link">Start free &rarr;</span>
       </a>
-      <a class="surface-card" href="/setup.html" data-analytics-id="landing.surface.extension">
-        <span class="surface-eyebrow">Browser extension &mdash; setup</span>
-        <h3>Extension</h3>
-        <p>Keep the workbench beside ChatGPT, Claude, and other browser-based AI tools. Works on Chrome, Vivaldi, Brave, and Edge.</p>
-        <span class="surface-link">View setup guide &rarr;</span>
-      </a>
       <a class="surface-card" href="https://github.com/DaveHomeAssist/prompt-lab" target="_blank" rel="noopener noreferrer" data-analytics-id="landing.surface.desktop_source">
         <span class="surface-eyebrow">Source build</span>
         <h3>Desktop</h3>
@@ -2225,7 +2218,6 @@ section[id] { scroll-margin-top: 88px; }
           <li>Preset pack and library import</li>
           <li>JSON library export</li>
           <li>Composer for saved prompt blocks</li>
-          <li>Extension setup guide</li>
           <li>Local browser storage</li>
         </ul>
         <a href="/app?source=landing&amp;placement=pricing_free&amp;intent=free" class="pricing-btn outline" data-analytics-id="landing.pricing.free">Get started free</a>
@@ -2296,7 +2288,7 @@ section[id] { scroll-margin-top: 88px; }
   <div class="container">
     <div class="reveal">
       <h2 class="cta-heading">Build a prompt workflow,<br><em>not a prompt pile.</em></h2>
-      <p class="cta-sub">Open Prompt Lab on the web, install the extension when you want it beside the page, and keep a library that can move with you.</p>
+      <p class="cta-sub">Open Prompt Lab on the web and keep a library that can move with you.</p>
       <a href="/app?source=landing&amp;placement=final_cta&amp;intent=free" class="btn-primary" style="font-size:1.05rem; padding: 16px 36px;" data-analytics-id="landing.final.try_free">
         Try PromptLab free
         <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2581,7 +2573,6 @@ section[id] { scroll-margin-top: 88px; }
     'landing.hero.try_free': ['hero', 'free', 'app'],
     'landing.hero.see_workflow': ['hero', 'sample', 'demo'],
     'landing.surface.web': ['surface_web', 'free', 'app'],
-    'landing.surface.extension': ['surface_extension', 'open', 'setup'],
     'landing.surface.desktop_source': ['surface_desktop', 'open', 'source'],
     'landing.demo.try_own': ['demo', 'free', 'app'],
     'landing.pricing.free': ['pricing_free', 'free', 'app'],
