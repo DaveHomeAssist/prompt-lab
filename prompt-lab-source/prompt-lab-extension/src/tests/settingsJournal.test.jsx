@@ -104,7 +104,7 @@ describe('desktop settings journal', () => {
       auth: { auth: FAKE },
       pat: { githubPat: FAKE },
       headers: { customHeaders: { Authorization: `Bearer ${FAKE}` } },
-      urlUserinfo: { ollamaBaseUrl: `http://user:${FAKE}@duncan:11434` },
+      urlUserinfo: { ollamaBaseUrl: `http://user:${FAKE}@ollama-box:11434` },
       keysArray: { keys: [FAKE] },
       plainApiKey: { apiKey: FAKE },
       openaiApiKey: { openaiApiKey: FAKE },
@@ -140,10 +140,10 @@ describe('desktop settings journal', () => {
 
     it('keeps allowlisted primitives only and strips URL credentials', () => {
       const out = JSON.parse(journalValue('pl2-provider-settings', JSON.stringify({
-        provider: 'ollama', ollamaModel: 'llama', ollamaBaseUrl: `http://user:${FAKE}@duncan:11434`,
+        provider: 'ollama', ollamaModel: 'llama', ollamaBaseUrl: `http://user:${FAKE}@ollama-box:11434`,
         openaiModel: { nested: true }, anthropicModel: ['x'], futureField: 'x',
       })));
-      expect(out).toEqual({ provider: 'ollama', ollamaModel: 'llama', ollamaBaseUrl: 'http://duncan:11434' });
+      expect(out).toEqual({ provider: 'ollama', ollamaModel: 'llama', ollamaBaseUrl: 'http://ollama-box:11434' });
     });
 
     it('never writes a secret to IndexedDB and keeps live secrets when restoring', async () => {

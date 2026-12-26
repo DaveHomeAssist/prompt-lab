@@ -71,9 +71,7 @@ export function normalizeBaseUrl(baseUrl, fallback) {
 }
 
 export const OLLAMA_ENDPOINTS = Object.freeze([
-  Object.freeze({ id: 'local', label: 'This Mac', baseUrl: 'http://localhost:11434' }),
-  Object.freeze({ id: 'duncan', label: 'Duncan', baseUrl: 'http://duncan:11434' }),
-  Object.freeze({ id: 'walter', label: 'Walter', baseUrl: 'http://walter:11434' }),
+  Object.freeze({ id: 'local', label: 'This computer', baseUrl: 'http://localhost:11434' }),
 ]);
 
 export function getOllamaEndpoint(baseUrl) {

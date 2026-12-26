@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { loadHostedCatalogue } = vi.hoisted(() => ({ loadHostedCatalogue: vi.fn() }));
@@ -7,7 +7,7 @@ vi.mock('../lib/hostedModels.js', async (importOriginal) => {
   return { ...actual, loadHostedCatalogue };
 });
 
-import { LEGACY_OPENROUTER_MODEL } from '../lib/providerRegistry.js';
+import { LEGACY_OPENROUTER_MODEL, OLLAMA_ENDPOINTS } from '../lib/providerRegistry.js';
 
 const {
   loadProviderSettings,
@@ -201,10 +201,16 @@ describe('DesktopSettingsModal', () => {
     });
   });
 
-  it('ollama_server_selection_targets_duncan_and_loads_its_models', async () => {
+  it('ships only this computer as a named Ollama server', () => {
+    expect(OLLAMA_ENDPOINTS.map(({ id, label, baseUrl }) => ({ id, label, baseUrl }))).toEqual([
+      { id: 'local', label: 'This computer', baseUrl: 'http://localhost:11434' },
+    ]);
+  });
+
+  it('keeps a saved custom Ollama address and loads its models', async () => {
     loadProviderSettings.mockResolvedValueOnce({
       provider: 'ollama',
-      ollamaBaseUrl: 'http://localhost:11434',
+      ollamaBaseUrl: 'http://ollama-box:11434',
       ollamaModel: 'llama3.2:3b',
     });
     listOllamaModels.mockResolvedValueOnce([
@@ -214,14 +220,19 @@ describe('DesktopSettingsModal', () => {
 
     await renderModal();
     const serverSelect = await screen.findByRole('combobox', { name: 'Ollama Server' });
-    fireEvent.change(serverSelect, { target: { value: 'duncan' } });
+    expect(within(serverSelect).getAllByRole('option').map((option) => option.textContent)).toEqual(['This computer', 'Custom URL']);
+    expect(serverSelect).toHaveValue('custom');
+    expect(screen.getByRole('textbox', { name: 'Base URL' })).toHaveValue('http://ollama-box:11434');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh Models' }));
     await waitFor(() => {
-      expect(listOllamaModels).toHaveBeenCalledWith('http://duncan:11434');
+      expect(listOllamaModels).toHaveBeenCalledWith('http://ollama-box:11434');
     });
-    expect(await screen.findByText('2 models found on Duncan')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Base URL' })).toHaveValue('http://duncan:11434');
+    expect(await screen.findByText('2 models found on custom Ollama server')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /qwen3-coder:30b/i })).toBeInTheDocument();
+
+    fireEvent.change(serverSelect, { target: { value: 'local' } });
+    expect(screen.getByRole('textbox', { name: 'Base URL' })).toHaveValue('http://localhost:11434');
   });
 
   it('ollama_connection_test_requires_an_installed_model', async () => {
@@ -235,7 +246,7 @@ describe('DesktopSettingsModal', () => {
     await renderModal();
     fireEvent.click(await screen.findByRole('button', { name: 'Test Connection' }));
 
-    expect(await screen.findByText(/No models are installed on This Mac/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No models are installed on this computer/i)).toBeInTheDocument();
     expect(screen.getByText(/ollama pull llama3\.2:3b/i)).toBeInTheDocument();
     expect(testProviderConnection).not.toHaveBeenCalled();
   });

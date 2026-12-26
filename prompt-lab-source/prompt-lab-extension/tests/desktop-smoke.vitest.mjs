@@ -80,7 +80,7 @@ describe('desktop smoke', () => {
     const stalledFetch = vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
       signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
     }));
-    await expect(listOllamaModels('http://walter:11434', stalledFetch, { timeoutMs: 5 }))
+    await expect(listOllamaModels('http://ollama-box:11434', stalledFetch, { timeoutMs: 5 }))
       .rejects.toThrow('Ollama model discovery timed out after 5ms.');
   });
 

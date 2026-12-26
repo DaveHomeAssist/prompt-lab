@@ -223,7 +223,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   }
 
   function ollamaEndpointLabel(baseUrl) {
-    return getOllamaEndpoint(baseUrl)?.label || 'custom Ollama server';
+    return getOllamaEndpoint(baseUrl) ? 'this computer' : 'custom Ollama server';
   }
 
   async function fetchAndApplyOllamaModels(baseUrl) {
@@ -557,7 +557,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
                 />
               </label>
               <p className={`text-xs ${m.textMuted}`}>
-                Packaged desktop access is enabled for This Mac, Duncan, and Walter. Requests go only to the selected Ollama server.
+                The packaged desktop app can reach Ollama on this computer. A custom URL works only in a build that allows that address. Requests go only to the selected Ollama server.
               </p>
               <label className="block space-y-1">
                 <span className={`text-xs font-medium uppercase tracking-wide ${m.textMuted}`}>Model</span>

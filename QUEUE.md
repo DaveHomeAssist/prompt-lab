@@ -136,14 +136,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The delayed collections save writes the current list, a regression test fails on the old code and passes on the new, and the extension suite plus `library-contract.spec.js` pass.
   - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small. Done Dec 26 in `2d007bcc`. The delayed startup save now writes the current collections. The new test failed on the old code. 2,283 unit and 237 node tests passed, Extension CI and Landing CI passed on the commit, and Production Gate passed on `639c609`, which contains it. Not done: a signed-in production import.
 
-- [ ] **Q-013** — Add a content security policy to the hosted pages that have none
-  - `status:` `claimed`
+- [x] **Q-013** — Add a content security policy to the hosted pages that have none
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:25:12-05:00`
   - `lease_until:` `2026-12-26T04:25:12-05:00`
   - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Every hosted HTML page either has a policy with `script-src` and `connect-src` or a written reason for an exception, a test fails when a new page lacks one, and `/mobile/`, `/tools`, `/templates/` and `/prototypes/` still work with no console violations.
-  - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag.
+  - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag. Done Dec 26. All 28 hosted pages carry a policy and there are no exceptions. `landingPageCsp.test.mjs` fails if a page lacks one. `page-csp.spec.js` opens the 14 pages with no violation and proves each blocks a request to an unknown host; the built pages were also opened with real React, Babel and Chart.js copies. Static pages keep `'unsafe-inline'` for scripts, like the existing ones, so the main gain is where a page can send data.
 
 - [ ] **Q-014** — Move highlight capture and paste off the desktop main thread
   - `status:` `open`
@@ -345,14 +345,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` A new user sees shortcuts for varied jobs, libraries written for Dave's own projects are not offered to everyone, and existing saved prompts are untouched.
   - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-036** — Remove personal machine names from the Ollama address list
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-036** — Remove personal machine names from the Ollama address list
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:30:25-05:00`
+  - `lease_until:` `2026-12-26T04:30:25-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` The Ollama endpoint list offers only generic addresses and a custom address, a saved custom address still works, and a test checks the shipped list.
-  - `notes:` Priority P2. `lib/providerRegistry.js` L73 to 77. Do not repeat the names in commits, screenshots or notes. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. `lib/providerRegistry.js` L73 to 77. Do not repeat the names in commits, screenshots or notes. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. The list offers This computer and Custom URL. A saved address from the old list now shows as a custom address and still loads models. The settings text now says that a packaged desktop build reaches Ollama only on the same computer, which its security policy already enforced.
 
 - [ ] **Q-037** — Label the mobile prototype or take it out of the sitemap
   - `status:` `blocked`
