@@ -30,9 +30,7 @@ Use these to understand the repo shape, live surfaces, and current issue log.
 - `../ARCHITECTURE.md`
 - `../ROADMAP.md`
 - `USER_JOURNEYS.md`
-- `feature-health-dashboard.md`
 - `enhancement-council-spec.md`
-- `next-3-sprints-plan.md`
 - `create-evaluate-restructure-plan.md`
 - `CURRENT_MENU_SYSTEM.md`
 - `LIBRARY_COMPATIBILITY_CONTRACT.md`
@@ -87,12 +85,14 @@ summaries.
 
 ### Product status
 
-- `feature-health-dashboard.md`
+- `USER_JOURNEYS.md`
+- `RELEASE_PREP_2026-12-26.md`
 
-**`feature-health-dashboard.md` is the canonical source for feature health and
-product status.** When any other document states what does or does not work,
-the dashboard wins. Every status claim there carries the commit it was audited
-against, so a claim can always be checked for staleness against current `main`.
+**`USER_JOURNEYS.md` is the canonical source for what works today.** When any
+other document states what does or does not work, it wins. Each journey carries
+its proof and last checked date, so a claim can always be checked against
+current `main`. `feature-health-dashboard.md` held this role until it was
+archived on 2026-12-26.
 
 Dated audit reports are point-in-time snapshots, not status. See below.
 
@@ -109,6 +109,7 @@ Dated audit reports are point-in-time snapshots, not status. See below.
 - `BEHAVIORAL_AUDIT_2026-08-11.md`
 - `CODEBASE_AUDIT_2026-03-30.md`
 - `create-evaluate-restructure-plan.md`
+- `feature-health-dashboard.md`
 - `next-3-sprints-plan.md`
 - `UX_AUDIT_2026-03-17.md`
 - `ISSUE_TRIAGE_UPDATE_2026-03-24.md`
@@ -120,7 +121,7 @@ Dated audit reports are point-in-time snapshots, not status. See below.
 Dated reports here are **historical snapshots and are not canonical**. Each
 records what was true at its stated commit and is never updated afterwards, so
 findings may since have been fixed, superseded, or re-prioritised. Read them for
-context and provenance; read `feature-health-dashboard.md` for current status.
+context and provenance; read `USER_JOURNEYS.md` for current status.
 
 ### AI / operational handoff context
 
@@ -142,10 +143,10 @@ These are working-context files, not canonical product documentation.
 
 ### I need current feature health or the next upgrade
 
-- `feature-health-dashboard.md`
+- `USER_JOURNEYS.md`
+- `../../QUEUE.md`
 
-Use the dashboard for the current-main feature inventory, shared grading rubric,
-verified health evidence, and highest-priority executable prompt.
+Use the journeys for what works and its proof, and the queue for what comes next.
 
 ### I need the Enhancement Council design
 

@@ -85,11 +85,12 @@ Updated: 2026-09-05
 | Path | Scope | Status | Notes |
 |---|---|---|---|
 | `docs/CURRENT_MENU_SYSTEM.md` | Current menu/navigation model | Active | Code-grounded reference for header layers, state mapping, and command palette/menu behavior. |
+| `docs/RELEASE_PREP_2026-12-26.md` | Next release preparation | Active | Changes since `v1.9.0`, recommended version, gate results and open blockers. Waiting for Dave's go. |
 | `docs/USER_JOURNEYS.md` | Users and journey status | Active | Source for who the product serves and which of the 21 journeys work, with proof and last checked date. |
-| `docs/feature-health-dashboard.md` | Canonical feature health dashboard | Active | Current-main feature inventory, shared scoring rubric, evidence ledger, health grades, and highest-priority executable prompt. |
+| `docs/feature-health-dashboard.md` | Feature health scores from 2026-08-09 | Archived | Never re-measured. `docs/USER_JOURNEYS.md` replaces it for current status. |
 | `docs/enhancement-council-spec.md` | Enhancement Council specification | Active | Product and technical contract for independent multi-model or multi-lens enhancement, blind judgment, quality gates, persistence, cost controls, and rollout. |
 | `docs/create-evaluate-restructure-plan.md` | Create/Evaluate implementation brief | Active | Phase 0 implementation brief for Create compression and Evaluate unification, including acceptance criteria and initial refactor boundaries. |
-| `docs/next-3-sprints-plan.md` | Near-term sprint execution plan | Active | Three-sprint execution plan focused on activation runway, Evaluate proof, and conversion. |
+| `docs/next-3-sprints-plan.md` | Sprint plan from April 2026 | Archived | Replaced by `../QUEUE.md` and `ROADMAP.md`. |
 | `docs/uxui-bold-restructure-spec.md` | UX/UI redesign spec | Active | Bold cross-surface UX/UI restructuring spec covering landing conversion, app-shell coherence, and phased execution. |
 | `docs/uxui-bold-restructure-plan.md` | UX/UI slice 1 plan | Active | Task-by-task implementation plan for the first cross-surface redesign slice. |
 | `docs/VIEWPORT_SHELL_OVERHAUL_PLAN.md` | Viewport shell overhaul plan | Active | Phased plan to remove whole-page vertical scrolling from the app shell and rebuild navigation, with measured diagnosis and production-monitoring guardrails. |
@@ -140,7 +141,7 @@ Updated: 2026-09-05
 |---|---|---|---|
 | `prompt-lab-extension/EXECUTION_PRD_V1.4.md` | Implementation planning | Historical | Keep for design context; not the source of truth for current behavior. |
 | `prompt-lab-extension/BUG_PATCH_REPORT.md` | One-off remediation report | Historical | Useful for audit trail, but superseded by version history. |
-| `../IMPLEMENTATION_PLAN.md` | Execution tracker | Historical | Useful release context, but not the canonical description of current system behavior. |
+| `../IMPLEMENTATION_PLAN.md` | v1.6.0 execution tracker | Archived | Useful release context, but not the canonical description of current system behavior. |
 | `../V1.6.0_NOTES.md` | Version notes | Historical | Snapshot release notes; keep for context, not as a live product spec. |
 | `NOTION_PAGE_REPLACEMENT.md` | Earlier Notion replacement draft | Historical | Explicitly superseded by the canonical architecture, roadmap, docs inventory, and version report. |
 | `_archive/DEPRECATED.md` | Archive marker | Historical | Indicates archived material under `_archive/`. |

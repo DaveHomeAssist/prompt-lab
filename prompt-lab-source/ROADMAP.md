@@ -56,8 +56,8 @@ The first live DaveLLM model run remains explicitly Dave-gated.
 - [Archive register](https://app.notion.com/p/e7052c5832134aa8bae125fed3c0616c)
 - [Implementation RUN](https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2)
 - [Native release issue](https://app.notion.com/p/cecbf7cfcd9d489a8e92770131436505)
-- [Three-sprint intent](docs/next-3-sprints-plan.md)
-- [Historical health rubric](docs/feature-health-dashboard.md)
+- [Three-sprint intent, archived](docs/next-3-sprints-plan.md)
+- [Health rubric from August, archived](docs/feature-health-dashboard.md)
 
 The hub records a successful August 12 P1 re-audit and PR #36 provenance closeout;
 the earlier August 11 hold is historical, not the current release verdict.

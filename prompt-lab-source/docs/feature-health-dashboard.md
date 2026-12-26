@@ -1,14 +1,15 @@
 # PromptLab Feature Health Dashboard
 
+> **Archived 2026-12-26.** These scores were measured on 2026-08-09 and were never repeated. They do not describe the current product. For what works today, with proof and check dates, read [USER_JOURNEYS.md](USER_JOURNEYS.md).
+
 Audited: 2026-08-09
 
 Code baseline: `8d3b23cb81afd68eee7812bd085a0d2839c4b549` on `main`
 
-Current product health: **🟢 Green · 85/100 · B**
+Product health on 2026-08-09: **🟢 Green · 85/100 · B**
 
-This is the canonical, code-grounded feature inventory and health rubric for the
-current web, extension, and desktop product. The dashboard commit itself does not
-change the audited runtime baseline.
+This was the code-grounded feature inventory and health rubric for the web,
+extension, and desktop product at that commit.
 
 **Scores are stale relative to `main`.** The scores below were measured at
 `8d3b23c` (2026-08-09). `main` is **197 commits** further on as of `77ecf7b`

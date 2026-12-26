@@ -217,14 +217,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `RELEASE_GATES.md` is re-verified against current `main` with `node scripts/release-gates.mjs` output recorded, `CURRENT_PROJECT_REPORT.md` is refreshed or archived with its links fixed, and `docs:check` passes.
   - `notes:` Priority P2. Backlog row `43c255fc8f4481b2b2f4f1f99cdff54d`. Checked Dec 24: the gates file was last verified Sep 4 on 1.7.1 and the report is from August. The Canonical Hub part of that row belongs to Q-007. Done Dec 26. `release-gates.mjs` passes every gate on `615b630f`; its output is in `RELEASE_GATES.md`. The project report was a March snapshot, so it is archived in `prompt-lab-source/_archive/project-report-2026-08-12/` and its links are fixed. `release-versioning.md` no longer names 1.8.0 as the next release. Found: the release workflow has no signing certificate, so desktop installers are unsigned.
 
-- [ ] **Q-022** — Prepare the next release for Dave's go
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-022** — Prepare the next release for Dave's go
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:56:12-05:00`
+  - `lease_until:` `2026-12-26T04:56:12-05:00`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` A change list since `v1.9.0`, a recommended version number, release-gate results and a list of open blockers are ready in one place. No version bump, tag, Release workflow run or store submission happens.
-  - `notes:` Priority P2. Depends on Q-021. Backlog row `43c255fc8f4481a38d67ec1a9beaa19b`. Checked Dec 24: 644 commits since `v1.9.0` and every version field still says 1.9.0. Extension and desktop users only get those changes through a release.
+  - `notes:` Priority P2. Depends on Q-021. Backlog row `43c255fc8f4481a38d67ec1a9beaa19b`. Checked Dec 24: 644 commits since `v1.9.0` and every version field still says 1.9.0. Extension and desktop users only get those changes through a release. Prepared Dec 26 in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`: 673 commits, recommended 1.10.0, gates pass, blockers listed. Nothing was bumped, tagged, released or submitted. The release itself waits for Dave's go.
 
 - [ ] **Q-023** — Test ten favorite Active prompts and recommend which to approve
   - `status:` `open`
@@ -390,14 +390,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` A draft of `setup.html` covers web sign in, adding a provider key and the free limits as well as the extension, and is ready for Dave to approve. Nothing is published before that.
   - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-041** — Measure feature health again or archive its page
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-041** — Measure feature health again or archive its page
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:56:12-05:00`
+  - `lease_until:` `2026-12-26T04:56:12-05:00`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` `prompt-lab-source/docs/feature-health-dashboard.md` either has every row measured on a named current commit, or is marked archived with inbound links updated. `docs:check` passes.
-  - `notes:` Priority P2. Documentation. It was measured Aug 9 on `8d3b23c` and calls itself stale. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Documentation. It was measured Aug 9 on `8d3b23c` and calls itself stale. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26 by archiving. `USER_JOURNEYS.md` is now the named source for what works; inbound links are updated.
 
 - [ ] **Q-042** — Interview five real people about their journeys
   - `status:` `blocked`
@@ -426,14 +426,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Help is reachable from the app and opens the guide, and text and CSV files import into Library with a preview before saving. Existing JSON import tests still pass.
   - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-045** — Archive the old sprint plan and implementation plan
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-045** — Archive the old sprint plan and implementation plan
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:56:12-05:00`
+  - `lease_until:` `2026-12-26T04:56:12-05:00`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` `prompt-lab-source/docs/next-3-sprints-plan.md` and `IMPLEMENTATION_PLAN.md` are marked archived, neither claims to be active, inbound links still work, and `docs:check` passes.
-  - `notes:` Priority P3. Documentation. The sprint plan still says its status is active. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P3. Documentation. The sprint plan still says its status is active. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. Both files carry an archived status in place, so links still work.
 
 - [ ] **Q-046** — Erase synced data when a Prompt Lab account is deleted
   - `status:` `blocked`

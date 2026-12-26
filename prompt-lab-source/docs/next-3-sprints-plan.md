@@ -1,6 +1,6 @@
 # Prompt Lab Next 3 Sprints Plan
 
-Status: active
+Status: archived 2026-12-26. Current work is in [QUEUE.md](../../QUEUE.md) and [ROADMAP.md](../ROADMAP.md).
 Updated: 2026-04-16
 
 ## Verification checkpoint — 2026-10-09

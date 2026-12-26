@@ -2,7 +2,7 @@
 
 **Date:** 2026-03-14
 **Version:** 1.5.0 → 1.6.0
-**Status:** All workstreams complete. One manual item remaining (demo recording).
+**Status:** Archived 2026-12-26. This tracked v1.6.0 only. Current work is in [QUEUE.md](QUEUE.md) and [ROADMAP.md](prompt-lab-source/ROADMAP.md).
 
 ---
 
