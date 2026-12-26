@@ -3116,6 +3116,7 @@ dependencies = [
  "tauri-plugin-shell",
  "ureq",
  "url",
+ "windows",
  "windows-sys 0.59.0",
  "x11rb",
 ]

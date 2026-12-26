@@ -36,6 +36,37 @@ pub fn secure_input_block(enabled: bool) -> Option<&'static str> {
     if enabled { Some(SECURE_FIELD_MESSAGE) } else { None }
 }
 
+/// What the system says about the field the selection comes from. Only `Clear`
+/// may go to a provider without the person confirming it first.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum FieldCheck {
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    Clear,
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    Secure,
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    Unknown,
+}
+
+/// Focus can move while the copy runs, so the field is checked on both sides.
+fn verified_across_copy(before: FieldCheck, after: FieldCheck) -> Result<bool, String> {
+    if before == FieldCheck::Secure || after == FieldCheck::Secure {
+        return Err(SECURE_FIELD_MESSAGE.into());
+    }
+    Ok(before == FieldCheck::Clear && after == FieldCheck::Clear)
+}
+
+/// Windows reports "not a password" for anything it knows nothing about, such as
+/// a terminal or a remote desktop, so that answer counts only for a text control.
+#[cfg(any(target_os = "windows", test))]
+fn windows_field_check(is_password: bool, is_text_control: bool) -> FieldCheck {
+    match (is_password, is_text_control) {
+        (true, _) => FieldCheck::Secure,
+        (false, true) => FieldCheck::Clear,
+        (false, false) => FieldCheck::Unknown,
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 struct HighlightConfig {
     enabled: bool,
@@ -479,7 +510,7 @@ fn on_shortcut(app: &AppHandle) {
         #[cfg(not(target_os = "linux"))]
         let captured = capture_os();
         match captured {
-            Ok(text) => json!({ "kind": "selection", "text": text }),
+            Ok((text, verified)) => json!({ "kind": "selection", "text": text, "verified": verified }),
             Err(message) => json!({ "kind": "notice", "message": message }),
         }
     };
@@ -488,7 +519,7 @@ fn on_shortcut(app: &AppHandle) {
 }
 
 #[cfg(target_os = "linux")]
-fn capture_linux(state: &HighlightState) -> Result<String, String> {
+fn capture_linux(state: &HighlightState) -> Result<(String, bool), String> {
     // X11 serves restored data from the owning process. Keep the shared
     // arboard connection alive even when no clipboard manager is running.
     static OWNER: std::sync::OnceLock<std::sync::Mutex<OsClipboard>> = std::sync::OnceLock::new();
@@ -496,8 +527,9 @@ fn capture_linux(state: &HighlightState) -> Result<String, String> {
         let _ = OWNER.set(std::sync::Mutex::new(OsClipboard::new()?));
     }
     let target = active_window().ok_or("Cannot identify the active X11 window. Check xdotool.")?;
-    let text = match capture_primary(target) {
-        Some(result) => result?,
+    let captured = match capture_primary(target) {
+        // X11 does not say what kind of field owns the selection.
+        Some(result) => (result?, false),
         None if active_window() == Some(target) => capture_os()?,
         None => return Err("Focus changed. Try again.".into()),
     };
@@ -505,7 +537,7 @@ fn capture_linux(state: &HighlightState) -> Result<String, String> {
         return Err("Focus changed. Try again.".into());
     }
     *state.target.lock().map_err(|_| "Selection unavailable.")? = Some(target);
-    Ok(text)
+    Ok(captured)
 }
 
 // X11 terminals already own the mouse selection. Don't overwrite it with
@@ -538,11 +570,13 @@ fn capture_primary(target: u64) -> Option<Result<String, String>> {
     None
 }
 
-fn capture_os() -> Result<String, String> {
+fn capture_os() -> Result<(String, bool), String> {
     with_autorelease_pool(capture_os_inner)
 }
 
-fn capture_os_inner() -> Result<String, String> {
+fn capture_os_inner() -> Result<(String, bool), String> {
+    let before = focused_field();
+    verified_across_copy(before, before)?;
     let mut clip = OsClipboard::new()?;
     let text = capture_selection(&mut clip, |_clip| {
         if let Some(message) = secure_input_block(secure_event_input_enabled()) {
@@ -555,7 +589,8 @@ fn capture_os_inner() -> Result<String, String> {
     if text.chars().count() > LIMIT {
         return Err(format!("That selection is longer than {LIMIT} characters. Select a smaller piece and try again."));
     }
-    Ok(text)
+    let verified = verified_across_copy(before, focused_field())?;
+    Ok((text, verified))
 }
 
 fn accept_os(text: &str, #[cfg(target_os = "linux")] target: u64) -> Result<(), String> {
@@ -669,6 +704,37 @@ fn secure_event_input_enabled() -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn secure_event_input_enabled() -> bool { false }
+
+#[cfg(target_os = "macos")]
+fn focused_field() -> FieldCheck {
+    if secure_event_input_enabled() { FieldCheck::Secure } else { FieldCheck::Clear }
+}
+
+#[cfg(target_os = "windows")]
+fn focused_field() -> FieldCheck {
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+    };
+    use windows::Win32::UI::Accessibility::{
+        CUIAutomation, IUIAutomation, UIA_DocumentControlTypeId, UIA_EditControlTypeId,
+    };
+    unsafe {
+        let initialized = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+        let check = (|| -> windows::core::Result<FieldCheck> {
+            let automation: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+            let element = automation.GetFocusedElement()?;
+            let kind = element.CurrentControlType()?;
+            let is_text = kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId;
+            Ok(windows_field_check(element.CurrentIsPassword()?.as_bool(), is_text))
+        })();
+        if initialized { CoUninitialize(); }
+        check.unwrap_or(FieldCheck::Unknown)
+    }
+}
+
+// X11 has no system-wide answer to this, so the person confirms each send.
+#[cfg(target_os = "linux")]
+fn focused_field() -> FieldCheck { FieldCheck::Unknown }
 
 #[cfg(target_os = "macos")]
 fn current_pasteboard_types() -> Vec<String> {
@@ -981,6 +1047,27 @@ mod tests {
             threads.into_iter().map(|t| t.join().unwrap()).filter(|won| *won).count()
         });
         assert_eq!(started, 1);
+    }
+
+    #[test]
+    fn only_a_field_known_to_be_clear_on_both_sides_counts_as_verified() {
+        use FieldCheck::*;
+        assert_eq!(verified_across_copy(Clear, Clear), Ok(true));
+        for (before, after) in [(Clear, Unknown), (Unknown, Clear), (Unknown, Unknown)] {
+            assert_eq!(verified_across_copy(before, after), Ok(false));
+        }
+        for other in [Clear, Unknown, Secure] {
+            assert_eq!(verified_across_copy(Secure, other), Err(SECURE_FIELD_MESSAGE.into()));
+            assert_eq!(verified_across_copy(other, Secure), Err(SECURE_FIELD_MESSAGE.into()));
+        }
+    }
+
+    #[test]
+    fn windows_trusts_not_a_password_only_from_a_text_control() {
+        assert_eq!(windows_field_check(true, true), FieldCheck::Secure);
+        assert_eq!(windows_field_check(true, false), FieldCheck::Secure);
+        assert_eq!(windows_field_check(false, true), FieldCheck::Clear);
+        assert_eq!(windows_field_check(false, false), FieldCheck::Unknown);
     }
 
     struct MemoryClipboard { value: String }

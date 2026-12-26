@@ -54,6 +54,11 @@ The running app registers Option-Command-E (Alt+Command+E). It can be changed or
 6. Turn the shortcut off in Settings and confirm Option-Command-E does nothing. Turn it on again. Change it to Option-Command-H, confirm the new shortcut works, then set it back to Alt+Command+E.
 7. Dark mode: switch the app theme or the system appearance and screenshot the accept window.
 
+### Windows and Linux
+
+- Windows: a password field must be refused with the secure field message, and the clipboard must be unchanged. An ordinary text box enhances right away. A place Windows cannot describe, such as a terminal, must show the copied text with "Send to enhance" and send nothing until that button is clicked.
+- Linux: X11 does not say whether a field is a password, so every selection waits for "Send to enhance". Cancel and Escape send nothing.
+
 ## Automated tests
 
 From `prompt-lab-source/prompt-lab-extension`:

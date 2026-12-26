@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_TAGS, DEFAULT_ENHANCE_TEMPERATURE } from '../constants.js';
 import { buildGenerationSystemPrompt, resolveGenerationOptions } from '../lib/generationOptions.js';
-import { mountAcceptCard } from '../lib/highlight/acceptCard.js';
+import { mountAcceptCard, needsSendConfirmation } from '../lib/highlight/acceptCard.js';
 import { cancelHighlight } from '../lib/highlight/cancelHighlight.js';
 import { captureSelectionFromClipboard, pasteEnhancedAndRestore } from '../lib/highlight/clipboardEnhance.js';
 import { buildHighlightPayload, enhanceHighlightText, readEnhancedText } from '../lib/highlight/enhancePayload.js';
@@ -541,5 +541,41 @@ describe('accept card', () => {
     card.query('.card').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await Promise.resolve();
     expect(accepted).toBe('');
+  });
+});
+
+describe('selections from a field that could not be checked', () => {
+  it('needs a confirmation unless the desktop app verified the field', () => {
+    expect(needsSendConfirmation({ kind: 'selection', text: 'x', verified: true })).toBe(false);
+    expect(needsSendConfirmation({ kind: 'selection', text: 'x', verified: false })).toBe(true);
+    expect(needsSendConfirmation({ kind: 'selection', text: 'x' })).toBe(true);
+  });
+
+  it('shows the text and sends only after the person chooses to', () => {
+    const onConfirm = vi.fn();
+    const card = mountAcceptCard(document, { theme: 'dark', onAccept: vi.fn() });
+    card.confirmSend({ originalText: 'maybe a password', onConfirm });
+    const button = (label) => [...card.shadow.querySelectorAll('button')].find((el) => el.textContent === label);
+    expect(card.query('pre').textContent).toBe('maybe a password');
+    expect(card.query('.status').textContent).toMatch(/nothing has been sent/i);
+    expect(button('Accept').hidden).toBe(true);
+    expect(onConfirm).not.toHaveBeenCalled();
+    button('Send to enhance').click();
+    button('Send to enhance').click();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    card.showResult({ originalText: 'maybe a password', enhancedText: 'Better' });
+    expect(button('Send to enhance').hidden).toBe(true);
+    expect(button('Accept').hidden).toBe(false);
+    card.close();
+  });
+
+  it('sends nothing when the person cancels', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const card = mountAcceptCard(document, { theme: 'dark', onCancel });
+    card.confirmSend({ originalText: 'secret', onConfirm });
+    [...card.shadow.querySelectorAll('button')].find((el) => el.textContent === 'Cancel').click();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

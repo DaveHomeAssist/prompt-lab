@@ -131,6 +131,14 @@ function button(doc, label, className) {
 }
 
 /**
+ * True unless the desktop app confirmed that the selection did not come from a
+ * password field. A missing answer counts as not confirmed.
+ */
+export function needsSendConfirmation(payload) {
+  return payload?.verified !== true;
+}
+
+/**
  * Mount the accept card. `onAccept` receives the text the user confirmed
  * (the edit box, when it is open). `onCopy` and `onCancel` are optional.
  * The returned handle updates the card after the enhance request settles.
@@ -182,7 +190,9 @@ export function mountAcceptCard(doc, {
   const editBtn = button(doc, 'Edit');
   const copyBtn = button(doc, 'Copy');
   const cancelBtn = button(doc, 'Cancel');
-  actions.append(acceptBtn, editBtn, copyBtn, cancelBtn);
+  const sendBtn = button(doc, 'Send to enhance', 'primary');
+  sendBtn.hidden = true;
+  actions.append(sendBtn, acceptBtn, editBtn, copyBtn, cancelBtn);
   card.append(title, originalLabel, original, enhancedLabel, enhanced, editor, status, actions);
   shadow.append(style, card);
   doc.documentElement.append(host);
@@ -191,6 +201,7 @@ export function mountAcceptCard(doc, {
   let pending = false;
   let editing = false;
   let unsafeResult = false;
+  let confirmed = null;
   const currentText = () => (editing ? editor.value : enhanced.textContent);
 
   const setStatus = (message, tone) => {
@@ -238,6 +249,15 @@ export function mountAcceptCard(doc, {
     close();
   };
 
+  const send = () => {
+    const onConfirm = confirmed;
+    if (closed || !onConfirm) return;
+    confirmed = null;
+    sendBtn.hidden = true;
+    onConfirm();
+  };
+
+  sendBtn.addEventListener('click', send);
   acceptBtn.addEventListener('click', () => { void accept(); });
   cancelBtn.addEventListener('click', cancel);
   editBtn.addEventListener('click', () => {
@@ -285,13 +305,26 @@ export function mountAcceptCard(doc, {
       void accept();
       return;
     }
+    // Only the button itself sends an unchecked selection, never a stray Enter.
+    if (confirmed) return;
     if (event.target !== acceptBtn) {
       event.preventDefault();
       void accept();
     }
   });
 
+  /** Show a selection whose field could not be checked, and wait for a choice. */
+  const confirmSend = ({ originalText = '', onConfirm } = {}) => {
+    showResult({ originalText });
+    confirmed = onConfirm;
+    sendBtn.hidden = false;
+    setStatus('Prompt Lab could not check whether this is a password field. Nothing has been sent.');
+    cancelBtn.focus();
+  };
+
   const showResult = ({ originalText = '', enhancedText = '', error = '', pending: isPending = false } = {}) => {
+    confirmed = null;
+    sendBtn.hidden = true;
     const inspected = inspectHighlightPasteText(enhancedText);
     unsafeResult = Boolean(enhancedText) && !inspected.safe;
     original.textContent = originalText;
@@ -320,6 +353,7 @@ export function mountAcceptCard(doc, {
     setStatus,
     setPending,
     showResult,
+    confirmSend,
     /** @internal test hook. The shadow root is closed to the page. */
     query: (selector) => shadow.querySelector(selector),
   };

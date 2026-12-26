@@ -564,11 +564,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. See Notion prompt-lab/Q-059 for Daybreak details. Check existing work before claiming.
 
 - [ ] **Q-060** — Protect secure fields in Windows and Linux Highlight
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:18:54-05:00`
+  - `lease_until:` `2026-12-26T07:18:54-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Secure or unverifiable fields cannot send sensitive selections to providers.
   - `notes:` Priority P2. See Notion prompt-lab/Q-060 for Daybreak details.
 
