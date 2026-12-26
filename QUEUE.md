@@ -163,23 +163,23 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Exact before and after text for each affected line is on the backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
   - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that. Done Dec 26: draft wording for 3 passages, including the extension policy, is on the backlog row, waiting for Dave's approval. Nothing published.
 
-- [ ] **Q-016** — Share one KV client and one env reader across the API
-  - `status:` `claimed`
+- [x] **Q-016** — Share one KV client and one env reader across the API
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T03:02:17-05:00`
   - `lease_until:` `2026-12-26T05:02:17-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` One KV helper with a timeout serves billing, proxy, telemetry and desktop-token, one `readStringEnv` replaces the six copies, each caller keeps its current failure behavior, and `test:api` and `test:sync` pass.
-  - `notes:` Priority P3. Backlog rows `424255fc8f448151a9d7ccd4e58355f1` and `424255fc8f4481799440c6e995601e09`. Checked Dec 24: six `readStringEnv` copies with two signatures remain, and the KV calls in `desktop-token.js` have no timeout. This touches billing code, so wait until Q-008 is done.
+  - `notes:` Priority P3. Backlog rows `424255fc8f448151a9d7ccd4e58355f1` and `424255fc8f4481799440c6e995601e09`. Checked Dec 24: six `readStringEnv` copies with two signatures remain, and the KV calls in `desktop-token.js` have no timeout. This touches billing code, so wait until Q-008 is done. Dec 26: `api/_lib/env.js` and `api/_lib/kvStore.js` replace six readers and five Redis clients. Each caller keeps its failure rule; desktop sign-in rate limit calls now time out after 2 s and fail closed. Verified: test:api 352 passed, test:sync passed (four real Postgres tests run as a non-root user, one skipped because pg_dump 17 is missing).
 
-- [ ] **Q-017** — Move the billing origin rules into the shared origin helper
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-017** — Move the billing origin rules into the shared origin helper
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:05:13-05:00`
+  - `lease_until:` `2026-12-26T05:05:13-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` `isAllowedCorsOrigin` is gone from `stripeBilling.js`, billing uses `allowedOrigins.js` with explicit options, the same origins are accepted and refused as before, and `test:api` passes.
-  - `notes:` Priority P3. Backlog row `424255fc8f4481a4a364d010f8627c90`. Checked Dec 24: both policies still exist. Do this after Q-016 because both edit `stripeBilling.js`.
+  - `notes:` Priority P3. Backlog row `424255fc8f4481a4a364d010f8627c90`. Checked Dec 24: both policies still exist. Do this after Q-016 because both edit `stripeBilling.js`. Dec 26: billing uses `allowedOrigins.js` with named rules (allowMissingOrigin, allowAnyExtension). A 15 case origin table passed on the old code and the new code. One harmless difference: an Origin written with a trailing slash, which browsers do not send, is now read without it, as on the other routes.
 
 - [ ] **Q-018** — Show the build date beside the version and revision
   - `status:` `open`

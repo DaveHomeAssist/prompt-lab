@@ -1,7 +1,11 @@
 import { readStringEnv } from './env.js';
 import { hasKv, kvCommand, readKvConfig } from './kvStore.js';
 import { fetchWithTimeout, readBoundedIntEnv } from './runtimeSafety.js';
-import { CHROME_EXTENSION_ORIGIN, getAllowedRequestOrigins } from './allowedOrigins.js';
+import {
+  DEFAULT_WEB_ORIGIN,
+  corsHeadersForRequest,
+  corsRejectionResponse as sharedCorsRejection,
+} from './allowedOrigins.js';
 
 const STRIPE_API_BASE = 'https://api.stripe.com/v1';
 const DEFAULT_SUCCESS_URL = 'https://promptlab.tools/app/?billing=success';
@@ -29,59 +33,24 @@ function readBooleanEnv(name, fallback = false) {
   return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
 }
 
-export function createCorsHeaders(extraHeaders = {}) {
-  const origin = readStringEnv(['PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN']) || 'https://promptlab.tools';
-  return {
-    'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Stripe-Signature',
-    Vary: 'Origin',
-    ...extraHeaders,
-  };
-}
+// INT-07 / SEC-A07: billing shares the origin allow-list with /api/proxy and
+// /api/telemetry, with two named exceptions. Stripe's webhook and other
+// server calls send no Origin. Any well-formed extension id is accepted (a
+// Clerk bearer is required on every billing route) until the Chrome Web Store
+// id is known and listed in PROMPTLAB_PROXY_ALLOWED_ORIGINS.
+const BILLING_ORIGIN_RULES = Object.freeze({ allowMissingOrigin: true, allowAnyExtension: true });
 
-function requestOrigin(request) {
-  if (typeof request?.headers?.get !== 'function') return '';
-  return String(request.headers.get('Origin') || request.headers.get('origin') || '').trim();
-}
-
-export function isAllowedCorsOrigin(origin) {
-  const value = String(origin || '').trim();
-  if (!value) return true;
-  const productionOrigin = readStringEnv(['PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN']) || 'https://promptlab.tools';
-  if (value === productionOrigin) return true;
-  // INT-07 / SEC-A07: share the exact allow-list used by /api/proxy and
-  // /api/telemetry. Any well-formed extension id is still accepted here (a
-  // Clerk bearer is required on every billing route) until the Chrome Web
-  // Store id is known and listed in PROMPTLAB_PROXY_ALLOWED_ORIGINS; malformed
-  // chrome-extension:// origins are refused.
-  if (getAllowedRequestOrigins().has(value)) return true;
-  if (CHROME_EXTENSION_ORIGIN.test(value)) return true;
-  if (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(value)) return true;
-  return false;
-}
-
-function corsHeadersForRequest(request, extraHeaders = {}) {
-  const origin = requestOrigin(request);
-  return createCorsHeaders({
-    ...(origin && isAllowedCorsOrigin(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
-    ...extraHeaders,
+function billingCorsHeaders(request, extraHeaders = {}) {
+  return corsHeadersForRequest(request, extraHeaders, {
+    allowMethods: 'GET, POST, OPTIONS',
+    allowHeaders: 'Authorization, Content-Type, Stripe-Signature',
+    rules: BILLING_ORIGIN_RULES,
+    fallbackOrigin: readStringEnv(['PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN']) || DEFAULT_WEB_ORIGIN,
   });
 }
 
 export function corsRejectionResponse(request) {
-  const origin = requestOrigin(request);
-  if (isAllowedCorsOrigin(origin)) return null;
-  return new Response(JSON.stringify({ error: 'Origin is not allowed.' }), {
-    status: 403,
-    // Security pass 2026-11-01: a rejected origin gets no
-    // Access-Control-Allow-Origin at all (not the literal 'null', which a
-    // sandboxed iframe's Origin: null would match) and no allow-lists.
-    headers: {
-      'Content-Type': 'application/json',
-      Vary: 'Origin',
-    },
-  });
+  return sharedCorsRejection(request, BILLING_ORIGIN_RULES);
 }
 
 export function jsonResponse(body, status = 200, extraHeaders = {}, request = null) {
@@ -89,7 +58,7 @@ export function jsonResponse(body, status = 200, extraHeaders = {}, request = nu
     status,
     headers: {
       'Content-Type': 'application/json',
-      ...(request ? corsHeadersForRequest(request, extraHeaders) : createCorsHeaders(extraHeaders)),
+      ...billingCorsHeaders(request, extraHeaders),
     },
   });
 }
@@ -99,7 +68,7 @@ export function optionsResponse(request = null) {
   if (rejection) return rejection;
   return new Response(null, {
     status: 204,
-    headers: request ? corsHeadersForRequest(request) : createCorsHeaders(),
+    headers: billingCorsHeaders(request),
   });
 }
 

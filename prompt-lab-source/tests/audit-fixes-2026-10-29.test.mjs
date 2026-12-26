@@ -156,15 +156,16 @@ test('INT-06: a license check for a new account creates no Stripe customer', asy
 
 test('INT-07 / SEC-A07: billing CORS refuses malformed extension origins', async () => {
   process.env.PROMPTLAB_PROXY_ALLOWED_ORIGINS = 'https://listed.example';
-  const { isAllowedCorsOrigin } = await load(stripeBillingUrl);
-  assert.equal(isAllowedCorsOrigin('https://promptlab.tools'), true);
+  const { corsRejectionResponse } = await load(stripeBillingUrl);
+  const accepts = (origin) => corsRejectionResponse(new Request('https://promptlab.tools/api/billing/license', { headers: { Origin: origin } })) === null;
+  assert.equal(accepts('https://promptlab.tools'), true);
   // Retired host (no DNS record): never trusted, so a future record can't inherit access.
-  assert.equal(isAllowedCorsOrigin('https://mobile.promptlab.tools'), false);
-  assert.equal(isAllowedCorsOrigin('https://listed.example'), true);
-  assert.equal(isAllowedCorsOrigin('chrome-extension://abcdefghijklmnopabcdefghijklmnop'), true);
-  assert.equal(isAllowedCorsOrigin('chrome-extension://evil'), false);
-  assert.equal(isAllowedCorsOrigin('chrome-extension://abcdefghijklmnopabcdefghijklmnop.evil'), false);
-  assert.equal(isAllowedCorsOrigin('https://evil.example'), false);
+  assert.equal(accepts('https://mobile.promptlab.tools'), false);
+  assert.equal(accepts('https://listed.example'), true);
+  assert.equal(accepts('chrome-extension://abcdefghijklmnopabcdefghijklmnop'), true);
+  assert.equal(accepts('chrome-extension://evil'), false);
+  assert.equal(accepts('chrome-extension://abcdefghijklmnopabcdefghijklmnop.evil'), false);
+  assert.equal(accepts('https://evil.example'), false);
 });
 
 test('SEC-A08: signature check accepts the right digest and rejects a near miss', async () => {

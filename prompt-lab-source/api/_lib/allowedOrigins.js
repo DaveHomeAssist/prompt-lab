@@ -1,7 +1,7 @@
 // Shared request-origin allow-list for the hosted API routes.
 //
-// One implementation, used by /api/proxy and /api/telemetry, so every
-// browser-facing route answers CORS the same way:
+// One implementation, used by /api/proxy, /api/telemetry and /api/billing, so
+// every browser-facing route answers CORS the same way:
 //   - the production web origin (https://promptlab.tools) is always allowed.
 //     The phone web app lives at https://promptlab.tools/mobile/, the same
 //     origin. mobile.promptlab.tools was retired (no DNS record) and is no
@@ -12,6 +12,9 @@
 //   - localhost / 127.0.0.1 are allowed outside production;
 //   - a request with no Origin, or an unlisted one, is rejected with 403 and
 //     never receives Access-Control-Allow-Origin (and never '*').
+// A route that needs a looser rule asks for it by name in `rules`:
+//   - allowMissingOrigin accepts a request that sends no Origin;
+//   - allowAnyExtension accepts any well-formed chrome-extension:// id.
 
 import { readListEnv } from './runtimeSafety.js';
 
@@ -58,31 +61,37 @@ export function getRequestOrigin(request) {
   return String(request?.headers?.get?.('Origin') || '').trim().replace(/\/$/, '');
 }
 
-export function isAllowedRequestOrigin(request) {
+export function isAllowedRequestOrigin(request, { allowMissingOrigin = false, allowAnyExtension = false } = {}) {
   const origin = getRequestOrigin(request);
-  if (!origin) return false;
+  if (!origin) return allowMissingOrigin;
   if (getAllowedRequestOrigins().has(origin)) return true;
+  if (allowAnyExtension && CHROME_EXTENSION_ORIGIN.test(origin)) return true;
   return process.env.NODE_ENV !== 'production' && LOCAL_WEB_ORIGIN.test(origin);
 }
 
 export function corsHeadersForRequest(request, extraHeaders = {}, {
   allowMethods = DEFAULT_ALLOW_METHODS,
   allowHeaders = DEFAULT_ALLOW_HEADERS,
+  rules = {},
+  fallbackOrigin = '',
 } = {}) {
   const origin = getRequestOrigin(request);
+  const allowOrigin = origin && isAllowedRequestOrigin(request, rules) ? origin : fallbackOrigin;
   return {
     'Access-Control-Allow-Methods': allowMethods,
     'Access-Control-Allow-Headers': allowHeaders,
     Vary: 'Origin',
-    ...(origin && isAllowedRequestOrigin(request) ? { 'Access-Control-Allow-Origin': origin } : {}),
+    ...(allowOrigin ? { 'Access-Control-Allow-Origin': allowOrigin } : {}),
     ...extraHeaders,
   };
 }
 
-export function corsRejectionResponse(request) {
-  if (isAllowedRequestOrigin(request)) return null;
+export function corsRejectionResponse(request, rules = {}) {
+  if (isAllowedRequestOrigin(request, rules)) return null;
   return new Response(JSON.stringify({ error: 'Origin is not allowed.' }), {
     status: 403,
+    // A rejected origin gets no Access-Control-Allow-Origin at all, not the
+    // literal 'null', which a sandboxed iframe's Origin: null would match.
     headers: {
       'Content-Type': 'application/json',
       Vary: 'Origin',
