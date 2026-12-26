@@ -493,6 +493,7 @@ test('portal search fallback rejects a customer bound to another Clerk user', as
 });
 
 for (const [name, options] of [
+  ['an unbound customer with the same verified email', { searchLag: true, fallbackUserId: '' }],
   ['another account in email fallback', { searchLag: true, fallbackUserId: 'user_b' }],
   ['conflicting metadata aliases', { conflictingBinding: true }],
 ]) {
