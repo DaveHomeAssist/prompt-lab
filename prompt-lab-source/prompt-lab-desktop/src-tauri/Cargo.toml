@@ -32,3 +32,6 @@ windows-sys = { version = "0.59", features = [
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"

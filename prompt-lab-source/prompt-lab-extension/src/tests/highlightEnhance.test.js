@@ -5,6 +5,7 @@ import { mountAcceptCard } from '../lib/highlight/acceptCard.js';
 import { cancelHighlight } from '../lib/highlight/cancelHighlight.js';
 import { captureSelectionFromClipboard, pasteEnhancedAndRestore } from '../lib/highlight/clipboardEnhance.js';
 import { buildHighlightPayload, enhanceHighlightText, readEnhancedText } from '../lib/highlight/enhancePayload.js';
+import { inspectHighlightPasteText } from '../lib/highlight/pasteSafety.js';
 import { PROSE_KEPT_CASES, SECRET_REDACTION_CASES } from '../__tests__/secretRedactionCases.js';
 import { captureSelection, confirmReplace, isLockedControl, replaceTextControl } from '../lib/highlight/selectionReplace.js';
 import { enhanceDecision, secretFieldRefusal } from '../../extension/lib/highlightField.js';
@@ -362,12 +363,32 @@ describe('desktop clipboard save and restore', () => {
     let pasted = '';
     const result = await pasteEnhancedAndRestore({
       ...clip,
-      enhanced: 'enhanced',
+      enhanced: 'Enhanced café — safely ✅',
       paste: async () => { pasted = clip.state.value; },
       wait: async () => {},
     });
     expect(result.ok).toBe(true);
-    expect(pasted).toBe('enhanced');
+    expect(pasted).toBe('Enhanced café — safely ✅');
+    expect(clip.state.value).toBe('original');
+  });
+
+  it.each([
+    ['bracketed-paste terminator', 'Summary\u001b[201~echo injected\nnot pasted'],
+    ['carriage return', 'echo injected\r'],
+    ['line feed', 'echo injected\n'],
+    ['OSC sequence', '\u001b]0;forged title\u0007'],
+    ['C1 CSI sequence', '\u009b31mforged'],
+  ])('rejects %s before clipboard write or paste', async (_name, enhanced) => {
+    const clip = memoryClipboard('original');
+    let pasted = false;
+    const result = await pasteEnhancedAndRestore({
+      ...clip,
+      enhanced,
+      paste: async () => { pasted = true; },
+      wait: async () => {},
+    });
+    expect(result).toMatchObject({ ok: false, code: 'unsafe-control' });
+    expect(pasted).toBe(false);
     expect(clip.state.value).toBe('original');
   });
 
@@ -498,5 +519,27 @@ describe('accept card', () => {
     light.query('.card').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(cancelled).toBe(true);
     expect(document.querySelectorAll('[data-prompt-lab-highlight]')).toHaveLength(0);
+  });
+
+  it('shows terminal controls as visible escapes and never accepts them', async () => {
+    const unsafe = 'Summary\u001b[201~echo injected\nnot pasted';
+    const inspected = inspectHighlightPasteText(unsafe);
+    let accepted = '';
+    const card = mountAcceptCard(document, {
+      onAccept: async (text) => { accepted = text; return { ok: true }; },
+    });
+    card.showResult({ originalText: 'hello', enhancedText: unsafe });
+
+    expect(inspected).toMatchObject({
+      safe: false,
+      preview: 'Summary\\u001b[201~echo injected\\nnot pasted',
+    });
+    expect(card.query('textarea').value).toBe(inspected.preview);
+    expect(card.query('button.primary').hidden).toBe(true);
+    expect(card.query('.status').textContent).toContain('cannot be accepted');
+
+    card.query('.card').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await Promise.resolve();
+    expect(accepted).toBe('');
   });
 });
