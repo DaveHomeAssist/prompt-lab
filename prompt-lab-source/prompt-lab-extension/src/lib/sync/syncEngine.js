@@ -129,9 +129,42 @@ export function batchesWithinBytes(items, { maxItems = PUSH_BATCH, maxBytes = MA
   return batches;
 }
 
-export function createSyncEngine({ storage, backupStorage = storage, transport, userId, deviceId = getDeviceId(storage), notifyWrite, now = () => Date.now(), random = Math.random, makeId = () => crypto.randomUUID() }) {
+// Turn-taking for browsers without Web Locks: one sync, or one erase, at a
+// time in this window. The owner check after each request covers other tabs.
+let lastTurn = Promise.resolve();
+export function withSyncLock(task) {
+  if (globalThis.navigator?.locks?.request) return navigator.locks.request('pl-sync', task);
+  const turn = lastTurn.then(task);
+  lastTurn = turn.catch(() => {});
+  return turn;
+}
+
+/**
+ * `isCurrent` returns false once the user has signed out or switched account.
+ * Every wait can outlive that moment, so the engine checks it, and who owns
+ * this device's Library, again after each one and before each request.
+ */
+export function createSyncEngine({ storage, backupStorage = storage, transport: rawTransport, userId, isCurrent = () => true, deviceId = getDeviceId(storage), notifyWrite, now = () => Date.now(), random = Math.random, makeId = () => crypto.randomUUID() }) {
   if (!userId) throw new Error('Account sync needs a signed-in user.');
   const queue = createSyncQueue(storage, queueKey(userId));
+  let ownerChangeAllowed = false;
+  const assertAccount = () => {
+    const owner = storage.getItem(OWNER_KEY);
+    const status = !isCurrent() ? 'stale' : owner && owner !== userId && !ownerChangeAllowed ? 'owner-mismatch' : '';
+    if (status) throw Object.assign(new Error('The account changed during this sync.'), { accountChanged: status });
+  };
+  const guardedRead = (name) => async (...args) => {
+    assertAccount();
+    const result = await rawTransport[name](...args);
+    assertAccount();
+    return result;
+  };
+  const transport = {
+    pull: guardedRead('pull'), manifest: guardedRead('manifest'), fetchItems: guardedRead('fetchItems'),
+    // Not checked afterwards: the server has accepted the changes, and settling
+    // them only touches this account's own outbox. The next request stops.
+    push: async (...args) => { assertAccount(); return rawTransport.push(...args); },
+  };
   const loadState = () => {
     try { return { ...emptyState(), ...JSON.parse(storage.getItem(stateKey(userId)) || '{}') }; } catch { return emptyState(); }
   };
@@ -328,6 +361,7 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
           saveState();
           continue;
         }
+        if (error?.accountChanged) throw error;
         queue.fail(batch.map(({ entry }) => entry.key), error?.message, now(), random);
         if (error && typeof error === 'object') error.queueBackedOff = true;
         throw error;
@@ -397,6 +431,7 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
     let snapshot = rows.length ? takeLocalSnapshot(storage, userId, { reason: 'first-sync', at: now(), undoKeys: [markerKey] }, backupStorage) : null;
     if (snapshot && backupStorage !== storage && typeof backupStorage.flush === 'function') {
       try { await backupStorage.flush(); } catch { snapshot = null; }
+      assertAccount();
     }
     const local = readLocalItems(storage);
     const remoteDuplicates = new Set(rows.filter((row) => row.kind === 'prompt' && !row.deleted && row.payload?.entry).map((row) => duplicateKey(row.payload.entry)));
@@ -433,6 +468,9 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
     // Keep first-run local data and the cursor intact if an edit could not
     // be queued. In particular, a remote winner must not erase that edit.
     captureFailed();
+    // Claim the device before any of the account's rows are written, so a
+    // failure part way never leaves them in a Library that belongs to nobody.
+    storage.setItem(OWNER_KEY, userId);
 
     if (dropped.length) {
       // Exact duplicates of prompts already in the account (for example the same
@@ -449,7 +487,6 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
     written.push(...applyRows([{ kind: 'structure', item_id: STRUCTURE_ID, payload: merged, deleted: false, version: structureVersion }]));
     if (!remoteStructure) delete state.shadow[structureKey];
     Object.assign(state, { initialized: true, cursor, lastManifestAt: now() });
-    storage.setItem(OWNER_KEY, userId);
     saveState();
     return { pulled: toApply.length, written, dropped: dropped.length, conflicts };
   }
@@ -492,6 +529,8 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
   }
 
   async function runSync({ allowOwnerChange = false } = {}) {
+    if (!isCurrent()) return { status: 'stale', pending: queue.size(), written: [] };
+    ownerChangeAllowed = allowOwnerChange;
     if (queue.isCorrupt()) {
       return {
         status: 'error',
@@ -565,6 +604,8 @@ export function createSyncEngine({ storage, backupStorage = storage, transport, 
       if (summary.pushed) add((await pullAndApply(state.cursor)).written);
       captureFailed();
     } catch (error) {
+      // Nothing more is saved for an account that is no longer signed in here.
+      if (error?.accountChanged) return { status: error.accountChanged, pending: queue.size(), written: [...written] };
       saveState();
       // Any failure before the push still backs the outbox off.
       if (!error?.queueBackedOff) queue.fail(queue.due(now()).map((entry) => entry.key), error?.message, now(), random);

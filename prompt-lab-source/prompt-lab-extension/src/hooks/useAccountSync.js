@@ -5,7 +5,7 @@ import { logWarn } from '../lib/logger.js';
 import { notifyLocalWrite, onLocalWrite, saveJson, storageKeys } from '../lib/storage.js';
 import { readSyncConfig } from '../lib/sync/syncConfig.js';
 import { readAccountAuth, subscribeAccountAuth } from '../lib/sync/accountAuthBridge.js';
-import { areUploadsSuspended, createSyncEngine, forgetUploadsSuspended, isKeptSeparate, rememberKeptSeparate, rememberUploadsSuspended, KEPT_SEPARATE_KEY, UPLOADS_SUSPENDED_KEY } from '../lib/sync/syncEngine.js';
+import { areUploadsSuspended, createSyncEngine, withSyncLock, forgetUploadsSuspended, isKeptSeparate, rememberKeptSeparate, rememberUploadsSuspended, KEPT_SEPARATE_KEY, UPLOADS_SUSPENDED_KEY } from '../lib/sync/syncEngine.js';
 import { createSupabaseTransport, downloadAccountExport, exportAccountData } from '../lib/sync/supabaseTransport.js';
 import { backoffDelay } from '../lib/sync/syncQueue.js';
 import { openSyncBackupStorage } from '../lib/sync/syncBackupStore.js';
@@ -75,6 +75,7 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
       backupStorage: openSyncBackupStorage(window.localStorage),
       transport,
       userId,
+      isCurrent: () => !stopped && tokenUserRef.current === runUserId,
       // Engine writes feed the desktop journal like any other Library write,
       // then the open Library adopts them through its storage-event path.
       notifyWrite: notifyLocalWrite,
@@ -87,7 +88,7 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
         engineWriting = true;
         try { return await engine.syncOnce(); } finally { engineWriting = false; }
       };
-      const result = navigator.locks?.request ? await navigator.locks.request('pl-sync', exec) : await exec();
+      const result = await withSyncLock(exec);
       if (stopped) return;
       for (const key of result.written || []) window.dispatchEvent(new StorageEvent('storage', { key }));
       const unseen = result.conflicts > 0 ? addUnseenConflicts(window.localStorage, runUserId, result.conflicts) : readUnseenConflicts(window.localStorage, runUserId);
@@ -155,7 +156,7 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
       return result;
     };
     try {
-      const result = navigator.locks?.request ? await navigator.locks.request('pl-sync', erase) : await erase();
+      const result = await withSyncLock(erase);
       setSyncState((prev) => ({ ...prev, status: 'uploads-suspended', uploadsSuspended: true, pending: 0 }));
       return result;
     } catch (error) {

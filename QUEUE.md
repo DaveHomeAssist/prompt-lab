@@ -527,14 +527,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Anonymous submissions cannot create issues using service credentials. Test the authorized flow.
   - `notes:` Priority P2. See Notion prompt-lab/Q-055 for Daybreak details.
 
-- [ ] **Q-056** — Isolate first sync during account changes
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-056** — Isolate first sync during account changes
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:59:17-05:00`
+  - `lease_until:` `2026-12-26T06:59:17-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Switching accounts mid-sync never sends the previous library to the new account.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-056 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-056 for Daybreak details. Done Dec 26: a sync now stops when the account changes, reproduced and tested in `accountSwitchIsolation.test.jsx`.
 
 - [ ] **Q-057** — Bound preset preview duplicate checks
   - `status:` `open`
