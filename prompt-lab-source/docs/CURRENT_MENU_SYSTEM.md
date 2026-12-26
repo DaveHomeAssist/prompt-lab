@@ -126,7 +126,7 @@ Route `/library`.
 | Toolbar | Hide or show drawer, Search, Auto-sort | Find and organize prompts |
 | Toolbar | Filter by status, Filter by project profile, Sort | Narrow the list. On a phone these are under Filters |
 | Toolbar | List, Tile, Compact, Gallery | Change the layout. On a phone these are under Filters |
-| Toolbar | Export, Open pack studio, Import | Move prompts in and out. On a phone these are under Library actions |
+| Toolbar | Export, Open pack studio, Import | Move prompts in and out. Import takes JSON, CSV, TSV, text and Markdown files. On a phone these are under Library actions |
 | Drawer, smart views | All prompts, Recent, Frequently used, Favorites, Templates, Incomplete | Ready made views |
 | Drawer, collections | Unlock collections, Collections (both open Pro plans on Free) | Folders |
 | Drawer | Tags, Custom labels (name, color, add), Recently Deleted | Other ways to group |

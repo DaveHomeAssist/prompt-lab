@@ -1,3 +1,4 @@
+import { parseImportFile } from '../lib/textImport.js';
 import { reconcileFolders, mergeFolders } from '../lib/collectionFolders.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION, DEFAULT_LIBRARY_SEEDS } from '../constants.js';
@@ -1348,7 +1349,7 @@ export default function usePromptLibrary(notify) {
     const readId = ++importReadRef.current;
     const fail = message => {
       if (readId !== importReadRef.current) return;
-      showImportPreview({ fileName: file.name || 'Selected JSON', error: message, rows: [], unresolved: 0 });
+      showImportPreview({ fileName: file.name || 'Selected file', error: message, rows: [], unresolved: 0 });
       notify(`Import failed: ${message}`);
     };
     if (file.size > 50 * 1024 * 1024) {
@@ -1359,14 +1360,14 @@ export default function usePromptLibrary(notify) {
     const reader = new FileReader();
     reader.onload = async (readEvent) => {
       try {
-        const parsed = JSON.parse(readEvent.target.result);
+        const parsed = parseImportFile(readEvent.target.result, file.name);
         const retained = Array.isArray(parsed) ? parsed : {
           ...parsed, trash: Array.isArray(parsed?.trash) ? parsed.trash.filter(entry => isTrashEntryRestorable(entry)) : parsed?.trash,
         };
         const source = normalizeWorkspaceImportSource(retained);
         const context = await readImportContext();
         if (readId !== importReadRef.current) return;
-        showImportPreview({ ...buildWorkspaceImportPreview(source, context), fileName: file.name || 'Selected JSON' });
+        showImportPreview({ ...buildWorkspaceImportPreview(source, context), fileName: file.name || 'Selected file' });
       } catch (error) { fail(error.message || 'Invalid file.'); }
       finally { event.target.value = ''; }
     };

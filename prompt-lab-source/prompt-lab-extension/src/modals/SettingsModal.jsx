@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESKTOP_PLAN_LINK_TEXT, DESKTOP_PLAN_URL } from '../lib/billing.js';
 import { BUILD_LABEL } from '../buildIdentity.js';
 import Ic from '../icons';
+import { IMPORT_ACCEPT } from '../lib/textImport.js';
 import useDialogA11y from '../hooks/useDialogA11y.js';
 
 export default function SettingsModal({
@@ -215,7 +216,7 @@ export default function SettingsModal({
         </button>
         <div className={`border-t ${m.border} pt-3 flex flex-col gap-2`}>
           <button type="button" onClick={canExportLibrary ? exportLib : () => openBilling?.('export')} className={`flex min-h-11 items-center gap-2 text-sm rounded-lg px-3 py-2 transition-colors ${canExportLibrary ? `${m.btn} ${m.textBody}` : 'border border-orange-500/40 bg-orange-500/12 text-orange-200'}`}><Ic n="Download" size={12} />{canExportLibrary ? 'Export Library' : 'Export Library (Pro)'}</button>
-          <input ref={importInputRef} type="file" accept=".json" onChange={importLib} className="hidden" tabIndex={-1} aria-hidden="true" />
+          <input ref={importInputRef} type="file" accept={IMPORT_ACCEPT} onChange={importLib} className="hidden" tabIndex={-1} aria-hidden="true" />
           <button type="button" onClick={() => importInputRef.current?.click()} className={`flex min-h-11 items-center gap-2 text-sm ${m.btn} rounded-lg px-3 py-2 ${m.textBody} cursor-pointer transition-colors`}><Ic n="Upload" size={12} />Import Library</button>
           <p className={`text-xs ${m.textSub}`}>Preview prompts, resolve conflicts, then apply the import. Cancel before Apply leaves workspace data unchanged.</p>
           {pendingImport && <button type="button" onClick={retryImport} className={`min-h-11 rounded-lg px-3 py-2 text-sm ${m.btn} ${m.textBody}`}>Retry import</button>}

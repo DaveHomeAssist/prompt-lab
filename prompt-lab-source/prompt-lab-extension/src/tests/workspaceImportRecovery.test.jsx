@@ -289,3 +289,20 @@ it('keeps imported collections when the startup save fires before React commits 
     vi.useRealTimers();
   }
 });
+
+it('previews a CSV before saving, then saves its prompts, tags and collection', async () => {
+  const tab = renderHook(() => usePromptLibrary(vi.fn()));
+  await waitFor(() => expect(tab.result.current.libReady).toBe(true));
+  const contents = 'title,prompt,tags,collection\nFrom a sheet,Summarize this meeting,Writing,Meetings';
+  const input = { files: [{ contents, size: contents.length, name: 'prompts.csv' }], value: 'prompts.csv' };
+  act(() => tab.result.current.importLib({ target: input }));
+  await waitFor(() => expect(tab.result.current.importPreview?.plan).toBeTruthy());
+  expect(tab.result.current.importPreview.rows.map(row => [row.entry.title, row.kind])).toEqual([['From a sheet', 'new']]);
+  expect(tab.result.current.library.map(row => row.title)).not.toContain('From a sheet');
+  await act(async () => tab.result.current.confirmImport());
+  await waitFor(() => expect(tab.result.current.library.map(row => row.title)).toContain('From a sheet'));
+  const saved = tab.result.current.library.find(row => row.title === 'From a sheet');
+  expect(saved).toMatchObject({ original: 'Summarize this meeting', collection: 'Meetings' });
+  expect(saved.tags).toContain('Writing');
+  expect(tab.result.current.collections).toContain('Meetings');
+});

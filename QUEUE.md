@@ -418,13 +418,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-044** — Add an in-app Help link, then text and CSV import
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `blocked`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:38:11-05:00`
+  - `lease_until:` `2026-12-26T06:38:11-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Help is reachable from the app and opens the guide, and text and CSV files import into Library with a preview before saving. Existing JSON import tests still pass.
-  - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave. Import half done Dec 26 by `claude:cloud-thread`: CSV, TSV, text and Markdown use the same preview as JSON. Left: the Help link, which waits for Q-039.
 
 - [x] **Q-045** — Archive the old sprint plan and implementation plan
   - `status:` `done`

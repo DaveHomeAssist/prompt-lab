@@ -34,6 +34,7 @@ import PanelResizer, { clampWidth } from './PanelResizer.jsx';
 import { INSPECTOR_WIDTH, LIBRARY_DRAWER_WIDTH, inspectorMaxWidth } from './lib/sidePane.js';
 import { APP_VERSION, DEFAULT_GOLDEN_THRESHOLD } from './constants.js';
 import { getVersionCount } from './lib/promptSchema.js';
+import { IMPORT_ACCEPT } from './lib/textImport.js';
 import { suggestProjectProfile } from './lib/projectProfiles.js';
 
 const SMART_VIEWS = Object.freeze([
@@ -846,7 +847,7 @@ export default function LibraryWorkspace({
           <button type="button" aria-label={canUsePacks ? 'Open pack studio' : 'Unlock pack studio'} className="pl-secondary-button" onClick={() => canUsePacks ? setShowPackStudio((value) => !value) : openBilling?.('packs')} aria-expanded={canUsePacks ? showPackStudio : undefined}><Ic n="Layers" size={13} /> {canUsePacks ? 'Packs' : 'Packs Pro'}</button>
           {canImportLibrary ? <button type="button" className="pl-secondary-button" onClick={() => importInputRef.current?.click()}><Ic n="Upload" size={13} /> Import</button> : <button type="button" className="pl-secondary-button" onClick={() => openBilling?.('import')}><Ic n="Upload" size={13} /> Import Pro</button>}
         </>}
-        {canImportLibrary && <input ref={importInputRef} className="sr-only" type="file" accept="application/json" aria-label="Import Prompt Lab workspace" aria-hidden="true" tabIndex={-1} onChange={lib.importLib} />}
+        {canImportLibrary && <input ref={importInputRef} className="sr-only" type="file" accept={IMPORT_ACCEPT} aria-label="Import Prompt Lab workspace" aria-hidden="true" tabIndex={-1} onChange={lib.importLib} />}
       </header>
       {phoneToolbar && filtersOpen && <>
         <button type="button" className="pl-library-sheet-scrim" data-dialog-scrim aria-label="Close filters" onClick={() => setFiltersOpen(false)} />
