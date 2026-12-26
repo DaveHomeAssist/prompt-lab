@@ -95,6 +95,18 @@ test('R-02: the shared limiter uses KV REST when configured and fails closed on 
   assert.equal((await local('ip:1', { limit: 1, windowSeconds: 60 })).limited, true);
 });
 
+test('production without a shared store refuses instead of counting per instance', async () => {
+  for (const production of [{ NODE_ENV: 'production' }, { VERCEL_ENV: 'production' }]) {
+    const hit = createRateLimiter({ env: production, fetchImpl: assert.fail });
+    assert.deepEqual(await hit('ip:1', { limit: 100, windowSeconds: 60 }), { limited: true, retryAfterSeconds: 30, unavailable: true });
+    const { calls, fetchImpl } = fakeClerk();
+    const response = await desktopTokenHandler(req({ Authorization: 'Bearer x' }), { env, fetchImpl, rateLimit: hit });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).retryable, true);
+    assert.equal(calls.length, 0);
+  }
+});
+
 test('other origins refused, missing tokens refused, Clerk outage is retryable, secret never echoed', async () => {
   const { calls, fetchImpl } = fakeClerk();
   assert.equal((await desktopTokenHandler(req({ Authorization: 'Bearer x', Origin: 'https://evil.example.com' }), { env, fetchImpl, rateLimit: freshLimiter() })).status, 403);

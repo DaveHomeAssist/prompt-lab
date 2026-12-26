@@ -19,6 +19,7 @@ const proxyModuleUrl = pathToFileURL(
 
 const ORIGINAL_FETCH = globalThis.fetch;
 const ENV_KEYS = [
+  'HOSTED_ANONYMOUS_SHARE_PERCENT',
   'NODE_ENV',
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
@@ -55,6 +56,9 @@ const ENV_KEYS = [
   'PROMPTLAB_PRO_OWNER_USER_IDS',
   'PROMPTLAB_OWNER_USER_IDS',
 ];
+// Most tests here send no session. They cover the other limits, so the
+// anonymous share is off unless a test sets it.
+process.env.HOSTED_ANONYMOUS_SHARE_PERCENT = '100';
 const ORIGINAL_ENV = Object.fromEntries(
   ENV_KEYS.map((key) => [key, process.env[key]]),
 );
@@ -1124,6 +1128,27 @@ test('two accounts behind one address each get their own daily runs', async () =
     assert.equal(blocked.status, 429, sub);
     assert.equal((await blocked.json()).code, 'hosted_demo_limit');
   }
+});
+
+test('anonymous callers on many addresses cannot use up the runs accounts rely on', async () => {
+  const calls = setupOwnerProxy();
+  delete process.env.HOSTED_ANONYMOUS_SHARE_PERCENT;
+  process.env.HOSTED_BURST_LIMIT = '0';
+  process.env.HOSTED_GLOBAL_DAILY_LIMIT = '8';
+  const handler = await loadHandler();
+  const anonymous = (n) => handler(makeRequest({ outerHeaders: { 'x-forwarded-for': `198.51.100.${n}` } }));
+  assert.equal((await anonymous(1)).status, 200);
+  assert.equal((await anonymous(2)).status, 200);
+  for (let n = 3; n < 20; n += 1) {
+    const blocked = await anonymous(n);
+    assert.equal(blocked.status, 429);
+    const body = await blocked.json();
+    assert.equal(body.code, 'hosted_global_limit');
+    assert.match(body.error, /sign in/i);
+  }
+  for (let n = 0; n < 6; n += 1) assert.equal((await handler(makeRequest({ outerHeaders: signedIn(`user_real_${n}`) }))).status, 200);
+  assert.equal((await handler(makeRequest({ outerHeaders: signedIn('user_real_last') }))).status, 429);
+  assert.equal(calls(), 8);
 });
 
 test('one account on two addresses shares one daily limit', async () => {

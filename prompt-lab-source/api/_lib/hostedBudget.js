@@ -73,12 +73,21 @@ function readUsd(env, name) {
   return Number.isFinite(value) && value > 0 ? Math.round(value * 1e6) : null;
 }
 
+const DEFAULT_ANONYMOUS_PERCENT = 25;
+
+export function readAnonymousPercent(env = process.env) {
+  const raw = String(env.HOSTED_ANONYMOUS_SHARE_PERCENT || '').trim();
+  return /^\d+$/.test(raw) ? Math.min(100, Math.max(1, Number(raw))) : DEFAULT_ANONYMOUS_PERCENT;
+}
+
 /**
  * Budget settings, or null when no cycle budget is configured.
  * HOSTED_CYCLE_BUDGET_USD: shared-key spend allowed per billing cycle.
  * HOSTED_BUDGET_CYCLE_DAY: day of month (UTC, 1 to 28) the cycle starts.
  * HOSTED_IP_DAILY_BUDGET_USD: optional spend one non-owner caller (a signed-in
  *   account, or an address without one) may use per UTC day.
+ * HOSTED_ANONYMOUS_SHARE_PERCENT: the part of each day's allowance that all
+ *   callers without an account may use together. 100 removes the cap.
  */
 export function readBudgetConfig(env = process.env) {
   const cycleBudgetMicros = readUsd(env, 'HOSTED_CYCLE_BUDGET_USD');
@@ -88,6 +97,7 @@ export function readBudgetConfig(env = process.env) {
     cycleBudgetMicros,
     cycleDay: Number.isInteger(day) ? Math.min(28, Math.max(1, day)) : 1,
     ipDailyMicros: readUsd(env, 'HOSTED_IP_DAILY_BUDGET_USD'),
+    anonymousPercent: readAnonymousPercent(env),
   };
 }
 
@@ -149,9 +159,11 @@ if ARGV[2] == 'reserve' then
   local allowance = math.floor((cycle - (totals[1] - totals[2])) / days)
   if not owner and totals[2] > allowance then return {2} end
   if not owner and ip > 0 and totals[3] > ip then return {3} end
+  local anonymous = tonumber(ARGV[7])
+  if anonymous > 0 and totals[#KEYS] > math.floor(allowance * anonymous / 100) then return {4} end
 end
 for i, key in ipairs(KEYS) do
-  redis.call('SET', key, string.format('%.0f', totals[i]), 'PX', ARGV[6 + i])
+  redis.call('SET', key, string.format('%.0f', totals[i]), 'PX', ARGV[7 + i])
 end
 return {0}
 `;
@@ -159,11 +171,12 @@ return {0}
 // The local development store applies the same check before any writes.
 export function budgetRefusalScope(totals, limits) {
   if (!limits) return 0;
-  const { cycle, days, owner, ip } = limits;
+  const { cycle, days, owner, ip, anonymous } = limits;
   if (totals[0] > cycle) return 1;
   const allowance = Math.floor((cycle - (totals[0] - totals[1])) / days);
   if (!owner && totals[1] > allowance) return 2;
   if (!owner && ip && totals[2] > ip) return 3;
+  if (anonymous && totals[totals.length - 1] > Math.floor((allowance * anonymous) / 100)) return 4;
   return 0;
 }
 
@@ -189,24 +202,27 @@ export function usageCostMicros(rates, usage) {
 /**
  * Reserve `reserve` against the cycle, today's pace and (for non-owners) the
  * caller's own share. `transact({ keys, amount, limits })` checks limits and adjusts
- * every counter atomically, returning 0 or the refused cycle/day/IP scope.
+ * every counter atomically, returning 0 or the refused scope's number.
+ * `anonymous` callers also share one slice of today, whose counter comes last.
  * Owners count toward spend but are held only by the cycle ceiling.
  */
-export async function reserveBudget({ config, reserve, caller, owner, now = Date.now(), transact }) {
+export async function reserveBudget({ config, reserve, caller, owner, anonymous = false, now = Date.now(), transact }) {
   const window = budgetWindow(now, config.cycleDay);
+  const anonymousShare = anonymous && config.anonymousPercent < 100 ? config.anonymousPercent : 0;
   const ttl = (end) => Math.max(DAY_MS, end - now + 2 * DAY_MS);
   const keys = [
     { key: `cycle:${window.cycleId}`, ttlMs: ttl(window.cycleEnd) },
     { key: `day:${window.dayId}`, ttlMs: ttl(window.dayEnd) },
     ...(!owner && config.ipDailyMicros ? [{ key: `ip:${window.dayId}:${caller}`, ttlMs: ttl(window.dayEnd) }] : []),
+    ...(anonymousShare ? [{ key: `anonymous:${window.dayId}`, ttlMs: ttl(window.dayEnd) }] : []),
   ];
   const scope = await transact({ keys, amount: reserve, limits: {
     cycle: config.cycleBudgetMicros, days: window.daysRemaining,
-    owner, ip: config.ipDailyMicros,
+    owner, ip: config.ipDailyMicros, anonymous: anonymousShare,
   } });
   if (scope !== 0) {
-    if (![1, 2, 3].includes(scope)) throw new Error('Invalid budget transaction result');
-    return { refused: true, scope: ['cycle', 'day', 'ip'][scope - 1], resetAt: scope === 1 ? window.cycleEnd : window.dayEnd };
+    if (![1, 2, 3, 4].includes(scope)) throw new Error('Invalid budget transaction result');
+    return { refused: true, scope: ['cycle', 'day', 'ip', 'anonymous'][scope - 1], resetAt: scope === 1 ? window.cycleEnd : window.dayEnd };
   }
   let settled = false;
   return {

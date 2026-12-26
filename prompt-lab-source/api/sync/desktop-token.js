@@ -9,16 +9,19 @@
 //   PL_DESKTOP_OAUTH_SCOPES       (space-separated scopes the token must carry;
 //                                  default "profile email")
 //   KV_REST_API_URL/KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_*) for a shared
-//                                  rate limit; otherwise per-instance memory.
+//                                  rate limit. Production refuses sign-in
+//                                  without it; elsewhere it counts in memory.
 //
 // The token is checked with Clerk's Backend API ("verify OAuth access token"),
 // which returns the token's client_id, subject, scopes and revoked/expired
 // state. A token minted for any other OAuth app on the Clerk instance (a
 // different client_id) is refused, so it cannot be traded for a session.
 // CORS: only the Tauri webview origins.
-import { hasKv, kvCommand, readKvConfig, readKvTimeoutMs } from '../_lib/kvStore.js';
 import { createNodeCompatibleHandler } from '../_lib/nodeHandler.js';
+import { createRateLimiter } from '../_lib/rateLimiter.js';
 import { fetchWithTimeout, isExternalFetchTimeout } from '../_lib/runtimeSafety.js';
+
+export { createRateLimiter };
 
 export const CLERK_FETCH_TIMEOUT_MS = 5000;
 
@@ -40,40 +43,6 @@ function respond(request, body, status = 200, extra = {}) {
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...extra };
   if (TAURI_ORIGINS.has(origin)) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization' });
   return new Response(body === null ? null : JSON.stringify(body), { status, headers });
-}
-
-/**
- * Fixed-window counter. Upstash/Vercel KV REST when configured (shared across
- * instances), otherwise an in-memory map (per instance, best effort, local
- * development only). When KV is configured but fails, the limiter fails closed
- * (re-review 2, R-02 low): a KV outage briefly blocks desktop sign-in instead
- * of silently dropping to per-instance limits.
- */
-export function createRateLimiter({ env = process.env, fetchImpl = fetch, now = () => Date.now() } = {}) {
-  const memory = new Map();
-  const kv = readKvConfig(env);
-  const timeoutMs = readKvTimeoutMs(env);
-  return async function hit(key, { limit, windowSeconds }) {
-    const bucket = Math.floor(now() / 1000 / windowSeconds);
-    const name = `promptlab:desktop-token:${key}:${bucket}`;
-    let count;
-    if (hasKv(kv)) {
-      try {
-        const { ok, payload } = await kvCommand(kv, 'incr', [name], { timeoutMs, fetchImpl });
-        if (!ok) throw new Error('KV unavailable');
-        count = Number(payload?.result);
-        if (count === 1) await kvCommand(kv, 'expire', [name, windowSeconds * 2], { timeoutMs, fetchImpl });
-      } catch { count = NaN; }
-      if (!Number.isFinite(count)) return { limited: true, retryAfterSeconds: 30, unavailable: true };
-    } else {
-      for (const [k, v] of memory) if (Math.floor(now() / 1000 / v.windowSeconds) !== v.bucket) memory.delete(k);
-      const entry = memory.get(name) || { bucket, windowSeconds, count: 0 };
-      entry.count += 1;
-      memory.set(name, entry);
-      count = entry.count;
-    }
-    return { limited: count > limit, retryAfterSeconds: windowSeconds };
-  };
 }
 
 const defaultLimiter = createRateLimiter();

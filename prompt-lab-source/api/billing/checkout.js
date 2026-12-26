@@ -9,8 +9,14 @@ import {
 } from '../_lib/stripeBilling.js';
 import { assertProductionConfig } from '../_lib/assertProductionConfig.js';
 import { ClerkAuthError, verifyClerkRequest } from '../_lib/verifyClerkToken.js';
+import { createRateLimiter } from '../_lib/rateLimiter.js';
 import { createNodeCompatibleHandler } from '../_lib/nodeHandler.js';
 import { isExternalFetchTimeout, isFeatureEnabled } from '../_lib/runtimeSafety.js';
+
+// Stripe replays one session per plan for ten minutes (checkoutIdempotencyKey),
+// but every click still costs several Stripe calls. This bounds the clicks.
+export const CHECKOUT_LIMIT = Object.freeze({ limit: 10, windowSeconds: 600 });
+let checkoutLimiter = null;
 
 // Terminal response for billing-off deployments: clients must treat this as
 // a final state and stop retrying. There is no checkout URL to hand back, so
@@ -70,6 +76,17 @@ async function checkoutHandler(request) {
   } catch (error) {
     const status = error instanceof ClerkAuthError ? error.status : 401;
     return jsonResponse({ error: error.message || 'A valid Clerk session is required.' }, status, {}, request);
+  }
+
+  checkoutLimiter ||= createRateLimiter({ scope: 'checkout' });
+  const hit = await checkoutLimiter(`user:${auth.clerkUserId}`, CHECKOUT_LIMIT);
+  if (hit.limited) {
+    return jsonResponse({
+      error: hit.unavailable
+        ? 'Checkout is unavailable for a moment. Try again shortly.'
+        : 'Too many checkout attempts. Try again in a few minutes.',
+      retryable: true,
+    }, hit.unavailable ? 503 : 429, { 'Retry-After': String(hit.retryAfterSeconds) }, request);
   }
 
   const body = await parseJsonBody(request);

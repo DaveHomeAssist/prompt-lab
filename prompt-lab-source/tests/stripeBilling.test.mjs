@@ -591,6 +591,42 @@ for (const [status, priceId] of [
   });
 }
 
+test('repeated checkout clicks stop reaching Stripe, and the window reopens', async (t) => {
+  const jwks = await createJwksHarness();
+  process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+  process.env.STRIPE_MONTHLY_PRICE_ID = 'price_monthly';
+  let stripeCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === process.env.CLERK_JWKS_URL) return ORIGINAL_FETCH(url, init);
+    stripeCalls += 1;
+    if (String(url).includes('/customers/search')) {
+      return stripeJson({ data: [{ id: 'cus_1', email: 'user@example.com', metadata: { clerkUserId: 'user_123' } }] });
+    }
+    if (String(url).includes('/subscriptions?')) return stripeJson({ data: [] });
+    return stripeJson({ id: 'cs_1', url: 'https://checkout.stripe.com/c/pay/cs_1' });
+  };
+  try {
+    const { default: handler, CHECKOUT_LIMIT } = await import(`${checkoutUrl}?t=${Date.now()}-clicks`);
+    const click = () => handler(new Request('https://promptlab.tools/api/billing/checkout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwks.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period: 'monthly' }),
+    }));
+    for (let i = 0; i < CHECKOUT_LIMIT.limit; i += 1) assert.equal((await click()).status, 200);
+    const before = stripeCalls;
+    const limited = await click();
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('Retry-After'), String(CHECKOUT_LIMIT.windowSeconds));
+    assert.equal((await limited.json()).retryable, true);
+    assert.equal(stripeCalls, before);
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + CHECKOUT_LIMIT.windowSeconds * 1000 });
+    assert.notEqual((await click()).status, 429);
+  } finally {
+    t.mock.timers.reset();
+    await jwks.close();
+  }
+});
+
 test('checkout proceeds when only canceled, incomplete or non-Prompt Lab subscriptions exist', async () => {
   const { response, payload, sessionPosts } = await runCheckoutWithSubscriptions([
     subscriptionFixture('canceled', 'price_yearly'),

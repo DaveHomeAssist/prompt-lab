@@ -52,7 +52,7 @@ test('config reads dollars as micro-dollars and clamps the cycle day', () => {
   assert.equal(readBudgetConfig({}), null);
   assert.equal(readBudgetConfig({ HOSTED_CYCLE_BUDGET_USD: '0' }), null);
   assert.deepEqual(readBudgetConfig({ HOSTED_CYCLE_BUDGET_USD: '180', HOSTED_BUDGET_CYCLE_DAY: '31', HOSTED_IP_DAILY_BUDGET_USD: '0.5' }), {
-    cycleBudgetMicros: 180_000_000, cycleDay: 28, ipDailyMicros: 500_000,
+    cycleBudgetMicros: 180_000_000, cycleDay: 28, ipDailyMicros: 500_000, anonymousPercent: 25,
   });
 });
 
@@ -109,6 +109,22 @@ test('the per-caller cap applies to visitors only', async () => {
   assert.equal((await call('a')).scope, 'ip');
   assert.equal((await call('b')).refused, false);
   assert.equal((await call('a', true)).refused, false);
+});
+
+test('callers without an account share a slice of the day, never all of it', async () => {
+  // $1.00 a day, so a quarter is $0.25 for every anonymous caller together.
+  const config = { cycleBudgetMicros: 23_000_000, cycleDay: 14, ipDailyMicros: null, anonymousPercent: 25 };
+  const store = memoryStore();
+  const call = (caller, anonymous, reserve = 100_000) => reserveBudget({
+    config, reserve, caller, owner: false, anonymous, now: OCT_22, transact: store.transact,
+  });
+  assert.equal((await call('ip-1', true)).refused, false);
+  const second = await call('ip-2', true);
+  assert.equal(second.refused, false);
+  assert.equal((await call('ip-3', true)).scope, 'anonymous');
+  assert.equal((await call('user:a', false, 700_000)).refused, false, 'accounts keep the rest of the day');
+  await second.settle(0);
+  assert.equal((await call('ip-4', true)).refused, false, 'settling frees the slice too');
 });
 
 test('SSE usage survives events split across chunks', () => {

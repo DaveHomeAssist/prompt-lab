@@ -154,7 +154,10 @@ The proxy enforces three of its own limits before any request reaches a
 provider: a per-IP burst window (`HOSTED_BURST_LIMIT` per minute, all
 requests), a daily shared-key cap per signed-in account
 (`HOSTED_DEMO_DAILY_LIMIT`, or per address without a verified session), and a
-service-wide daily shared-key budget (`HOSTED_GLOBAL_DAILY_LIMIT`). Each 429
+service-wide daily shared-key budget (`HOSTED_GLOBAL_DAILY_LIMIT`). Callers
+without a verified session also share one slice of that count and of the day's
+dollars (`HOSTED_ANONYMOUS_SHARE_PERCENT`, 25 by default), so they cannot use up
+what signed-in accounts rely on. Each 429
 body carries a machine-readable `code` (`hosted_burst_limit`,
 `hosted_demo_limit`, `hosted_global_limit`) with `limit` and an ISO `reset_at`.
 `src/lib/providers.js` keeps those fields on the thrown error, and

@@ -501,6 +501,10 @@ for (const [name, options] of [
       const jwks = await createJwksHarness();
       const calls = [];
       installStripeFetchMock(calls, options);
+      const stripeFetch = globalThis.fetch;
+      globalThis.fetch = (url, init) => (String(url).startsWith('https://redis.example.test/')
+        ? Promise.resolve(Response.json({ result: 1 }))
+        : stripeFetch(url, init));
       process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
       process.env.KV_REST_API_URL = 'https://redis.example.test';
       process.env.KV_REST_API_TOKEN = 'test-token';

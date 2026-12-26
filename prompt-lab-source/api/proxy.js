@@ -20,6 +20,7 @@ import {
   createChatSseUsageReader,
   createSseUsageReader,
   pricingFor,
+  readAnonymousPercent,
   readBudgetConfig,
   reservationMicros,
   reserveBudget,
@@ -73,6 +74,8 @@ const LIMIT_CODES = Object.freeze({
   global: 'hosted_global_limit',
   budget: 'hosted_budget_limit',
 });
+
+const ANONYMOUS_LIMIT_MESSAGE = 'Hosted runs without an account are used up for today. Sign in with a free account to keep going.';
 
 // Shared-key requests may only carry what the Prompt Lab client sends, so the
 // meter's text-only worst case holds and paid server features stay off.
@@ -239,13 +242,13 @@ async function transactBudget({ keys, amount, limits }) {
       'EVAL', BUDGET_TRANSACTION_SCRIPT, keys.length,
       ...keys.map(({ key }) => `plb:budget:${key}`),
       amount, limits ? 'reserve' : 'settle', limits?.cycle ?? 0,
-      limits?.days ?? 1, limits?.owner ? 1 : 0, limits?.ip ?? 0,
+      limits?.days ?? 1, limits?.owner ? 1 : 0, limits?.ip ?? 0, limits?.anonymous ?? 0,
       ...keys.map(({ ttlMs }) => ttlMs),
     ]);
     if (!ok) throw new Error(`Budget store returned ${status}`);
     if (payloadError) throw payloadError;
     if (data.error || !Array.isArray(data.result) || data.result.length !== 1
-      || ![0, 1, 2, 3].includes(data.result[0])) {
+      || ![0, 1, 2, 3, 4].includes(data.result[0])) {
       throw new Error('Budget store returned an invalid transaction result');
     }
     return data.result[0];
@@ -300,13 +303,17 @@ async function getDemoState(callerKey) {
   };
 }
 
-async function getGlobalDemoState() {
-  const limit = getGlobalDailyLimit();
+// With `anonymous`, the smaller count that callers without an account share, so
+// traffic from many addresses cannot use up the runs accounts rely on.
+async function getGlobalDemoState({ anonymous = false } = {}) {
+  const limit = anonymous
+    ? Math.ceil((getGlobalDailyLimit() * readAnonymousPercent()) / 100)
+    : getGlobalDailyLimit();
   if (limit <= 0) {
     return { limited: false, remaining: null, resetAt: null, store: getRedisConfig() ? 'kv' : 'memory' };
   }
 
-  const state = await incrementWindow('global-demo', 'shared-key', DEMO_WINDOW_MS, globalDemoHits, {
+  const state = await incrementWindow('global-demo', anonymous ? 'anonymous' : 'shared-key', DEMO_WINDOW_MS, globalDemoHits, {
     requirePersistent: process.env.NODE_ENV === 'production',
   });
   return {
@@ -559,7 +566,9 @@ function budgetRefusalResponse(refusal, request) {
     {
       error: refusal.scope === 'cycle'
         ? 'Hosted service budget for this billing cycle is used up. Add your own Anthropic key to keep going.'
-        : 'Hosted service budget for today is used up. Try again after the reset.',
+        : refusal.scope === 'anonymous'
+          ? ANONYMOUS_LIMIT_MESSAGE
+          : 'Hosted service budget for today is used up. Try again after the reset.',
       code: LIMIT_CODES.budget,
       scope: refusal.scope,
       reset_at: resetAt,
@@ -743,6 +752,7 @@ export default async function handler(request) {
           }),
           caller: callerKey,
           owner,
+          anonymous: !account,
           transact: transactBudget,
         });
       } catch {
@@ -763,6 +773,7 @@ export default async function handler(request) {
   // above still counts every attempt; it is the flood guard.)
   let demoState = null;
   let globalDemoState = null;
+  let anonymousLimited = false;
   if (auth.usingSharedKey && !owner) {
     try {
       demoState = await getDemoState(callerKey);
@@ -797,7 +808,9 @@ export default async function handler(request) {
 
   if (auth.usingSharedKey) {
     try {
-      globalDemoState = await getGlobalDemoState();
+      if (!account && readAnonymousPercent() < 100) globalDemoState = await getGlobalDemoState({ anonymous: true });
+      if (!globalDemoState?.limited) globalDemoState = await getGlobalDemoState();
+      else anonymousLimited = true;
     } catch {
       if (budgetHold) await settleQuietly(budgetHold, 0);
       return jsonResponse({
@@ -808,7 +821,7 @@ export default async function handler(request) {
       if (budgetHold) await settleQuietly(budgetHold, 0);
       return jsonResponse(
         {
-          error: 'Hosted service daily budget reached. Try again after the reset window.',
+          error: anonymousLimited ? ANONYMOUS_LIMIT_MESSAGE : 'Hosted service daily budget reached. Try again after the reset window.',
           code: LIMIT_CODES.global,
           limit: globalDemoState.limit,
           reset_at: toIsoOrNull(globalDemoState.resetAt),

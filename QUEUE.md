@@ -581,23 +581,23 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Keys migrate to protected storage and plaintext copies are removed after successful migration.
   - `notes:` Priority P2. See Notion prompt-lab/Q-061 for Daybreak details.
 
-- [ ] **Q-062** — Protect shared hosted-model capacity
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-062** — Protect shared hosted-model capacity
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:56-05:00`
+  - `lease_until:` `2026-12-26T07:15:56-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Distributed anonymous traffic cannot consume the entire shared allowance. Verify legitimate use.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-062 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-062 for Daybreak details. Done Dec 26: callers without an account share at most a quarter of each day, in runs and in dollars. HOSTED_ANONYMOUS_SHARE_PERCENT changes it.
 
-- [ ] **Q-063** — Bound Stripe Checkout session creation
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-063** — Bound Stripe Checkout session creation
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:56-05:00`
+  - `lease_until:` `2026-12-26T07:15:56-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Repeated requests reuse or limit sessions while legitimate checkout remains available.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-063 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-063 for Daybreak details. Done Dec 26: 10 checkout attempts per account in 10 minutes, counted in the shared store before any Stripe call. Stripe already replays one session per plan in that window.
 
 - [x] **Q-064** — Cap telemetry identity allocations
   - `status:` `done`
@@ -626,14 +626,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Unverified events cannot bind arbitrary contacts or block valid device withdrawal.
   - `notes:` Priority P2. See Notion prompt-lab/Q-066 for Daybreak details. Done Dec 26: a contact email is kept only under the device that sent it, and withdrawals have their own request allowance.
 
-- [ ] **Q-067** — Share desktop token verification limits
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-067** — Share desktop token verification limits
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:56-05:00`
+  - `lease_until:` `2026-12-26T07:15:56-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Production limits hold across instances and fail safely when shared storage is unavailable.
-  - `notes:` Priority P3. See Notion prompt-lab/Q-067 for Daybreak details.
+  - `notes:` Priority P3. See Notion prompt-lab/Q-067 for Daybreak details. Done Dec 26: production refuses desktop sign-in for a moment when the shared store is missing or failing. It no longer counts per instance.
 
 ## Scope and deferred items
 
