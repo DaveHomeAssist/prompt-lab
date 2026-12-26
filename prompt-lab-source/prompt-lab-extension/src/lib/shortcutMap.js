@@ -24,7 +24,7 @@
 export const SHORTCUT_GROUPS = Object.freeze(['Global', 'Navigation', 'Scratch', 'Scratch editor', 'System', 'Browser']);
 
 export const SHORTCUT_MAP = Object.freeze([
-  { id: 'enhance', group: 'Global', scope: 'global', key: 'Enter', mod: true, label: 'Enhance prompt' },
+  { id: 'enhance', group: 'Global', scope: 'global', key: 'Enter', mod: true, label: 'Refine prompt' },
   { id: 'save', group: 'Global', scope: 'global', key: 's', mod: true, label: 'Save prompt' },
   { id: 'cmdPalette', group: 'Global', scope: 'global', key: 'k', mod: true, label: 'Command palette' },
   { id: 'toggleScratchPanel', group: 'Global', scope: 'global', key: '\\', mod: true, label: 'Toggle the panel beside Write' },

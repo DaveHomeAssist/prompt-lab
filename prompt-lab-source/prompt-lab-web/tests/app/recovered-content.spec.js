@@ -21,7 +21,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await prepare(page, [{ id: 'engineering-template', title: template.title, original: template.prompt,
       enhanced: template.prompt, inputs: template.inputs, tags: [], metadata: {} }]);
     await page.goto('/app/#/library');
-    await page.getByRole('button', { name: 'Editor', exact: true }).click();
+    await page.getByRole('button', { name: /^Open .+ in Write$/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Fill Template Variables' });
     await expect(dialog).toBeVisible();
     const original = dialog.getByRole('textbox', { name: 'Original', exact: true });
@@ -48,7 +48,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-session-pl2-session')).raw)).toBe(filled);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))[0].original)).toBe(template.prompt);
     await page.goto('/app/#/library');
-    await page.getByRole('button', { name: 'Editor', exact: true }).click();
+    await page.getByRole('button', { name: /^Open .+ in Write$/ }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Skip', exact: true }).click();
     await expect(dialog).toHaveCount(0);

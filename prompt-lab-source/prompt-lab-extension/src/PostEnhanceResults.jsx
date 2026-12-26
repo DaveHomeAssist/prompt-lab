@@ -168,7 +168,7 @@ export default function PostEnhanceResults({
             <button type="button" disabled={!hasCandidateText} onClick={() => copy(selected.content, `${selected.label} copied`)} className="pl-secondary-button"><Ic n="Copy" size={13} /> Copy</button>
           )}
           <button data-testid="save-to-library" type="button" onClick={() => saveSelected()} disabled={!hasCandidateText || !canSavePanel || saving} className="pl-primary-button"><Ic n="Save" size={13} /> <span className="pl-commit-label">{saving ? 'Saving…' : currentEntry ? 'Save new version' : 'Save as new prompt'}</span>{splitWorkspace && <span className="pl-commit-target"> · {selected.label}</span>}</button>
-          {(editingId || currentEntry || showInlineSaveBar) && <details className="pl-result-save-more" onKeyDown={event => {
+          {(editingId || currentEntry || showInlineSaveBar) && <details className={`pl-result-save-more${editingId || currentEntry ? '' : ' pl-narrow-only'}`} onKeyDown={event => {
             if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); }
           }}>
             <summary className="pl-secondary-button" aria-label="More result actions">More</summary>
@@ -181,7 +181,8 @@ export default function PostEnhanceResults({
             }}>
               {currentEntry && <button type="button" onClick={() => saveSelected(true)} disabled={!hasCandidateText || !canSavePanel || saving} className="pl-secondary-button">Save as new prompt</button>}
               {editingId && <button type="button" disabled={!hasCandidateText} onClick={() => pinCandidate(selected)} title="Set the comparison baseline. This does not save a Library version." className="pl-secondary-button"><Ic n="Pin" size={13} /> Pin golden</button>}
-              {showInlineSaveBar && <button type="button" className="pl-secondary-button" onClick={() => openSavePanel()}>Library details</button>}
+              {/* Wider screens have this button in the bar above the editor. */}
+              {showInlineSaveBar && <button type="button" className="pl-secondary-button pl-narrow-only" onClick={() => openSavePanel()}>Library details</button>}
             </div>
           </details>}
         </div>

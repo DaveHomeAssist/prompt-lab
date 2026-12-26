@@ -110,7 +110,7 @@ export default function BugReportModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="bug-report-title" className={`font-bold text-base ${m.text || ''}`}>Report a bug</h2>
+            <h2 id="bug-report-title" className={`font-bold text-base ${m.text || ''}`}>Report a problem</h2>
             <p className={`text-xs mt-1 ${m.textMuted || m.textSub || ''}`}>
               Summary, steps, and any optional content are checked for keys and other sensitive patterns before they leave this app.
             </p>

@@ -374,7 +374,7 @@ export default function CreateEditorPane({
       {/* Split Pane keeps first-run guidance to one compact strip in the source
           pane, so the action is reachable at every width (the Result pane is a
           separate tab below 60rem) and it adds no scrolling. The stacked
-          layout keeps its fuller Workbench flow card below. */}
+          layout keeps its fuller How Write works card below. */}
       {splitLayout && showOnboardingCards && (
         <section className="pl-split-runway" data-testid="write-onboarding" aria-label="Activation runway">
           <div className="pl-split-runway-head">
@@ -779,7 +779,7 @@ export default function CreateEditorPane({
         <div className={`${m.surface} border ${m.border} rounded-xl p-4`} data-testid="write-onboarding">
           <div className={`flex items-start justify-between gap-3 ${compact ? 'flex-col' : ''}`}>
             <div className="min-w-0">
-              <p className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${accentTextClass}`}>Workbench flow</p>
+              <p className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${accentTextClass}`}>How Write works</p>
               <h2 className={`mt-2 text-lg font-semibold ${m.text}`}>
                 {hasDraftInput ? 'Draft in the editor. Refine when ready.' : 'Start with a draft or load a starter.'}
               </h2>
@@ -948,7 +948,7 @@ export default function CreateEditorPane({
               {followUpsError && (
                 <p className="mt-2 text-xs text-red-400">{followUpsError}</p>
               )}
-              <p className={`mt-1 text-xs ${m.textSub}`}>Add to Composer creates a block. Prompt Chains is the separate pipeline runner.</p>
+              <p className={`mt-1 text-xs ${m.textSub}`}>Add to Compose creates a block. Prompt Chains is the separate pipeline runner.</p>
               {followUps.length > 0 && (
                 <div className="mt-2 flex flex-col gap-2">
                   {followUps.map((suggestion, index) => (
@@ -961,14 +961,14 @@ export default function CreateEditorPane({
                             onClick={() => onUseFollowUp?.(suggestion)}
                             className={`min-h-11 px-2 text-xs ${m.textAlt} ${accentHoverTextClass} transition-colors`}
                           >
-                            Use in editor
+                            Use in Write
                           </button>
                           <button
                             type="button"
                             onClick={() => onChainFollowUp?.(suggestion)}
                             className={`min-h-11 px-2 text-xs ${m.textAlt} ${accentHoverTextClass} transition-colors`}
                           >
-                            Add to Composer
+                            Add to Compose
                           </button>
                           <button
                             type="button"

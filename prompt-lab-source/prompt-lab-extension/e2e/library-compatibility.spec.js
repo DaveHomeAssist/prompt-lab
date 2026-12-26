@@ -113,7 +113,7 @@ for (const surface of surfaces) for (const width of [400, 480, 1180]) {
       await expect(list.getByRole('listitem')).toHaveCount(1);
       await expect(list).toContainText('Alpha prompt');
       await openView(page, 'Compose', width);
-      if (width < 720) await page.getByRole('tablist', { name: 'Composer views' }).getByRole('tab', { name: /Library/ }).click();
+      if (width < 720) await page.getByRole('tablist', { name: 'Compose views' }).getByRole('tab', { name: /Library/ }).click();
       await page.getByRole('textbox', { name: 'Filter composer library' }).fill('avery navigation');
       await expect(page.getByText('Alpha prompt', { exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect(page.getByText('Beta starter', { exact: true })).toHaveCount(0);

@@ -35,7 +35,7 @@ export function buildPaletteCatalog({ actions = [], prompts = [], settings = [] 
       label: action.label,
       hint: action.hint || '',
       detail: '',
-      haystack: action.label,
+      haystack: action.keywords ? `${action.label}\n${action.keywords}` : action.label,
       action: action.action,
     });
   }

@@ -41,7 +41,7 @@ describe('SettingsModal two-pane Create toggle', () => {
   it('switches the persisted layout between stacked and split', () => {
     const setCreateLayout = vi.fn();
     const { rerender } = renderSettings({ createLayout: 'stacked', setCreateLayout });
-    const toggle = screen.getByRole('checkbox', { name: /Two-pane Create workspace/ });
+    const toggle = screen.getByRole('checkbox', { name: /Two-pane Write/ });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     expect(setCreateLayout).toHaveBeenCalledWith('split');
@@ -64,7 +64,7 @@ describe('SettingsModal two-pane Create toggle', () => {
         setCreateLayout={setCreateLayout}
       />,
     );
-    const checked = screen.getByRole('checkbox', { name: /Two-pane Create workspace/ });
+    const checked = screen.getByRole('checkbox', { name: /Two-pane Write/ });
     expect(checked).toBeChecked();
     fireEvent.click(checked);
     expect(setCreateLayout).toHaveBeenLastCalledWith('stacked');

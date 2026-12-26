@@ -26,7 +26,7 @@ describe('phone header account fallback (V-01)', () => {
     const manageAccount = vi.fn();
     const signOut = vi.fn();
     const setShowShortcuts = vi.fn();
-    renderHeader({ accountActions: { manageAccount, signOut }, setShowShortcuts, clerkUserButton: <button type="button">avatar</button> });
+    renderHeader({ accountActions: { manageAccount, signOut }, setShowShortcuts });
     const more = screen.getByRole('button', { name: 'More actions' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(more);
@@ -41,6 +41,22 @@ describe('phone header account fallback (V-01)', () => {
     fireEvent.click(more);
     fireEvent.click(screen.getByRole('button', { name: 'Manage account' }));
     expect(manageAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves account actions to the account button when it is there, and the palette to its header button', () => {
+    renderHeader({ compact: false, accountActions: { manageAccount: vi.fn(), signOut: vi.fn() }, clerkUserButton: <button type="button">avatar</button> });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    const labels = [...screen.getByRole('group', { name: 'More actions' }).querySelectorAll('button')].map((b) => b.textContent.trim());
+    expect(labels).toEqual(['Light mode', 'Keyboard shortcuts', 'Report a problem']);
+    expect(screen.getByRole('button', { name: 'avatar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Command palette ⌘K' })).toBeInTheDocument();
+  });
+
+  it('keeps account actions in More on phones, where the account button can sit past the screen edge', () => {
+    renderHeader({ compact: true, accountActions: { manageAccount: vi.fn(), signOut: vi.fn() }, clerkUserButton: <button type="button">avatar</button> });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('button', { name: 'Manage account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
   it('closes the More menu with Escape', () => {

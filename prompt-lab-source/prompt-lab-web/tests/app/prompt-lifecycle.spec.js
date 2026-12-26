@@ -5,6 +5,12 @@ const source = 'Write a release checklist with owners and clear acceptance crite
 const result = 'Create a release checklist. For every item name its owner, verification command, expected result and rollback action.';
 const readLibrary = page => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library') || '[]'));
 
+// Wide screens open it from the bar above the editor, phones from the result's More menu.
+const openLibraryDetails = async page => {
+  if (page.viewportSize().width < 640) await page.getByLabel('More result actions', { exact: true }).click();
+  await page.getByRole('button', { name: 'Library details', exact: true }).click();
+};
+
 for (const width of [1440, 375]) {
   test(`Undo dismisses another prompt's save receipt and restores the recoverable draft at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
@@ -34,8 +40,7 @@ for (const width of [1440, 375]) {
     await expect(page.locator('.pl-result-commit-bar')).toContainText('Selected: Expanded. Not saved to Library yet.');
     await expect(page.locator('.pl-result-commit-bar')).not.toContainText('version 1');
     expect(await readLibrary(page)).toEqual(saved);
-    await page.getByLabel('More result actions', { exact: true }).click();
-    await page.getByRole('button', { name: 'Library details', exact: true }).click();
+    await openLibraryDetails(page);
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Save as new prompt');
     await page.getByRole('dialog').getByTestId('save-to-library').click();
     await expect.poll(async () => (await readLibrary(page)).length).toBe(saved.length + 1);
@@ -92,12 +97,10 @@ for (const layout of ['stacked', 'split']) for (const width of [1440, 375]) {
     await expect(context).toHaveAttribute('data-editing-mode', 'new');
     await expect(context.getByTestId('refinement-identity')).toContainText('Refine keeps this draft');
     await showResult(page);
-    await page.getByLabel('More result actions', { exact: true }).click();
-    await page.getByRole('button', { name: 'Library details', exact: true }).click();
+    await openLibraryDetails(page);
     await page.getByLabel('Title', { exact: true }).fill('My release checklist');
     await page.getByRole('button', { name: 'Close save panel' }).click();
-    await page.getByLabel('More result actions', { exact: true }).click();
-    await page.getByRole('button', { name: 'Library details', exact: true }).click();
+    await openLibraryDetails(page);
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue('My release checklist');
     await page.getByRole('button', { name: 'Close save panel' }).click();
     await page.getByTestId('save-to-library').click();
@@ -184,7 +187,7 @@ test('cutting the entire result leaves it editable for undo, paste and save', as
   await expect(output).toBeFocused();
   await expect(output).toHaveValue('');
   await expect(page.getByTestId('save-to-library')).toBeDisabled();
-  await expect(page.getByText('Workbench flow', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('How Write works', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(result);
 
   await page.keyboard.press('Control+z');

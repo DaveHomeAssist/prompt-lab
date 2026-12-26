@@ -73,7 +73,7 @@ for (const width of [400, 1180]) {
       expect(library).toHaveLength(2);
       expect(library.find(row => row.id === 'parent')).toEqual(parentBefore);
       expect(library.find(row => row.id !== 'parent').metadata.followUpOrigin).toMatchObject({ sourcePromptId: 'parent', sourceRunId: 'source-run', generationModel: 'suggestion-model' });
-      await panel.getByRole('button', { name: 'Use in editor', exact: true }).click();
+      await panel.getByRole('button', { name: 'Use in Write', exact: true }).click();
       await expect(page.getByTestId('prompt-input')).toHaveValue('Analyze the next step from the saved answer.');
       await expect(page.getByRole('region', { name: 'Follow-up provenance' }).first()).toBeVisible();
       await expect.poll(async () => worker.evaluate(async () => (await chrome.storage.session.get('pl2-session'))['pl2-session']?.followUpOrigin?.sourceRunId)).toBe('source-run');

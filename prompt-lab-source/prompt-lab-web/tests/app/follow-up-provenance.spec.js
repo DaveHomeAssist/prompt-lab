@@ -153,7 +153,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     expect(liveCalls).toEqual([]);
     await saveShot(page, testInfo, `follow-up-provenance-source-${width}`, panel);
 
-    await panel.getByRole('button', { name: 'Use in editor', exact: true }).click();
+    await panel.getByRole('button', { name: 'Use in Write', exact: true }).click();
     await expect(page.getByTestId('prompt-input')).toHaveValue(SUGGESTION_PROMPT);
     await expect(page.getByRole('region', { name: 'Follow-up provenance' }).first()).toBeVisible();
     await expect.poll(async () => page.evaluate(() => {

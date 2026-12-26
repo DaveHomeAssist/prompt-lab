@@ -505,9 +505,11 @@ export default function App({
   ]);
   const openRunsViewWithBilling = (nextView) => {
     if (nextView === 'compare' && !canUseAbTesting) {
+      trackTelemetry('billing.feature_blocked', { featureId: 'abTesting', plan: billing.plan });
       openBilling('abTesting');
       return;
     }
+    if (nextView === 'compare') trackTelemetry('evaluate.compare_opened', { plan: billing.plan });
     openRunsView(nextView);
   };
 
@@ -1200,7 +1202,7 @@ export default function App({
       clearEditor(); setRaw(content); setSaveTitle(suggestTitleFromText(content));
     }
     openCreateView('editor');
-    notify('Composer content opened in Write.');
+    notify('Compose content opened in Write.');
   };
   const sendScratchToComposer = (payload) => {
     handleAddToComposer({
@@ -1285,14 +1287,14 @@ export default function App({
     if (currentEntry || raw.trim()) {
       openSection('create');
       notify(currentEntry
-        ? 'Opened Create. Enhance this prompt to generate its first run.'
-        : 'Opened Create. Enhance your current draft to generate its first run.');
+        ? 'Opened Write. Refine this prompt to generate its first run.'
+        : 'Opened Write. Refine your current draft to generate its first run.');
       return;
     }
     clearEditor();
     setRaw(EVALUATE_QUICK_START_PROMPT);
     openSection('create');
-    notify('Loaded a starter prompt into Create. Enhance it to generate your first saved run.');
+    notify('Loaded a starter prompt into Write. Refine it to generate your first saved run.');
   };
   const handleWorkbenchOpenEvaluate = () => {
     trackTelemetry('workbench.activation_evaluate_opened', {
@@ -1304,19 +1306,6 @@ export default function App({
     notify(evalRuns.length > 0
       ? 'Opened Evaluate. Review recent runs and compare the winners.'
       : 'Opened Evaluate. Your first run will appear here after you refine and save a prompt.');
-  };
-  const handleEvaluateOpenCompare = () => {
-    if (!canUseAbTesting) {
-      trackTelemetry('billing.feature_blocked', {
-        featureId: 'abTesting',
-        plan: billing.plan,
-      });
-      openBilling('abTesting');
-      return;
-    }
-    trackTelemetry('evaluate.compare_opened', { plan: billing.plan });
-    openRunsViewWithBilling('compare');
-    notify('Opened Compare. Paste two variants or send prompts from the library to start a Compare run.');
   };
   const CMD_ACTIONS = buildCommandActions({
     enhance: () => { if (!loading && raw.trim()) handleEnhanceRequest(); closePalette(); },
@@ -1333,7 +1322,6 @@ export default function App({
     toggleTheme: () => { setColorMode(p => p === 'dark' ? 'light' : 'dark'); closePalette(); },
     exportLib: () => { handleExportLibrary(); closePalette(); },
     openSettings: () => { setShowSettings(true); closePalette(); },
-    openOptions: () => { openOptions(); closePalette(); },
     showShortcuts: () => { setShowShortcuts(true); closePalette(); },
     reportBug: () => { closePalette(); window.dispatchEvent(new Event('promptlab:report-bug')); },
     openProfiles: () => { projectProfiles.togglePicker(); closePalette(); },
@@ -1351,9 +1339,7 @@ export default function App({
       { label: 'Setting: Show enhancement notes', keywords: 'settings notes appearance', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Density', keywords: 'settings compact comfortable spacious density', action: () => { setShowSettings(true); closePalette(); } },
       { label: 'Setting: Fonts, text size, and run notices', keywords: 'settings font text size scratch notification chime dictation', action: () => { setShowSettings(true); closePalette(); } },
-      { label: 'Setting: Provider and model', keywords: 'settings api model provider options', action: () => { openOptions(); closePalette(); } },
-      { label: 'Setting: Keyboard shortcuts', keywords: 'settings shortcuts help', action: () => { setShowShortcuts(true); closePalette(); } },
-      { label: 'Setting: Light and dark theme', keywords: 'settings theme appearance color mode', action: () => { setColorMode(p => p === 'dark' ? 'light' : 'dark'); closePalette(); } },
+      { label: 'Setting: Provider and model', keywords: 'settings api key model provider extension options', action: () => { openOptions(); closePalette(); } },
     ],
   });
   const filteredCmds = searchPaletteItems(paletteItems, cmdQuery);
@@ -1779,8 +1765,6 @@ export default function App({
                   compact={compact}
                   pageScroll={pageScroll}
                   onQuickStart={handleEvaluateQuickStart}
-                  onOpenCompare={handleEvaluateOpenCompare}
-                  compareLocked={!canUseAbTesting}
                 />
               )}
           </div>

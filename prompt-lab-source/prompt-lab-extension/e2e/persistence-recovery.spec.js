@@ -70,8 +70,7 @@ for (const width of [400, 1180]) {
       expect(await page.evaluate(() => localStorage.getItem('pl2-pads-schema-version'))).toBe('4');
 
       await openWorkspace('Evaluate');
-      if (width < 720) await page.getByRole('button', { name: 'Compare View' }).click();
-      else await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
+      await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
       await page.getByRole('textbox', { name: 'Prompt for variant A' }).fill('Write a brief fixture response.');
       await page.evaluate(() => { window.__failStorage = true; });
       await page.getByRole('button', { name: 'Run A', exact: true }).click();

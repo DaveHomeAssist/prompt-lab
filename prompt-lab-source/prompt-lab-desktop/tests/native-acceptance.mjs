@@ -930,7 +930,7 @@ async function exerciseFollowUp(parentId) {
     await click('[data-testid="nav-library"]');
     await fill('[data-testid="library-search"]', parent.title);
     await click(`//button[@aria-label="Inspect ${parent.title}"]`, 'xpath');
-    await click('//button[normalize-space(.)="Open in Editor"]', 'xpath');
+    await click('//button[normalize-space(.)="Open in Write"]', 'xpath');
     await selectReopenedSource();
   } else {
     await click('[aria-label="Follow-up source"]');
@@ -974,7 +974,7 @@ async function exerciseFollowUp(parentId) {
   assert.equal(origin.generationModel, 'promptlab-fixture');
   assert.equal((await readLibrary()).length, baseline.length + 1);
   assert.equal(events.filter(event => event === 'request').length, beforeRequests, 'Storage retry does not repeat provider generation');
-  await click('//*[@data-testid="follow-up-panel"]//button[normalize-space(.)="Use in editor"]', 'xpath');
+  await click('//*[@data-testid="follow-up-panel"]//button[normalize-space(.)="Use in Write"]', 'xpath');
   assert.equal(await execute('return document.querySelector("[data-testid=prompt-input]").value;'), prompt);
   const expected = { child, parent: baseline.find(row => row.id === parent.id) };
   await writeFile(path.join(evidenceDir, `${phase}-follow-up-before-restart.json`), JSON.stringify(expected, null, 2));

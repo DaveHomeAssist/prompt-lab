@@ -46,11 +46,10 @@ for (const width of [400, 1180]) {
       expect(await page.evaluate(() => window.__attempts.length)).toBe(0);
       if (width < 720) {
         await page.getByRole('navigation', { name: 'Primary mobile navigation' }).getByRole('button', { name: 'Evaluate', exact: true }).click();
-        await page.getByRole('button', { name: 'Compare View' }).click();
       } else {
         await page.getByRole('tablist', { name: 'Workspaces' }).getByRole('tab', { name: 'Evaluate', exact: true }).click();
-        await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
       }
+      await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
       await page.getByRole('textbox', { name: 'Prompt for variant A' }).fill('Contact first@example.com');
       if (width < 720) await page.getByRole('tablist', { name: 'Prompt variants' }).getByRole('tab', { name: 'Variant B', exact: true }).click();
       await page.getByRole('textbox', { name: 'Prompt for variant B' }).fill('Contact second@example.com');

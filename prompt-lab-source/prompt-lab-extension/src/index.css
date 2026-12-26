@@ -573,6 +573,9 @@ textarea:disabled {
 .pl-result-save-more > summary { cursor: pointer; }
 .pl-result-save-menu { position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 8; display: grid; gap: 0.35rem; width: 13rem; padding: 0.5rem; border: 1px solid var(--result-line); border-radius: 0.5rem; background: var(--pl-brand-ink); box-shadow: 0 0.5rem 1.5rem #0004; }
 .pl-result-save-menu button { width: 100%; }
+@media (min-width: 640px) {
+  .pl-result-save-more.pl-narrow-only, .pl-result-save-menu .pl-narrow-only { display: none; }
+}
 .pl-create-split-pane[data-pane='result'] { scroll-padding-top: 14rem; }
 [data-theme="light"] .pl-result-commit-bar { background: rgba(255, 253, 250, 0.94); }
 .pl-commit-copy { min-width: 10rem; flex: 1; }
@@ -1467,6 +1470,11 @@ html[data-palette='ember'] .pl-app-shell[data-theme='light'] .pl-modal-panel,
 @media (max-width: 520px) {
   .pl-app-header .pl-header-actions { flex-wrap: nowrap; max-width: 100%; }
   .pl-app-header .pl-header-actions > * { flex-shrink: 0; }
+}
+/* The narrowest phones have no room for the New Prompt text: with it, More sits
+   past the screen edge. The text stays available to screen readers. */
+@media (max-width: 340px) {
+  .pl-new-prompt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* Library inspector as a drawer at <=1100 px (V-06, V-07). */

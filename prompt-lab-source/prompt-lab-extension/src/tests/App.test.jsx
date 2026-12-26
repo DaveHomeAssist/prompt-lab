@@ -654,7 +654,7 @@ describe('App', () => {
 
     expect(screen.getByText('Results')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save as new prompt' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Library Details' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Library details' }).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Prompt title')).toBeInTheDocument();
   });
 

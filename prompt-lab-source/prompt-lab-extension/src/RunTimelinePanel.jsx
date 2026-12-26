@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import ProBadge from './ProBadge.jsx';
 import Ic from './icons';
 import useEvalRuns from './hooks/useEvalRuns.js';
 import usePersistedState from './usePersistedState.js';
@@ -60,7 +59,6 @@ const DATE_RANGE_LABELS = {
 };
 const ACCENT_TEXT_CLASS = 'text-orange-300';
 const ACCENT_SOLID_BUTTON_CLASS = 'bg-orange-500/90 hover:bg-orange-400 text-white';
-const ACCENT_SOFT_BUTTON_CLASS = 'border border-orange-400/35 bg-orange-500/12 text-orange-100 hover:bg-orange-500/18';
 const ACCENT_FOCUS_CLASS = 'focus:border-orange-400';
 const ACCENT_PANEL_CLASS = 'border border-orange-400/20 bg-gradient-to-br from-orange-500/10 via-transparent to-amber-500/10';
 
@@ -394,8 +392,6 @@ export default function RunTimelinePanel({
   compact,
   pageScroll,
   onQuickStart,
-  onOpenCompare,
-  compareLocked = false,
 }) {
   const [timelineFilters, setTimelineFilters] = usePersistedState(
     EVALUATE_TIMELINE_FILTERS_KEY,
@@ -527,7 +523,7 @@ export default function RunTimelinePanel({
             </h2>
             <p className={`mx-auto mt-2 max-w-md text-sm leading-relaxed ${m.textMuted}`}>
               {prompt
-                ? 'Enhance this prompt or run a test case. The result will show up here, and you can filter once there is a run to look through.'
+                ? 'Refine this prompt or run a test case. The result will show up here, and you can filter once there is a run to look through.'
                 : 'Refine a prompt in Write. Each saved run lands here, and the filters show up once you have something to look through.'}
             </p>
             <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
@@ -537,19 +533,8 @@ export default function RunTimelinePanel({
                 className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${ACCENT_SOLID_BUTTON_CLASS}`}
               >
                 <Ic n="Wand2" size={11} />
-                {prompt ? 'Open Create' : 'Quick Start'}
+                Open Write
               </button>
-              {!prompt && (
-                <button
-                  type="button"
-                  onClick={onOpenCompare}
-                  className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt}`}
-                >
-                  <Ic n="GitBranch" size={11} />
-                  Compare View
-                  {compareLocked && <ProBadge />}
-                </button>
-              )}
             </div>
           </section>
         ) : (
@@ -583,19 +568,8 @@ export default function RunTimelinePanel({
                 className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${ACCENT_SOLID_BUTTON_CLASS}`}
               >
                 <Ic n="Wand2" size={11} />
-                Open Workbench
+                Open Write
               </button>
-              {!prompt && (
-                <button
-                  type="button"
-                  onClick={onOpenCompare}
-                  className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${ACCENT_SOFT_BUTTON_CLASS}`}
-                >
-                  <Ic n="GitBranch" size={11} />
-                  Compare View
-                  {compareLocked && <ProBadge />}
-                </button>
-              )}
             </div>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -755,7 +729,7 @@ export default function RunTimelinePanel({
             <p className={`text-sm font-semibold ${m.text}`}>No runs match current filters.</p>
             <p className={`mt-1 text-xs ${m.textMuted}`}>
               {prompt
-                ? 'Reset the filters to see the rest of this prompt history, or generate a fresh run from Create.'
+                ? 'Reset the filters to see the rest of this prompt history, or generate a fresh run from Write.'
                 : 'Clear the filters to widen the timeline, or run a new prompt to generate a fresh result.'}
             </p>
             <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
@@ -773,7 +747,7 @@ export default function RunTimelinePanel({
                 className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${m.btn} ${m.textAlt}`}
               >
                 <Ic n="Wand2" size={11} />
-                {prompt ? 'Open Create' : 'Quick Start'}
+                Open Write
               </button>
             </div>
           </div>

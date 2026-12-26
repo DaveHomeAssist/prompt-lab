@@ -208,7 +208,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       await expect(list.getByRole('listitem')).toHaveCount(1);
       await expect(list).toContainText('QA Alpha');
       await openView(page, 'Compose', viewport.width);
-      if (viewport.width < 720) await page.getByRole('tablist', { name: 'Composer views' }).getByRole('tab', { name: /Library/ }).click();
+      if (viewport.width < 720) await page.getByRole('tablist', { name: 'Compose views' }).getByRole('tab', { name: /Library/ }).click();
       await page.getByRole('textbox', { name: 'Filter composer library' }).fill('avery navigation');
       await expect(page.getByText('QA Alpha', { exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect(page.getByText('QA Beta', { exact: true })).toHaveCount(0);

@@ -170,18 +170,17 @@ describe('navigationRegistry', () => {
       toggleTheme: () => {},
       exportLib: () => {},
       openSettings: () => {},
-      openOptions: () => {},
       showShortcuts: () => {},
     });
 
-    expect(actions.length).toBe(16);
+    expect(actions.length).toBe(15);
     expect(actions.some((entry) => /dual pane/i.test(entry.label))).toBe(false);
-    expect(actions.some((entry) => entry.label === 'Report a bug')).toBe(true);
+    expect(actions.some((entry) => entry.label === 'Report a problem')).toBe(true);
 
     // Filter by query
     const filtered = filterCommands(actions, 'scratch');
     expect(filtered).toHaveLength(1);
-    expect(filtered[0].label).toBe('Open Scratch');
+    expect(filtered[0].label).toBe('Go to Scratch');
 
     // Execute a navigation action
     filtered[0].action();
@@ -193,12 +192,23 @@ describe('navigationRegistry', () => {
     expect(navigated).toBe('new-prompt');
   });
 
+  it('names every workspace the same way as its tab, and still finds the old names', () => {
+    const go = () => {};
+    const actions = buildCommandActions({ goEditor: go, goLibrary: go, goBuild: go, goRuns: go, goCompare: go, goNotebook: go, enhance: go, clear: go });
+    expect(actions.map(({ label }) => label).filter((label) => label.startsWith('Go to'))).toEqual([
+      'Go to Write', 'Go to Library', 'Go to Evaluate', 'Go to Compare', 'Go to Compose', 'Go to Scratch',
+    ]);
+    const first = (query) => filterCommands(actions, query)[0]?.label;
+    expect([first('create'), first('composer'), first('enhance'), first('clear editor'), first('bug')])
+      .toEqual(['Go to Write', 'Go to Compose', 'Refine Prompt', 'Reset Draft', 'Report a problem']);
+  });
+
   it('buildCommandActions omits entries with missing handlers', () => {
     const actions = buildCommandActions({
       enhance: () => {},
       // everything else undefined
     });
-    expect(actions.map((entry) => entry.label)).toEqual(['Enhance Prompt', 'Report a bug']);
+    expect(actions.map((entry) => entry.label)).toEqual(['Refine Prompt', 'Report a problem']);
   });
 
   it('SHORTCUTS have unique ids', () => {

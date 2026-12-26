@@ -53,7 +53,7 @@ test('Free accounts can save test cases but batch runs open the Pro dialog', asy
   await page.getByRole('button', { name: 'Save Case' }).click();
   await expect(cases).toContainText('Test Cases (1)');
 
-  await page.getByRole('button', { name: 'Open in Editor' }).click();
+  await page.getByRole('button', { name: 'Open in Write' }).click();
   // isVisible() does not wait, so let the editor render before asking.
   await expect(page.getByTestId('prompt-input')).toBeVisible();
   const more = page.getByTestId('editor-more-actions');
@@ -75,7 +75,6 @@ test('Free accounts see a Pro badge on locked navigation, not on free views', as
   await expect(compareTab.getByTestId('pro-badge')).toContainText('Pro');
   await expect(views.getByRole('tab', { name: 'History', exact: true })).toBeVisible();
   await expect(views.getByRole('tab', { name: 'History', exact: true }).getByTestId('pro-badge')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Compare View Pro feature', exact: true })).toBeVisible();
 
   await page.goto('/app/#/library');
   await page.getByRole('button', { name: 'Inspect Alpha prompt' }).click();
@@ -84,5 +83,5 @@ test('Free accounts see a Pro badge on locked navigation, not on free views', as
   await compare.click();
   const gate = page.getByRole('dialog', { name: 'Compare is a Pro feature', exact: true });
   await expect(gate).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open in Editor', exact: true }).getByTestId('pro-badge')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open in Write', exact: true }).getByTestId('pro-badge')).toHaveCount(0);
 });

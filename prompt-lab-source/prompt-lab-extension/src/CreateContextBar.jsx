@@ -134,7 +134,7 @@ export default function CreateContextBar({
         )}
         {canSavePanel && (currentEntry || context.unsaved) && (
           <button type="button" onClick={() => openSavePanel()} className={`${linkClass} hidden sm:inline-flex ${accentTextClass}`}>
-            Library Details
+            Library details
           </button>
         )}
       </div>

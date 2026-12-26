@@ -78,7 +78,7 @@ export default function LibraryPromptPreview({ entry, unsaved = false, onCopy })
 
   return <div className="pl-inspector-content-view pl-library-prompt-preview">
     {unsaved && <p className="pl-library-preview-unsaved" role="status">
-      <strong>Unsaved changes in the Editor.</strong> Showing the last saved text.
+      <strong>Unsaved changes in Write.</strong> Showing the last saved text.
     </p>}
     {choices.length > 1 && <label className="pl-library-preview-picker">
       Showing

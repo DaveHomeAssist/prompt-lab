@@ -582,7 +582,7 @@ describe('usePersistenceFlow', () => {
     }));
     expect(bumpUse).toHaveBeenCalledWith(entry.id);
     expect(trackRecentAccess).toHaveBeenCalledWith(entry.id);
-    expect(notify).toHaveBeenCalledWith('Added to Composer!');
+    expect(notify).toHaveBeenCalledWith('Added to Compose.');
   });
 
   it('add_to_composer_tolerates_missing_library_callbacks', () => {
@@ -605,7 +605,7 @@ describe('usePersistenceFlow', () => {
     }).not.toThrow();
 
     expect(result.current.composerBlocks).toHaveLength(1);
-    expect(notify).toHaveBeenCalledWith('Added to Composer!');
+    expect(notify).toHaveBeenCalledWith('Added to Compose.');
   });
   it('saves a follow-up as an independent draft after clearing the parent context', () => {
     const parent = makeEntry();

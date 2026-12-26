@@ -147,8 +147,8 @@ export async function exerciseLibrary(api) {
   await fill('[data-testid="library-search"]', 'avery navigation');
   await waitFor(() => execute(`const list = document.querySelector('[aria-label="Saved prompts"]'); return list?.children.length === 1 && list.innerText.includes('Native matrix Alpha');`), 'native Library metadata search');
   await click('//*[@role="tablist" and @aria-label="Workspaces"]//button[normalize-space(.)="Compose"] | //nav[@aria-label="Primary mobile navigation"]//button[normalize-space(.)="Compose"]', 'xpath');
-  if (await execute('return Boolean(document.querySelector(`[aria-label="Composer views"]`));')) {
-    await click('//*[@role="tablist" and @aria-label="Composer views"]//button[contains(.,"Library")]', 'xpath');
+  if (await execute('return Boolean(document.querySelector(`[aria-label="Compose views"]`));')) {
+    await click('//*[@role="tablist" and @aria-label="Compose views"]//button[contains(.,"Library")]', 'xpath');
   }
   await fill('[aria-label="Filter composer library"]:not(.hidden *)', 'avery navigation');
   await waitFor(() => execute(`const input = [...document.querySelectorAll('[aria-label="Filter composer library"]')].find(node => node.getClientRects().length); const panel = input?.parentElement?.parentElement?.parentElement; return panel?.innerText.includes('Native matrix Alpha') && !panel.innerText.includes('Native matrix Beta');`), 'native Composer uses the same metadata matcher');

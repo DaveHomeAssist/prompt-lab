@@ -106,11 +106,7 @@ for (const viewport of viewports) {
 
       // Model Arena scales beyond A/B without invoking a real provider.
       await openWorkspace(page, viewport, 'Evaluate');
-      if (viewport.width < 720) {
-        await page.getByRole('button', { name: 'Compare View' }).click();
-      } else {
-        await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
-      }
+      await page.getByRole('tablist', { name: 'Evaluate views' }).getByRole('tab', { name: 'Compare' }).click();
       await expect(page.getByText(/Compare · 2 variants/)).toBeVisible();
       await page.getByRole('button', { name: '+ Variant' }).click();
       await expect(page.getByText(/Compare · 3 variants/)).toBeVisible();
@@ -118,11 +114,11 @@ for (const viewport of viewports) {
       // Chain Lab can be built and opened from the existing composer workflow.
       await openWorkspace(page, viewport, 'Compose');
       if (viewport.width < 720) {
-        await page.getByRole('tablist', { name: 'Composer views' }).getByRole('tab', { name: /Library \(1\)/ }).click();
+        await page.getByRole('tablist', { name: 'Compose views' }).getByRole('tab', { name: /Library \(1\)/ }).click();
       }
       await page.getByRole('button', { name: /Add (Starter|Block|Popular)/ }).first().click();
       if (viewport.width < 720) {
-        await page.getByRole('tablist', { name: 'Composer views' }).getByRole('tab', { name: /Canvas \(1\)/ }).click();
+        await page.getByRole('tablist', { name: 'Compose views' }).getByRole('tab', { name: /Canvas \(1\)/ }).click();
       }
       await page.getByRole('button', { name: 'Save as Chain' }).click();
       await expect(page.getByRole('paragraph').filter({ hasText: 'Chain Lab' })).toBeVisible();

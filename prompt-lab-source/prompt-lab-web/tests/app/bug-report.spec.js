@@ -50,10 +50,10 @@ async function openDialog(page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(palette).toBeVisible();
   await palette.getByRole('textbox', { name: 'Search commands' }).fill('bug');
-  await palette.getByRole('button', { name: 'Report a bug' }).click();
+  await palette.getByRole('button', { name: 'Report a problem' }).click();
   const dialog = page.getByTestId('bug-report-dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('heading', { name: 'Report a bug' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Report a problem' })).toBeVisible();
   return dialog;
 }
 

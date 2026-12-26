@@ -57,7 +57,7 @@ test('Enhance opens in Split Pane and remembers the layout setting', async ({}, 
     await expect(source.getByTestId('prompt-input')).toHaveValue(draft);
 
     const settings = page.getByRole('button', { name: 'Settings', exact: true });
-    const toggle = page.getByRole('checkbox', { name: /Two-pane Create workspace/ });
+    const toggle = page.getByRole('checkbox', { name: /Two-pane Write/ });
     await settings.click();
     await expect(toggle).toBeChecked();
     await toggle.uncheck();

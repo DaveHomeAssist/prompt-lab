@@ -42,7 +42,7 @@ function SettingsHarness() {
 }
 
 function layoutToggle() {
-  return screen.getByRole('checkbox', { name: /Two-pane Create workspace/ });
+  return screen.getByRole('checkbox', { name: /Two-pane Write/ });
 }
 
 describe('Settings split-pane default', () => {

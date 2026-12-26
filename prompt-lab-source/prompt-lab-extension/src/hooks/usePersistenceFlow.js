@@ -665,7 +665,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     if (typeof lib.trackRecentAccess === 'function') {
       lib.trackRecentAccess(entry.id);
     }
-    notify('Added to Composer!');
+    notify('Added to Compose.');
   };
 
   const clearPersistenceState = () => {

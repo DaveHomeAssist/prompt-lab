@@ -206,7 +206,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `none`
   - `branch_or_pr:` `main`
   - `done_when:` `docs/CURRENT_MENU_SYSTEM.md` lists every visible menu control on `main` with its location, purpose and route, and a separate proposal gives a keep, move, merge or remove call with a reason for each. No menu changes ship.
-  - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal. Done Dec 26: manifest rewritten from the running app, proposal in `docs/MENU_REORGANIZATION_PROPOSAL.md`. No menu changed. Waiting for Dave to choose A, B or C.
+  - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal. Done Dec 26: manifest rewritten from the running app, proposal in `docs/MENU_REORGANIZATION_PROPOSAL.md`. No menu changed. Dave chose A on Dec 26; the change shipped as Q-068.
 
 - [x] **Q-021** — Bring the release gates and project report up to 1.9.0
   - `status:` `done`
@@ -634,6 +634,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `branch_or_pr:` `main`
   - `done_when:` Production limits hold across instances and fail safely when shared storage is unavailable.
   - `notes:` Priority P3. See Notion prompt-lab/Q-067 for Daybreak details. Done Dec 26: production refuses desktop sign-in for a moment when the shared store is missing or failing. It no longer counts per instance.
+
+- [x] **Q-068** — One menu name per place, no duplicate entries
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
+  - `done_when:` Every menu, button and palette entry uses the tab names Write, Library, Compose, Evaluate and Scratch, repeated entries are gone, and controls stay where they are.
+  - `notes:` Priority P3. Dave chose option A of `docs/MENU_REORGANIZATION_PROPOSAL.md` on Dec 26. The palette still finds the old names. More on a 320 pixel phone was past the screen edge and is reachable now. Checks: 2,419 unit tests, 237 node tests, 171 hosted browser tests, extension browser suite. Four extension browser tests also fail on `main` without this change (five-features at 400 and 768, library-routes R25 and R31): they expect older screens and are not part of this task.
 
 ## Scope and deferred items
 

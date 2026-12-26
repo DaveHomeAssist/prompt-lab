@@ -230,7 +230,7 @@ test('R20 all four layouts switch and the choice survives reload', async () => w
 
 // ── Rows 21 and 22 · Collections ──────────────────────────────────────────
 test('R21 selecting a collection filters to its prompts and shows a chip', async () => withPanel({}, async ({ page }) => {
-  const gate = page.getByRole('button', { name: 'Unlock collections' });
+  const gate = page.locator('.pl-library-locked-row');
   test.skip(await gate.isVisible(), 'Collections are Pro gated in this build');
   await page.locator('.pl-folder-select', { hasText: 'Ops' }).click();
   expect(await titles(page)).toEqual(['Bravo checklist', 'Alpha handoff']);
@@ -238,7 +238,7 @@ test('R21 selecting a collection filters to its prompts and shows a chip', async
 }));
 
 test('R22 create, rename and remove a folder without losing prompts', async () => withPanel({}, async ({ page, dialogs }) => {
-  const gate = page.getByRole('button', { name: 'Unlock collections' });
+  const gate = page.locator('.pl-library-locked-row');
   test.skip(await gate.isVisible(), 'Collections are Pro gated in this build');
   await page.getByRole('button', { name: 'Manage collections' }).click();
   await page.getByLabel('New collection name').fill('Archive');
@@ -371,10 +371,10 @@ test('R30 Version history lists prior versions and the current one', async () =>
   await expect(panel).toContainText('Current version');
 }));
 
-// ── Row 31 · Open in Editor ───────────────────────────────────────────────
-test('R31 Open in Editor loads the prompt and shows it stays linked', async () => withPanel({}, async ({ page }) => {
+// ── Row 31 · Open in Write ───────────────────────────────────────────────
+test('R31 Open in Write loads the prompt and shows it stays linked', async () => withPanel({}, async ({ page }) => {
   await inspect(page, 'Bravo checklist');
-  await page.getByRole('button', { name: 'Open in Editor' }).click();
+  await page.getByRole('button', { name: 'Open in Write' }).click();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId('prompt-input')).toHaveValue('List the load-in checks.');
   // The extension shows the compact breadcrumb; the full context bar is hosted web only.

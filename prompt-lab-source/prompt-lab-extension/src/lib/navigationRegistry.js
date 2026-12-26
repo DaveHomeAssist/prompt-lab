@@ -11,7 +11,7 @@ import { formatShortcut, matchShortcutIn, shortcutsInScope } from './shortcutMap
 // ── Primary views ────────────────────────────────────────────────────
 
 export const PRIMARY_VIEWS = Object.freeze([
-  { id: 'create', label: 'Create' },
+  { id: 'create', label: 'Write' },
   { id: 'runs', label: 'Evaluate' },
   { id: 'notebook', label: 'Scratch' },
 ]);
@@ -160,7 +160,8 @@ export function matchShortcut(event) {
 /**
  * Build the command palette action list.
  * Accepts a handlers object with named callbacks.
- * Returns an array of { label, hint, action } entries.
+ * Returns an array of { label, hint, action } entries. `keywords` holds the
+ * other words people search for, including names used before menus were tidied.
  */
 function openBugReport() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('promptlab:report-bug'));
@@ -170,28 +171,27 @@ export function buildCommandActions(handlers = {}) {
   const {
     enhance, save, saveLabel, clear, newPrompt,
     goEditor, goLibrary, goBuild, goRuns, goCompare, goNotebook,
-    toggleTheme, exportLib, openSettings, openOptions, showShortcuts,
+    toggleTheme, exportLib, openSettings, showShortcuts,
     manageAccount, signOut, openProfiles, reportBug,
   } = handlers;
 
   return [
-    { label: 'Enhance Prompt', hint: '⌘↵', action: enhance },
+    { label: 'Refine Prompt', hint: '⌘↵', keywords: 'enhance improve run', action: enhance },
     { label: saveLabel || 'Save as new prompt', hint: '⌘S', action: save },
     { label: 'New Prompt', hint: '', action: newPrompt },
-    { label: 'Clear Editor', hint: '', action: clear },
-    { label: 'Go to Create', hint: '', action: goEditor },
+    { label: 'Reset Draft', hint: '', keywords: 'clear editor', action: clear },
+    { label: 'Go to Write', hint: '', keywords: 'create editor workbench', action: goEditor },
     { label: 'Go to Library', hint: '', action: goLibrary },
     { label: 'Go to Evaluate', hint: '', action: goRuns },
-    { label: 'Open Compare View', hint: '', action: goCompare },
-    { label: 'Open Compose Mode', hint: '', action: goBuild },
-    { label: 'Open Scratch', hint: '', action: goNotebook },
-    { label: 'Toggle Light / Dark', hint: '', action: toggleTheme },
+    { label: 'Go to Compare', hint: '', keywords: 'open compare view', action: goCompare },
+    { label: 'Go to Compose', hint: '', keywords: 'open compose mode composer', action: goBuild },
+    { label: 'Go to Scratch', hint: '', keywords: 'open notebook notes', action: goNotebook },
+    { label: 'Toggle Light / Dark', hint: '', keywords: 'settings theme appearance color mode', action: toggleTheme },
     { label: 'Export Library', hint: '', action: exportLib },
     { label: 'Open Settings', hint: '', action: openSettings },
-    { label: 'Extension Options (API Key)', hint: '', action: openOptions },
     { label: 'Open project profiles', hint: 'Alt+P', action: openProfiles },
-    { label: 'Show Keyboard Shortcuts', hint: '?', action: showShortcuts },
-    { label: 'Report a bug', hint: '', action: typeof reportBug === 'function' ? reportBug : openBugReport },
+    { label: 'Show Keyboard Shortcuts', hint: '?', keywords: 'settings help', action: showShortcuts },
+    { label: 'Report a problem', hint: '', keywords: 'bug', action: typeof reportBug === 'function' ? reportBug : openBugReport },
     { label: 'Manage Account', hint: '', action: manageAccount },
     { label: 'Sign Out', hint: '', action: signOut },
   ].filter((entry) => typeof entry.action === 'function');
@@ -203,5 +203,5 @@ export function buildCommandActions(handlers = {}) {
 export function filterCommands(actions, query) {
   if (!query) return actions;
   const lower = query.toLowerCase();
-  return actions.filter((a) => a.label.toLowerCase().includes(lower));
+  return actions.filter((a) => `${a.label}\n${a.keywords || ''}`.toLowerCase().includes(lower));
 }

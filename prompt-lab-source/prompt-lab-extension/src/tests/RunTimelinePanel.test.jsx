@@ -166,7 +166,6 @@ describe('RunTimelinePanel', () => {
 
   it('shows quick-start actions when the global evaluate timeline is empty', () => {
     const onQuickStart = vi.fn();
-    const onOpenCompare = vi.fn();
 
     useEvalRunsMock.mockReturnValue({
       evalRuns: [],
@@ -179,7 +178,7 @@ describe('RunTimelinePanel', () => {
       updateRun: vi.fn(),
     });
 
-    renderPanel({ onQuickStart, onOpenCompare });
+    renderPanel({ onQuickStart });
 
     expect(screen.getByTestId('evaluate-empty')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'No runs yet' })).toBeInTheDocument();
@@ -188,16 +187,20 @@ describe('RunTimelinePanel', () => {
     expect(screen.queryByLabelText('Filter by mode')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Filter by provider')).not.toBeInTheDocument();
     expect(screen.queryByText('Runs available in the current timeline view')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Quick Start' })).toHaveClass('bg-orange-500/90', 'hover:bg-orange-400');
+    expect(screen.getByRole('button', { name: 'Open Write' })).toHaveClass('bg-orange-500/90', 'hover:bg-orange-400');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Quick Start' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Compare View' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Write' }));
 
     expect(onQuickStart).toHaveBeenCalledTimes(1);
-    expect(onOpenCompare).toHaveBeenCalledTimes(1);
   });
 
-  it('uses an Open Create CTA for prompt-scoped empty history', () => {
+  it('leaves Compare to the tab above the timeline', () => {
+    useEvalRunsMock.mockReturnValue({ evalRuns: [], updateRun: vi.fn(), refreshEvalRuns: vi.fn() });
+    renderPanel({ onQuickStart: vi.fn() });
+    expect(screen.queryByRole('button', { name: /Compare/ })).not.toBeInTheDocument();
+  });
+
+  it('uses the same Open Write button for prompt-scoped empty history', () => {
     const onQuickStart = vi.fn();
 
     useEvalRunsMock.mockReturnValue({
@@ -218,10 +221,9 @@ describe('RunTimelinePanel', () => {
 
     expect(screen.getByRole('heading', { name: 'No runs for this prompt yet' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Filter by mode')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open Create' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Compare View' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Write' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open Create' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Write' }));
 
     expect(onQuickStart).toHaveBeenCalledTimes(1);
   });
@@ -385,23 +387,5 @@ describe('RunTimelinePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(refreshEvalRuns).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('RunTimelinePanel Pro badge (product call 3)', () => {
-  beforeEach(() => {
-    useEvalRunsMock.mockReset();
-    useEvalRunsMock.mockReturnValue({ evalRuns: [], updateRun: vi.fn(), refreshEvalRuns: vi.fn() });
-  });
-  it('marks Compare View as Pro only when Compare is locked', () => {
-    const onOpenCompare = vi.fn();
-    const { unmount } = renderPanel({ compareLocked: true, onOpenCompare });
-    const locked = screen.getByRole('button', { name: 'Compare View Pro feature' });
-    fireEvent.click(locked);
-    expect(onOpenCompare).toHaveBeenCalledTimes(1);
-    unmount();
-    renderPanel({ onOpenCompare });
-    expect(screen.getByRole('button', { name: 'Compare View' })).toBeInTheDocument();
-    expect(screen.queryByTestId('pro-badge')).not.toBeInTheDocument();
   });
 });

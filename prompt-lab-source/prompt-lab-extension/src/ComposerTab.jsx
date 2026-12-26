@@ -269,7 +269,7 @@ export default function ComposerTab({ m, library, composerBlocks, setComposerBlo
         </div>
 
         {compact && (
-          <div className={`px-3 py-2 border-b ${m.border} flex gap-1 overflow-x-auto shrink-0`} role="tablist" aria-label="Composer views" onKeyDown={(event) => handleTabArrowKeys(event, mobileView, setMobileView)}>
+          <div className={`px-3 py-2 border-b ${m.border} flex gap-1 overflow-x-auto shrink-0`} role="tablist" aria-label="Compose views" onKeyDown={(event) => handleTabArrowKeys(event, mobileView, setMobileView)}>
             {[['library', `Library (${library.length})`], ['canvas', `Canvas (${composerBlocks.length})`], ['preview', 'Preview']].map(([id, label]) => (
               <button key={id} type="button" role="tab" data-tab-id={id} aria-selected={mobileView === id} tabIndex={mobileView === id ? 0 : -1} onClick={() => setMobileView(id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${mobileView === id ? 'bg-orange-600 text-white' : `${m.btn} ${m.textAlt}`}`}>

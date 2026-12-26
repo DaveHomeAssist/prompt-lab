@@ -108,7 +108,7 @@ for (const surface of surfaces) for (const width of [400, 1180]) {
       // Test Enhancer (batch case runs) in Create stays disabled with no cases; with this one it runs. No
       // provider is configured here, so the batch records the case as failed; what
       // matters is that it accepted and attempted the saved case.
-      await page.getByRole('button', { name: 'Open in Editor' }).click();
+      await page.getByRole('button', { name: 'Open in Write' }).click();
       await expect(page.getByTestId('prompt-input')).toBeVisible();
       const more = page.getByTestId('editor-more-actions');
       await expect(more).toBeVisible();

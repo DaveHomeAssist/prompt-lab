@@ -86,7 +86,7 @@ test('@production owner retains full Pro access without a paid subscription', as
     await page.getByLabel('Test case prompt input', { exact: true }).fill('Summarize a synthetic report.');
     await page.getByRole('button', { name: 'Save Case', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Test cases' })).toContainText('Test Cases (1)');
-    await page.getByRole('button', { name: 'Open in Editor', exact: true }).click();
+    await page.getByRole('button', { name: 'Open in Write', exact: true }).click();
     const batch = page.getByRole('button', { name: 'Test Enhancer', exact: true });
     await expect(batch).toBeEnabled();
     await expect(batch).not.toHaveAttribute('data-testid', 'pro-gated-action');

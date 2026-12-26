@@ -22,7 +22,7 @@ export const MATRIX = [
   { id: 'keyboard', criterion: 'Keyboard only from the prompt input, through Enhance, to a follow-up action' },
   { id: 'focus-result', criterion: 'Focus moves into the result when Enhance finishes' },
   { id: 'focus-follow-up', criterion: 'Focus stays inside the follow-up panel after suggestions arrive' },
-  { id: 'focus-use', criterion: 'Use in editor leaves focus on the prompt input' },
+  { id: 'focus-use', criterion: 'Use in Write leaves focus on the prompt input' },
   { id: 'labels', criterion: 'Follow-up actions are visible and have accessible names' },
   { id: 'live-region', criterion: 'The existing result live region announces that Enhance finished' },
   { id: 'layout', criterion: 'At 375px and 1440px, follow-up controls do not overlap or sit off-screen' },
@@ -145,7 +145,7 @@ export async function measureFollowUpControls(page) {
 
 /**
  * Keyboard path: focus the input, type, Enhance, then activate Suggest and
- * Use in editor without the pointer. Returns the observations the specs assert.
+ * Use in Write without the pointer. Returns the observations the specs assert.
  */
 export async function runEnhanceFollowUpJourney(page, { screenshotPath } = {}) {
   const input = page.getByTestId('prompt-input');
@@ -182,12 +182,12 @@ export async function runEnhanceFollowUpJourney(page, { screenshotPath } = {}) {
   await page.keyboard.press('Enter');
 
   const panel = page.getByTestId('follow-up-panel');
-  const use = panel.getByRole('button', { name: 'Use in editor', exact: true });
+  const use = panel.getByRole('button', { name: 'Use in Write', exact: true });
   await use.waitFor({ state: 'visible', timeout: 15_000 });
   const labels = {
     suggest: await panel.getByRole('button', { name: /Suggest Follow-ups|Refresh/ }).isVisible(),
     use: await use.isVisible(),
-    composer: await panel.getByRole('button', { name: 'Add to Composer', exact: true }).isVisible(),
+    composer: await panel.getByRole('button', { name: 'Add to Compose', exact: true }).isVisible(),
     copy: await panel.getByRole('button', { name: `Copy follow-up: ${FOLLOW_UP_TITLE}`, exact: true }).isVisible(),
     save: await panel.getByRole('button', { name: 'Save to Library', exact: true }).isVisible(),
     source: await panel.getByRole('combobox', { name: 'Follow-up source', exact: true }).isVisible(),

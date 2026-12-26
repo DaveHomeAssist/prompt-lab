@@ -75,7 +75,7 @@ describe('CreateEditorPane', () => {
     renderPane({ currentEntry: null, suggestedSaveTitle: 'Untitled prompt', raw: '', wc: 0,
       error: null, enhanced: '', editingId: null, goldenResponse: null, libraryCount: 0 });
     expect(screen.getByTestId('write-onboarding')).toBeInTheDocument();
-    expect(screen.getByText('Workbench flow')).toBeInTheDocument();
+    expect(screen.getByText('How Write works')).toBeInTheDocument();
     expect(screen.getByText('Start with a draft or load a starter.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('CreateEditorPane', () => {
     renderPane({ currentEntry: null, suggestedSaveTitle: 'Untitled prompt', raw: '', wc: 0,
       error: null, enhanced: '', editingId: null, goldenResponse: null, libraryCount: 1 });
     expect(screen.queryByTestId('write-onboarding')).not.toBeInTheDocument();
-    expect(screen.queryByText('Workbench flow')).not.toBeInTheDocument();
+    expect(screen.queryByText('How Write works')).not.toBeInTheDocument();
   });
 
   it('keeps a dismissed onboarding card hidden on the next visit', () => {
@@ -282,7 +282,7 @@ describe('CreateEditorPane', () => {
       const runway = screen.getByTestId('write-onboarding');
       expect(screen.getByRole('region', { name: 'Source prompt' })).toContainElement(runway);
       expect(runway).toHaveTextContent('Activation runway · 0/3');
-      expect(screen.queryByText('Workbench flow')).not.toBeInTheDocument();
+      expect(screen.queryByText('How Write works')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Load Starter Draft', exact: true }));
       expect(onLoadQuickStartPrompt).toHaveBeenCalledTimes(1);
       view.unmount();

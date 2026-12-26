@@ -258,7 +258,7 @@ function InspectorContent({ m, selected, unsaved = false, smartView, inspectorTa
   if (inspectorTab === 'notes') {
     return selected.notes?.trim()
       ? <div className="pl-saved-notes"><pre>{selected.notes}</pre><button type="button" onClick={() => copy(selected.notes, undefined, promptCopyOptions(selected))}>Copy notes</button></div>
-      : <div className="pl-inspector-empty-state"><p>No saved notes.</p><small>Notes can be added while saving from the Editor.</small></div>;
+      : <div className="pl-inspector-empty-state"><p>No saved notes.</p><small>Notes can be added while saving from Write.</small></div>;
   }
 
   if (inspectorTab === 'tests') {
@@ -272,7 +272,7 @@ function InspectorContent({ m, selected, unsaved = false, smartView, inspectorTa
     return <div className="pl-saved-tests">
       {selected.metadata?.suite && <div className={`pl-suite-summary is-${selected.metadata.suite.verdict || 'unknown'}`}><strong>Latest suite: {selected.metadata.suite.verdict || 'Unknown'}</strong><span>{selected.metadata.suite.passed || 0}/{selected.metadata.suite.total || 0} passed</span></div>}
       {canManageCases && <TestCasesPanel m={m} entry={selected} cases={savedCases} {...testCaseControls} />}
-      {canManageCases && savedCases.length > 0 && <small>Run all cases from Create: choose Open in Editor, then Test Enhancer.</small>}
+      {canManageCases && savedCases.length > 0 && <small>Run all cases from Write: choose Open in Write, then Test Enhancer.</small>}
       {hasGolden && <section><h3>Golden response</h3><pre>{selected.goldenResponse.text}</pre><small>Similarity threshold: {Math.round((selected.goldenThreshold ?? DEFAULT_GOLDEN_THRESHOLD) * 100)}%</small></section>}
       {canManageCases && embeddedCases.length > 0 && <h3>Included with this prompt (read-only)</h3>}
       {embeddedCases.map((testCase, index) => <section key={testCase.id || index}><h3>{testCase.name || `Test ${index + 1}`}</h3><pre>{testCase.input}</pre>{testCase.expectedTraits?.length > 0 && <p><strong>Expected:</strong> {testCase.expectedTraits.join(', ')}</p>}{testCase.exclusions?.length > 0 && <p><strong>Exclude:</strong> {testCase.exclusions.join(', ')}</p>}{testCase.notes && <small>{testCase.notes}</small>}</section>)}
@@ -781,7 +781,7 @@ export default function LibraryWorkspace({
       </nav>
 
       <section className="pl-library-collections">
-        <div className="pl-library-section-heading"><p className="pl-eyebrow">Collections</p><button type="button" onClick={() => { if (!canUseCollections) openBilling?.('collections'); else setShowCollectionManager((value) => !value); }} aria-expanded={canUseCollections ? showCollectionManager : undefined} aria-label={canUseCollections ? 'Manage collections' : 'Unlock collections'}><Ic n="Plus" size={12} /></button></div>
+        <div className="pl-library-section-heading"><p className="pl-eyebrow">Collections</p>{canUseCollections && <button type="button" onClick={() => setShowCollectionManager((value) => !value)} aria-expanded={showCollectionManager} aria-label="Manage collections"><Ic n="Plus" size={12} /></button>}</div>
         {canUseCollections ? folderRows.filter(folder => !collapsedFolders.some(id => folderDescendants(folderRecords, id).has(folder.id) && id !== folder.id)).map(folder => <div key={folder.id} className="pl-library-folder" style={{ paddingLeft: `${Math.min(folder.depth, 6) * 10}px` }}>
           {folder.hasChildren && <button type="button" aria-label={`${collapsedFolders.includes(folder.id) ? 'Expand' : 'Collapse'} folder ${folder.name}`} aria-expanded={!collapsedFolders.includes(folder.id)} onClick={() => setCollapsedFolders(current => current.includes(folder.id) ? current.filter(item => item !== folder.id) : [...current, folder.id])}><Ic n={collapsedFolders.includes(folder.id) ? 'ArrowRight' : 'ChevronDown'} size={12} /></button>}
           <button type="button" className="pl-folder-select" title={folder.collection} aria-current={smartView === 'collection' && lib.activeCollection === folder.collection ? 'page' : undefined} onClick={() => { setSmartView('collection'); setCheckedIds([]); setSelectedId(null); lib.setActiveTag(null); lib.setActiveCollection(folder.collection); if (compact) setDrawerOpen(false); }}><Artwork value={folder.artwork} fallback="Folder" /><span>{folder.name}</span><small>{lib.library.filter(entry => folderRecords.some(item => item.collection === entry.collection && folderDescendants(folderRecords, folder.id).has(item.id))).length}</small></button>
@@ -912,7 +912,7 @@ export default function LibraryWorkspace({
       </div>
 
       {entries.length === 0
-        ? <div className="pl-library-empty"><Ic n={smartView === 'trash' ? 'Trash2' : 'Search'} size={22} /><h3>Nothing here yet</h3><p>{hasFilters ? 'Change or clear the active filters.' : 'Save a prompt from the Editor to start your reusable library.'}</p>{hasFilters ? <button type="button" onClick={clearFilters}>Clear filters</button> : <p>Use New Prompt in the app header to start one.</p>}</div>
+        ? <div className="pl-library-empty"><Ic n={smartView === 'trash' ? 'Trash2' : 'Search'} size={22} /><h3>Nothing here yet</h3><p>{hasFilters ? 'Change or clear the active filters.' : 'Save a prompt from Write to start your reusable library.'}</p>{hasFilters ? <button type="button" onClick={clearFilters}>Clear filters</button> : <p>Use New Prompt in the app header to start one.</p>}</div>
         : <div className={`pl-library-results is-${layout}`} role="list" aria-label="Saved prompts">
           {entries.map((entry, index) => {
             const editingTitle = rename?.id === entry.id && rename.source === 'card';
@@ -958,7 +958,7 @@ export default function LibraryWorkspace({
                 <button type="button" aria-label={`Move ${entry.title} up`} title="Move up" disabled={index === 0} onClick={() => lib.moveLibraryEntryByOffset(entry.id, -1, entries)}><Ic n="ChevronUp" size={13} /></button>
                 <button type="button" aria-label={`Move ${entry.title} down`} title="Move down" disabled={index === entries.length - 1} onClick={() => lib.moveLibraryEntryByOffset(entry.id, 1, entries)}><Ic n="ChevronDown" size={13} /></button>
               </>}
-              {smartView === 'trash' ? <><button type="button" onClick={() => lib.restoreDeleted(entry.id)}>Restore</button><button type="button" onClick={() => lib.permanentlyDelete(entry.id)} aria-label={`Permanently delete ${entry.title}`} title="Delete forever"><Ic n="Trash2" size={13} /></button></> : <><button type="button" onClick={() => loadEntry(entry)}>Editor</button><button type="button" onClick={() => copy(entryText(entry), undefined, promptCopyOptions(entry))} aria-label={`Copy ${entry.title}`} title="Copy prompt"><Ic n="Copy" size={13} /></button><button type="button" onClick={() => lib.setFavorite(entry.id)} aria-label={`${entry.favorite ? 'Unfavorite' : 'Favorite'} ${entry.title}`} aria-pressed={Boolean(entry.favorite)} title={entry.favorite ? 'Remove from favorites' : 'Add to favorites'}><Ic n="Star" size={13} /></button></>}
+              {smartView === 'trash' ? <><button type="button" onClick={() => lib.restoreDeleted(entry.id)}>Restore</button><button type="button" onClick={() => lib.permanentlyDelete(entry.id)} aria-label={`Permanently delete ${entry.title}`} title="Delete forever"><Ic n="Trash2" size={13} /></button></> : <><button type="button" onClick={() => loadEntry(entry)} aria-label={`Open ${entry.title} in Write`}>Write</button><button type="button" onClick={() => copy(entryText(entry), undefined, promptCopyOptions(entry))} aria-label={`Copy ${entry.title}`} title="Copy prompt"><Ic n="Copy" size={13} /></button><button type="button" onClick={() => lib.setFavorite(entry.id)} aria-label={`${entry.favorite ? 'Unfavorite' : 'Favorite'} ${entry.title}`} aria-pressed={Boolean(entry.favorite)} title={entry.favorite ? 'Remove from favorites' : 'Add to favorites'}><Ic n="Star" size={13} /></button></>}
             </div>
             </article>;
           })}
@@ -1020,8 +1020,8 @@ export default function LibraryWorkspace({
         </div>
         <footer>
           {smartView === 'trash' ? <><button type="button" className="pl-primary-button" onClick={() => { lib.restoreDeleted(selected.id); setSelectedId(null); }}>Restore prompt</button><button type="button" className="pl-secondary-button" onClick={() => { lib.permanentlyDelete(selected.id); setSelectedId(null); }}>Delete forever</button></> : <>
-            <button type="button" className="pl-primary-button" onClick={() => loadEntry(selected)}>Open in Editor</button>
-            <button type="button" className="pl-secondary-button" onClick={() => addToComposer?.(selected)}>Composer</button>
+            <button type="button" className="pl-primary-button" onClick={() => loadEntry(selected)}>Open in Write</button>
+            <button type="button" className="pl-secondary-button" onClick={() => addToComposer?.(selected)}>Compose</button>
             <button type="button" className="pl-secondary-button" onClick={() => sendToABTest?.(selected)}>Compare{compareLocked && <ProBadge />}</button>
             <button type="button" className="pl-secondary-button" onClick={() => copy(entryText(selected), undefined, promptCopyOptions(selected))}>Copy</button>
             <button type="button" className="pl-secondary-button" onClick={() => { if (confirmShare(selected)) copy(lib.getShareUrl(selected), 'Share link copied'); }}>Share link</button>

@@ -91,7 +91,7 @@ describe('LibraryPromptPreview', () => {
 
   it('marks unsaved Editor edits while still showing the saved text', () => {
     render(<LibraryPromptPreview entry={enhancedEntry} unsaved onCopy={vi.fn()} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes in the Editor');
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes in Write');
     expect(screen.getByLabelText('Prompt preview')).toHaveTextContent(enhancedEntry.enhanced);
   });
 });
@@ -123,11 +123,11 @@ describe('Library selection shows the prompt first', () => {
     const { rerender } = render(<LibraryWorkspace lib={makeLib([enhancedEntry, originalOnlyEntry])} unsavedPromptId="enhanced" {...callbacks()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Enhanced prompt' }));
     const inspector = screen.getByRole('complementary', { name: 'Enhanced prompt' });
-    expect(within(inspector).getByRole('status')).toHaveTextContent('Unsaved changes in the Editor');
+    expect(within(inspector).getByRole('status')).toHaveTextContent('Unsaved changes in Write');
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Original only' }));
-    expect(screen.queryByText(/Unsaved changes in the Editor/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Unsaved changes in Write/)).not.toBeInTheDocument();
     rerender(<LibraryWorkspace lib={makeLib([enhancedEntry, originalOnlyEntry])} unsavedPromptId={null} {...callbacks()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Enhanced prompt' }));
-    expect(screen.queryByText(/Unsaved changes in the Editor/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Unsaved changes in Write/)).not.toBeInTheDocument();
   });
 });

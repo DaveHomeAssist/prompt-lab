@@ -20,7 +20,7 @@ const VIEWPORTS = [
 const WORKSPACES = [
   { label: 'Write', hash: '#/' },
   { label: 'Library', hash: '#/library' },
-  { label: 'Compose', hash: '#/composer', open: (page) => openPane(page, 'Composer views', /^Library/) },
+  { label: 'Compose', hash: '#/composer', open: (page) => openPane(page, 'Compose views', /^Library/) },
   { label: 'Evaluate', hash: '#/evaluate' },
   { label: 'Compare', hash: '#/compare', fits: true },
 ];

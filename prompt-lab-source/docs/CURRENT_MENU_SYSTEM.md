@@ -5,8 +5,8 @@ it does and where it leads. Checked on 2026-12-26 by opening each screen of the
 web app at 1440 and 390 pixels wide, then reading the code for the desktop app
 and browser extension.
 
-This page describes what exists. Suggested changes are in
-[MENU_REORGANIZATION_PROPOSAL.md](MENU_REORGANIZATION_PROPOSAL.md).
+Names and duplicate entries were cleaned up later the same day. What was decided,
+and what was left in place, is in [MENU_REORGANIZATION_PROPOSAL.md](MENU_REORGANIZATION_PROPOSAL.md).
 
 Controls that belong to one saved prompt, note or run are listed once by type,
 not once per item.
@@ -66,13 +66,11 @@ the same five names (Write, Library, Compose, Evaluate, Scratch).
 
 | Control | Purpose |
 |---|---|
-| Command palette | Same as the header button |
 | Dark mode or Light mode | Switches the theme |
 | Color palette | Chooses the accent colors |
 | Keyboard shortcuts | Opens the shortcut list |
 | Report a problem | Opens the report form |
-| Manage account (signed in) | Opens the account window |
-| Sign out (signed in) | Signs out |
+| Manage account, Sign out (signed in, phones) | Opens the account window, signs out. Wide screens use the account button instead |
 
 ## Write
 
@@ -80,7 +78,7 @@ Route `/`.
 
 | Area | Controls | Purpose |
 |---|---|---|
-| Editing context | Draft or prompt name (expands), View in Library, Library Details | Shows what is being edited. The two buttons appear for a saved prompt |
+| Editing context | Draft or prompt name (expands), View in Library, Library details | Shows what is being edited. The two buttons appear for a saved prompt |
 | Editing context | Scratch, Prompts, Chat | Open the panel beside Write on that tab |
 | Prompt shortcuts | Show or hide, then Copy and Load for each of five prompts | Quick access to the most used prompts |
 | Source prompt | Write, Preview, Dictate prompt | Edit, read or speak the prompt |
@@ -99,7 +97,7 @@ After a run, the result adds:
 | Area | Controls | Purpose |
 |---|---|---|
 | Result | Prompt title, Copy, Save new version | Keep the result |
-| More result actions | Save as new prompt, Pin golden, Library details | Other ways to keep it |
+| More result actions | Save as new prompt, Pin golden, Library details (phones only) | Other ways to keep it |
 | Candidates | One option for each version, with Preview, Diff and Pin | Choose a version |
 | Result views | Changes, Prompt, Side by side | How to read the result |
 | Review | Original prompt, Prompt history, Close result | Compare with what you wrote |
@@ -128,13 +126,13 @@ Route `/library`.
 | Toolbar | List, Tile, Compact, Gallery | Change the layout. On a phone these are under Filters |
 | Toolbar | Export, Open pack studio, Import | Move prompts in and out. Import takes JSON, CSV, TSV, text and Markdown files. On a phone these are under Library actions |
 | Drawer, smart views | All prompts, Recent, Frequently used, Favorites, Templates, Incomplete | Ready made views |
-| Drawer, collections | Unlock collections, Collections (both open Pro plans on Free) | Folders |
+| Drawer, collections | Collections (opens the Pro plans on Free) | Folders |
 | Drawer | Tags, Custom labels (name, color, add), Recently Deleted | Other ways to group |
 | Index | Starter Libraries, Load, Select all | Add starter prompts, select many |
-| Each prompt | Select, Change artwork, Inspect, Editor, Copy, Favorite | Actions on one prompt |
+| Each prompt | Select, Change artwork, Inspect, Write, Copy, Favorite | Actions on one prompt |
 | Selection bar | Collections, Add tag, Edit selected, Favorite, Unfavorite, Duplicate, Copy, Export selected, Move to trash, Clear selection | Actions on many prompts |
 | Inspector tabs | Content, Details, Variables, Variants, Notes, Tests, Version History | Everything about one prompt |
-| Inspector actions | Rename, Open in Editor, Composer, Compare (Pro), Copy, Share link, Favorite, Duplicate, Move to Recently Deleted, Close | Send the prompt elsewhere |
+| Inspector actions | Rename, Open in Write, Compose, Compare (Pro), Copy, Share link, Favorite, Duplicate, Move to Recently Deleted, Close | Send the prompt elsewhere |
 
 ## Compose
 
@@ -154,8 +152,7 @@ Routes `/evaluate` and `/compare`.
 |---|---|---|
 | History | Saved runs | `/evaluate` |
 | Compare (Pro) | Run prompts side by side. Opens the Pro plans on Free | `/compare` |
-| Quick Start, Open Create or Open Workbench | Goes to Write. The name depends on what is on screen | `/` |
-| Compare View (Pro) | Same as the Compare tab | `/compare` |
+| Open Write | Goes to Write. Shown when there are no runs | `/` |
 
 ## Scratch
 
@@ -168,7 +165,7 @@ Route `/scratch`.
 | Formatting | Bold, Italic, Strikethrough, Underline, Inline code, Link, Heading 1, Heading, Bullet, Numbered, Task and Toggle lists, seven text colors, Blockquote, Code block, Insert date |
 | View | Write, Split, Preview |
 | Note details | Status, Color, Tag, Linked library prompt |
-| Send note to | Send scope, Editor, Composer, Compare (Pro) |
+| Send note to | Send scope, Write, Compose, Compare (Pro) |
 | Note actions | Copy, Download, Clear, Delete |
 
 ## Settings
@@ -177,7 +174,7 @@ Route `/settings`.
 
 | Area | Controls |
 |---|---|
-| Workspace | Show enhancement notes, Two-pane Create workspace |
+| Workspace | Show enhancement notes, Two-pane Write |
 | Density | Compact, Comfortable, Spacious |
 | Text and alerts | App font, Scratch font, Text size, Long run notice threshold, Browser notification |
 | Account and plan | Upgrade to Pro, Billing or contact email, Save |
@@ -191,31 +188,31 @@ extension, Provider Settings opens the extension options page.
 
 ## Command palette
 
-Opens with ⌘K or Ctrl+K. It also finds saved prompts by name.
+Opens with ⌘K or Ctrl+K. It also finds saved prompts by name. The old names,
+such as Create, Composer and Enhance, still find the renamed actions.
 
 | Action | Result |
 |---|---|
-| Enhance Prompt | Runs the current prompt |
+| Refine Prompt | Runs the current prompt |
 | Save as new prompt (or the current save name) | Saves |
 | New Prompt | Starts a separate prompt |
-| Clear Editor | Clears the draft |
-| Go to Create | `/` |
+| Reset Draft | Clears the draft |
+| Go to Write | `/` |
 | Go to Library | `/library` |
 | Go to Evaluate | `/evaluate` |
-| Open Compare View | `/compare` |
-| Open Compose Mode | `/composer` |
-| Open Scratch | `/scratch` |
+| Go to Compare | `/compare` |
+| Go to Compose | `/composer` |
+| Go to Scratch | `/scratch` |
 | Toggle Light / Dark | Switches the theme |
 | Export Library | Downloads the Library |
 | Open Settings | `/settings` |
-| Extension Options (API Key) | Provider Settings, on every surface |
 | Open project profiles | Profile popover |
 | Show Keyboard Shortcuts | Shortcut list |
-| Report a bug | Report form |
+| Report a problem | Report form |
 | Manage Account, Sign Out (signed in) | Account window, signs out |
 
-Six settings also appear by name: Show enhancement notes, Density, Fonts and
-text size, Provider and model, Keyboard shortcuts, Light and dark theme.
+Four settings also appear by name: Show enhancement notes, Density, Fonts and
+text size, Provider and model.
 
 ## Keyboard shortcuts
 
@@ -223,7 +220,7 @@ Mod means ⌘ on a Mac and Ctrl elsewhere.
 
 | Keys | Action |
 |---|---|
-| Mod+Enter | Enhance prompt |
+| Mod+Enter | Refine prompt |
 | Mod+S | Save prompt |
 | Mod+K | Command palette |
 | Mod+\ | Toggle the panel beside Write |

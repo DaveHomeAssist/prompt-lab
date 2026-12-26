@@ -1,9 +1,17 @@
 # Menu Reorganization Proposal
 
-**Status:** waiting for Dave's decision. Nothing here has been changed in the app.
+**Status:** decided. On 2026-12-26 Dave chose option A: one name per place and no
+duplicate entries. Steps 1 and 2 are done, except where a merge would move a
+control.
+
+Left in place on purpose: the Color palette in More, Auto-sort, Export, pack
+studio and Import in the Library toolbar, the generation options, the three one
+step rewrites, and the seven text colors. Manage account and Sign out also stay
+in More on phones, where the account button can sit past the screen edge.
 
 The controls named here are listed in full in
-[CURRENT_MENU_SYSTEM.md](CURRENT_MENU_SYSTEM.md), as they stood on 2026-12-26.
+[CURRENT_MENU_SYSTEM.md](CURRENT_MENU_SYSTEM.md), in their current form. The tables
+below describe the menus before the change.
 
 ## What is wrong today
 
@@ -111,4 +119,4 @@ Step 1 is the best first change: it fixes the most confusion and is easy to undo
 | B. Do all three steps | Also moves the Write and Library controls. I would show a design first |
 | C. Leave the menus as they are | No work, and the mixed names stay |
 
-Removing a control is Dave's decision, so none of this starts without a yes.
+Dave chose A on 2026-12-26.

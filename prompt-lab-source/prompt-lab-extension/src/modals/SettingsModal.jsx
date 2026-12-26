@@ -84,8 +84,8 @@ export default function SettingsModal({
         {typeof setCreateLayout === 'function' && (
           <label className={`flex min-h-11 items-center justify-between gap-3 text-sm ${m.textBody} cursor-pointer`}>
             <span>
-              Two-pane Create workspace
-              <span className={`block text-xs ${m.textMuted}`}>Show source and result side by side in Enhance. Switch between them in narrow windows.</span>
+              Two-pane Write
+              <span className={`block text-xs ${m.textMuted}`}>Show source and result side by side. Switch between them in narrow windows.</span>
             </span>
             <input
               type="checkbox"

@@ -231,8 +231,8 @@ describe('LibraryWorkspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open source in Scratch' }));
     expect(callbacks.onOpenScratchSource).toHaveBeenCalledWith('note-7', entries[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Editor' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Composer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open in Write' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Compose' }));
     fireEvent.click(screen.getByRole('button', { name: 'Compare' }));
     expect(callbacks.loadEntry).toHaveBeenCalledWith(entries[0]);
     expect(callbacks.addToComposer).toHaveBeenCalledWith(entries[0]);
@@ -283,7 +283,7 @@ describe('LibraryWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export Pro' }));
     fireEvent.click(screen.getByRole('button', { name: 'Unlock pack studio' }));
     fireEvent.click(screen.getByRole('button', { name: 'Import Pro' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock collections' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Collections/ }));
     expect(callbacks.openBilling.mock.calls.map(([feature]) => feature)).toEqual(['export', 'packs', 'import', 'collections']);
   });
 
@@ -611,14 +611,14 @@ describe('LibraryWorkspace test cases', () => {
   it('points to Create for running every case only once cases exist', () => {
     const first = renderCases({ testCasesByPrompt: {}, testCaseControls: makeControls() });
     openTestsTab('Incomplete prompt');
-    expect(screen.queryByText(/Run all cases from Create/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Run all cases from Write/)).not.toBeInTheDocument();
     first.unmount();
 
     renderCases({ testCasesByPrompt: { favorite: [boardCase] }, testCaseControls: makeControls() });
     openTestsTab('Favorite prompt');
-    expect(screen.getByText('Run all cases from Create: choose Open in Editor, then Test Enhancer.')).toBeInTheDocument();
+    expect(screen.getByText('Run all cases from Write: choose Open in Write, then Test Enhancer.')).toBeInTheDocument();
     // The control it names exists in the same inspector.
-    expect(screen.getByRole('button', { name: 'Open in Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open in Write' })).toBeInTheDocument();
   });
 
   it('labels cases embedded in the prompt as read-only, apart from runnable cases', () => {
@@ -676,7 +676,7 @@ describe('LibraryWorkspace Pro badges (product call 3)', () => {
     const compare = screen.getByRole('button', { name: 'Compare Pro feature' });
     fireEvent.click(compare);
     expect(callbacks.sendToABTest).toHaveBeenCalledWith(entries[0]);
-    expect(screen.getByRole('button', { name: 'Open in Editor' }).querySelector('[data-testid="pro-badge"]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open in Write' }).querySelector('[data-testid="pro-badge"]')).toBeNull();
   });
 
   it('shows no Pro badges when Compare and Collections are available', () => {
