@@ -128,11 +128,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface. Done Dec 24, checked on `34fe874e`; proof is at the top of each Notion row. Fixed, handed to Q-007 to close: `3f0255fc8f4481ed9dacfe608a61e14e`, `40b255fc8f4481c3a4eaddbc51035604`. Closed by Q-009 and Q-010: `43c255fc8f4481909ae8e5e28b259ce5`, `424255fc8f44818ab1f2f17cb8eb2ff6`. Still true: `42e255fc8f44804c8f76cf27dc180862` (queued as Q-025), `d39b7b5b076041de8718e4c2f1134422`. Needs Dave: `3f0255fc8f44811d8794c092ba1bb88f` (choose TC-A, B or C), `402255fc8f448180ba6aebfcf47cabdb` (login security on his own accounts), `be7baaee46ea4f01a3b69a78cb164225` (Terms review, Stripe renewal emails), `428255fc8f44813daf1adfeea8cb8d69` (TestFlight upload).
 
 - [ ] **Q-012** — Stop the startup save from overwriting freshly imported collections
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-queue`
+  - `claimed_at:` `2026-12-26T02:04:30-05:00`
+  - `lease_until:` `2026-12-26T04:04:30-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` The delayed collections save writes the current list, a regression test fails on the old code and passes on the new, and the extension suite plus `library-contract.spec.js` pass.
   - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small.
 
