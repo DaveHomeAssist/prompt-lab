@@ -7,7 +7,9 @@ import { cancelHighlight } from '../../prompt-lab-extension/src/lib/highlight/ca
 import { enhanceHighlightText } from '../../prompt-lab-extension/src/lib/highlight/enhancePayload.js';
 import { readGenerationOptions } from '../../prompt-lab-extension/src/lib/generationOptions.js';
 import { activeProviderRoute } from '../../prompt-lab-extension/src/lib/providerRegistry.js';
+import { refreshProviderKeys, connectNativeProviderKeys } from '../../prompt-lab-extension/src/lib/providerKeyStore.js';
 import { callModelDirect, loadSettings } from '../../prompt-lab-extension/src/lib/desktopApi.js';
+import { nativeProviderKeys } from './nativeProviderKeys.js';
 
 function storedTheme() {
   try {
@@ -66,6 +68,9 @@ async function present(payload) {
   });
   const enhance = async () => {
     card?.showResult({ originalText: payload.text || '', pending: true });
+    // The main window may have changed a key since this window last read them.
+    await refreshProviderKeys();
+    if (signal.aborted) return;
     const settings = loadSettings();
     const result = await enhanceHighlightText(payload.text, {
       route: activeProviderRoute(settings),
@@ -116,6 +121,7 @@ if (preview) {
     enhancedText: 'Write a short rollout summary that names the audience, the change, and the date.',
   });
 } else {
+  connectNativeProviderKeys(nativeProviderKeys);
   listen('highlight-enhance', () => { enqueuePull(); }).catch(() => {});
   enqueuePull();
 }

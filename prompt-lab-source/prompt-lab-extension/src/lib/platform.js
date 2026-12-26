@@ -205,8 +205,8 @@ async function desktopListOllamaModels(baseUrl) {
 }
 
 async function desktopLoadProviderSettings() {
-  const { loadSettings } = await getDesktopApi();
-  return loadSettings();
+  const { loadSettingsReady } = await getDesktopApi();
+  return loadSettingsReady();
 }
 
 async function desktopSaveProviderSettings(settings) {

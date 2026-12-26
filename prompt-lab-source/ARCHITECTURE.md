@@ -72,7 +72,8 @@ The extension uses MV3 primitives:
 The desktop app uses Tauri plus local browser storage:
 
 - `prompt-lab-desktop/index.html` imports `../prompt-lab-extension/src/main.jsx`
-- `src/lib/desktopApi.js` stores provider settings in localStorage under `pl2-provider-settings`
+- `src/lib/desktopApi.js` stores provider settings in localStorage under `pl2-provider-settings`;
+  in the desktop app the API keys go to the system keychain instead (`src/lib/providerKeyStore.js`)
 - `src/lib/platform.js` switches behavior between extension and desktop flows
 - Desktop settings are exposed through an in-app modal instead of the extension options page
 
@@ -244,7 +245,10 @@ Transport verification contracts:
 - Prompt library and app state use local browser persistence in the shared app
 - Experiment and eval data use the experiment store layer
 - Extension provider settings use `chrome.storage.local`
-- Desktop provider settings use localStorage
+- Desktop provider settings use localStorage, except the API keys: those live in
+  the system keychain (`src-tauri/src/provider_keys.rs`). Keys an older version
+  left in localStorage are moved at start, and that copy is removed only after
+  the keychain reads back the same values
 - The desktop shell journals Library and Scratch state to IndexedDB (`prompt_lab_durable`,
   see below); localStorage stays the copy every reader uses
 - The React mobile prototype stores its local workspace in browser storage

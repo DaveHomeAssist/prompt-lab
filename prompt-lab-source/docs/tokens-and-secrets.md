@@ -228,7 +228,7 @@ Provider API keys for the extension, desktop app and iOS app are supplied by
 each user and never leave their device:
 
 - extension — `chrome.storage.local`, entered on the options page
-- desktop — `localStorage` under `pl2-provider-settings`
+- desktop — the system keychain, under `<app identifier>.provider-keys`
 - iOS — Keychain
 
 Do not add an Anthropic, OpenAI, Gemini, OpenRouter or Ollama key to CI for

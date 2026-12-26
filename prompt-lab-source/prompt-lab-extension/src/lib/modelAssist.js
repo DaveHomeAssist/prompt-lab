@@ -1,4 +1,5 @@
 import { scanSensitiveData, redactPayload } from '../piiScanner.js';
+import { withProviderKeys } from './providerKeyStore.js';
 import { extractTextFromAnthropic } from '../promptUtils.js';
 
 const PROVIDER_SETTING_KEYS = ['apiKey', 'openaiApiKey', 'geminiApiKey', 'openrouterApiKey', 'ollamaBaseUrl'];
@@ -6,8 +7,8 @@ const PROVIDER_SETTING_KEYS = ['apiKey', 'openaiApiKey', 'geminiApiKey', 'openro
 /** True when this device already has a provider key or a local Ollama address. */
 export function providerConfigured(storage = globalThis.localStorage) {
   try {
-    const settings = JSON.parse(storage?.getItem?.('pl2-provider-settings') || 'null');
-    return Boolean(settings && PROVIDER_SETTING_KEYS.some((key) => String(settings[key] || '').trim()));
+    const settings = withProviderKeys(JSON.parse(storage?.getItem?.('pl2-provider-settings') || 'null') || {});
+    return Boolean( PROVIDER_SETTING_KEYS.some((key) => String(settings[key] || '').trim()));
   } catch {
     return false;
   }
