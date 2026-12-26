@@ -36,6 +36,11 @@ const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_REQUEST_MAX_BYTES = 16 * 1024;
 const DEFAULT_RATE_LIMIT = 60;
 const RATE_LIMIT_WINDOW_MS = 60_000;
+// Totals for the whole deployment, not per address: anyone can send an event
+// with a new device id, so these bound what anonymous traffic can store a day.
+const DEFAULT_NEW_DEVICE_DAILY_LIMIT = 5000;
+const DEFAULT_DAILY_ROW_LIMIT = 50_000;
+const CONTACT_SCAN_PAGES = 20;
 const rateLimitHits = new Map();
 
 export class TelemetryRequestError extends Error {
@@ -105,7 +110,9 @@ export async function parseJsonBody(request) {
   }
 }
 
-export async function enforceTelemetryRateLimit(request, config = buildTelemetryConfig()) {
+// `scope` keeps separate counts, so a flood of events cannot use up the
+// withdrawals an address may send.
+export async function enforceTelemetryRateLimit(request, config = buildTelemetryConfig(), scope = 'rate') {
   const limit = readBoundedIntEnv('PROMPTLAB_TELEMETRY_RATE_LIMIT', DEFAULT_RATE_LIMIT, {
     min: 1,
     max: 600,
@@ -122,7 +129,7 @@ export async function enforceTelemetryRateLimit(request, config = buildTelemetry
       .join('')
       .slice(0, 32);
     const bucket = Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS);
-    const key = `${config.prefix}:telemetry:rate:${bucket}:${clientHash}`;
+    const key = `${config.prefix}:telemetry:${scope}:${bucket}:${clientHash}`;
     const count = Number(await redisCommand(config, 'incr', [key]));
     if (count === 1) {
       await redisCommand(config, 'expire', [key, Math.ceil((RATE_LIMIT_WINDOW_MS * 2) / 1000)]);
@@ -135,10 +142,11 @@ export async function enforceTelemetryRateLimit(request, config = buildTelemetry
   }
 
   const now = Date.now();
-  let state = rateLimitHits.get(ip);
+  const hitKey = `${scope}:${ip}`;
+  let state = rateLimitHits.get(hitKey);
   if (!state || now >= state.resetAt) {
     state = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
-    rateLimitHits.set(ip, state);
+    rateLimitHits.set(hitKey, state);
   }
   state.count += 1;
   if (rateLimitHits.size > 1000) {
@@ -179,6 +187,14 @@ export function buildTelemetryConfig() {
       max: 730,
     }) * DAY_SECONDS,
     retentionDays: TELEMETRY_RETENTION_DAYS,
+    newDeviceDailyLimit: readBoundedIntEnv('PROMPTLAB_TELEMETRY_NEW_DEVICE_DAILY_LIMIT', DEFAULT_NEW_DEVICE_DAILY_LIMIT, {
+      min: 1,
+      max: 1_000_000,
+    }),
+    dailyRowLimit: readBoundedIntEnv('PROMPTLAB_TELEMETRY_DAILY_ROW_LIMIT', DEFAULT_DAILY_ROW_LIMIT, {
+      min: 1,
+      max: 1_000_000,
+    }),
     supabase: readSupabaseTelemetry(process.env),
   };
 }
@@ -274,11 +290,30 @@ export function telemetryUsageRow(event, { country, environment, now = new Date(
   return row;
 }
 
+// True when this event may create a device profile: the device has one already,
+// or today's shared count of new devices has room.
+async function admitDevice(config, prefix, deviceId) {
+  if (Number(await redisCommand(config, 'exists', [`${prefix}:profile:${deviceId}`])) > 0) return true;
+  const key = `${prefix}:new-devices:${new Date().toISOString().slice(0, 10)}`;
+  const count = Number(await redisCommand(config, 'incr', [key]));
+  if (count === 1) await redisCommand(config, 'expire', [key, 2 * DAY_SECONDS]);
+  return count <= (config.newDeviceDailyLimit || DEFAULT_NEW_DEVICE_DAILY_LIMIT);
+}
+
 export async function persistTelemetryEvent(event, config = buildTelemetryConfig(), meta = {}) {
   const supabase = supabaseConfig(config);
   if (process.env.NODE_ENV === 'production' && !hasKv(config) && !supabase) {
     return { ok: true, mode: 'disabled' };
   }
+
+  // Both caps are checked before anything is stored. The row count comes from
+  // the database, so it holds across instances with or without Redis.
+  const refused = { ok: true, stored: false, reason: 'daily-limit' };
+  if (supabase) {
+    const rows = await countUsageRowsToday(supabase, config);
+    if (rows >= (config.dailyRowLimit || DEFAULT_DAILY_ROW_LIMIT)) return refused;
+  }
+  if (hasKv(config) && !await admitDevice(config, `${config.prefix}:telemetry`, event.deviceId)) return refused;
 
   let mode = hasKv(config) ? 'redis' : (config.consoleFallback ? 'console' : 'noop');
   // The shared event list never holds the contact email (AN-07).
@@ -302,6 +337,9 @@ export async function persistTelemetryEvent(event, config = buildTelemetryConfig
     const eventListKey = `${prefix}:${DEFAULT_EVENT_LIST_KEY}`;
     const ttl = String(config.recordTtlSeconds || DEFAULT_RECORD_TTL_DAYS * DAY_SECONDS);
     const profileKey = `${prefix}:profile:${event.deviceId}`;
+    // The email is what this device typed, not a verified identity. The record is
+    // kept under the device id, so it cannot stand in for anyone else's.
+    const contactKey = `${prefix}:device-contact:${event.deviceId}`;
     // INT-03 / SEC-A05: profile and contact keys expire; the never-expiring
     // devices and emails index sets are no longer written.
     const writes = [
@@ -310,16 +348,16 @@ export async function persistTelemetryEvent(event, config = buildTelemetryConfig
       redisCommand(config, 'rpush', [eventListKey], payload),
     ];
     if (event.contactEmail) {
-      writes.push(
-        redisCommand(config, 'set', [`${prefix}:contact:${event.contactEmail}`], profile),
-      );
+      writes.push(redisCommand(config, 'set', [contactKey], profile));
+    } else if (event.event === 'identity.updated') {
+      writes.push(redisCommand(config, 'del', [contactKey]));
     }
     await Promise.all(writes);
     // Upstash appends a POST body as the last argument, so SET cannot carry EX
     // here; each key gets its expiry right after it is written.
     await Promise.all([
       redisCommand(config, 'expire', [profileKey, ttl]),
-      ...(event.contactEmail ? [redisCommand(config, 'expire', [`${prefix}:contact:${event.contactEmail}`, ttl])] : []),
+      ...(event.contactEmail ? [redisCommand(config, 'expire', [contactKey, ttl])] : []),
     ]);
     await redisCommand(config, 'ltrim', [eventListKey, -config.eventListLimit, -1]);
     await redisCommand(config, 'expire', [eventListKey, ttl]);
@@ -363,14 +401,8 @@ export async function deleteTelemetryRecords({ deviceId, contactEmail } = {}, co
   const profileKey = `${prefix}:profile:${normalizedDeviceId}`;
   const eventListKey = `${prefix}:${DEFAULT_EVENT_LIST_KEY}`;
 
-  const storedProfile = parseJsonOrNull(await redisCommand(config, 'get', [profileKey]));
-  const candidateEmails = new Set(
-    [normalizeEmail(storedProfile?.contactEmail), normalizeEmail(contactEmail)].filter(Boolean),
-  );
-
-  let contactDeleted = false;
-  for (const email of candidateEmails) {
-    const contactKey = `${prefix}:contact:${email}`;
+  let contactDeleted = Number(await redisCommand(config, 'del', [`${prefix}:device-contact:${normalizedDeviceId}`])) > 0;
+  for (const contactKey of await oldContactKeys(config, prefix, contactEmail)) {
     const contactRecord = parseJsonOrNull(await redisCommand(config, 'get', [contactKey]));
     if (contactRecord && contactRecord.deviceId === normalizedDeviceId) {
       await redisCommand(config, 'del', [contactKey]);
@@ -401,6 +433,23 @@ export async function deleteTelemetryRecords({ deviceId, contactEmail } = {}, co
   };
 }
 
+// Contact records written before Dec 26, 2026 are named by email, and a device
+// can have several. None are written now and the last expires 180 days later, so
+// this lookup can go after June 24, 2027.
+async function oldContactKeys(config, prefix, contactEmail) {
+  const email = normalizeEmail(contactEmail);
+  const keys = new Set(email ? [`${prefix}:contact:${email}`] : []);
+  let cursor = '0';
+  for (let page = 0; page < CONTACT_SCAN_PAGES; page += 1) {
+    const [next, found] = await redisCommand(config, 'scan', [cursor, 'match', `${prefix}:contact:*`, 'count', 1000]);
+    for (const key of found) keys.add(key);
+    cursor = String(next);
+    if (cursor === '0') return keys;
+  }
+  console.warn('[telemetry] older contact records were not all checked during a withdrawal');
+  return keys;
+}
+
 function supabaseConfig(config) {
   if (!config?.supabase?.url || !config?.supabase?.serviceKey) return null;
   return config.supabase;
@@ -412,6 +461,20 @@ function supabaseHeaders(supabase, extra = {}) {
     Authorization: `Bearer ${supabase.serviceKey}`,
     ...extra,
   };
+}
+
+async function countUsageRowsToday(supabase, config) {
+  const day = new Date().toISOString().slice(0, 10);
+  const response = await fetchWithTimeout(
+    `${supabase.url}/rest/v1/telemetry_events?environment=eq.${telemetryEnvironment(config.prefix)}&day=eq.${day}`,
+    { method: 'HEAD', headers: supabaseHeaders(supabase, { Prefer: 'count=exact' }) },
+    { service: 'Supabase', timeoutMs: config.redisTimeoutMs },
+  );
+  const count = Number(String(response.headers.get('content-range') || '').split('/')[1] || NaN);
+  if (!response.ok || !Number.isSafeInteger(count) || count < 0) {
+    throw new TelemetryRequestError('Telemetry storage is unavailable.', 503);
+  }
+  return count;
 }
 
 async function insertUsageRow(supabase, row, config) {

@@ -232,7 +232,7 @@ test('AN-07 / INT-03: events carry no contact email; profile and contact keys ex
   await persistTelemetryEvent(identify, config);
   const listed = fake.commands.find(({ parts }) => parts[0] === 'rpush');
   assert.equal(listed.body.includes('person@example.com'), false, 'the shared event list has no email');
-  for (const key of ['promptlab:telemetry:profile:pldev-1', 'promptlab:telemetry:contact:person@example.com', 'promptlab:telemetry:telemetry:events']) {
+  for (const key of ['promptlab:telemetry:profile:pldev-1', 'promptlab:telemetry:device-contact:pldev-1', 'promptlab:telemetry:telemetry:events']) {
     assert.ok(fake.commands.some(({ parts }) => parts[0] === 'expire' && parts[1] === key && parts[2] === '3600'), `${key} expires`);
   }
   assert.equal(fake.commands.some(({ parts }) => parts[0] === 'sadd'), false);

@@ -500,14 +500,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Oversized files are rejected before full reads on all affected surfaces and valid imports still work.
   - `notes:` Priority P2. See Notion prompt-lab/Q-052 for Daybreak details. Web pack and profile imports refuse oversized files before reading them. The iPhone and iPad part is written and goes through a pull request for its build checks.
 
-- [ ] **Q-053** — Enforce shared telemetry limits without Redis
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-053** — Enforce shared telemetry limits without Redis
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:21-05:00`
+  - `lease_until:` `2026-12-26T07:15:21-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Multiple instances share a bounded admission budget or reject writes safely.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-053 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-053 for Daybreak details. Done Dec 26: every instance reads one daily row count from the database, default 50,000, and writes nothing when it is reached or cannot be read.
 
 - [x] **Q-054** — Detect OpenRouter keys in sensitive-data checks
   - `status:` `done`
@@ -599,32 +599,32 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Repeated requests reuse or limit sessions while legitimate checkout remains available.
   - `notes:` Priority P2. See Notion prompt-lab/Q-063 for Daybreak details.
 
-- [ ] **Q-064** — Cap telemetry identity allocations
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-064** — Cap telemetry identity allocations
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:21-05:00`
+  - `lease_until:` `2026-12-26T07:15:21-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` New anonymous identities cannot allocate unlimited Redis keys across instances.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-064 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-064 for Daybreak details. Done Dec 26: new device records share one daily cap, default 5,000. Known devices and withdrawals carry on past it.
 
-- [ ] **Q-065** — Remove historical contact links on telemetry withdrawal
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-065** — Remove historical contact links on telemetry withdrawal
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:21-05:00`
+  - `lease_until:` `2026-12-26T07:15:21-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Withdrawal clears earlier mappings after contact changes and clearing.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-065 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-065 for Daybreak details. Done Dec 26: one contact record per device, replaced or removed on change. Withdrawal also clears that device in the older records named by email.
 
-- [ ] **Q-066** — Verify telemetry identity and preserve device withdrawal
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-066** — Verify telemetry identity and preserve device withdrawal
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:15:21-05:00`
+  - `lease_until:` `2026-12-26T07:15:21-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Unverified events cannot bind arbitrary contacts or block valid device withdrawal.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-066 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-066 for Daybreak details. Done Dec 26: a contact email is kept only under the device that sent it, and withdrawals have their own request allowance.
 
 - [ ] **Q-067** — Share desktop token verification limits
   - `status:` `open`

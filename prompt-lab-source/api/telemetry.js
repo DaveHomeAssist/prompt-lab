@@ -44,7 +44,7 @@ async function handleWithdrawal(request) {
   try {
     const body = await parseJsonBody(request);
     const telemetryConfig = buildTelemetryConfig();
-    const rateLimit = await enforceTelemetryRateLimit(request, telemetryConfig);
+    const rateLimit = await enforceTelemetryRateLimit(request, telemetryConfig, 'withdraw-rate');
     if (rateLimit.limited) {
       return jsonResponse(
         { error: 'Telemetry rate limit exceeded.' },

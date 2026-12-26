@@ -22,6 +22,7 @@ const ENV_KEYS = [
   'SUPABASE_SECRET_KEY',
   'VERCEL_ENV',
   'PROMPTLAB_TELEMETRY_PREFIX',
+  'PROMPTLAB_TELEMETRY_DAILY_ROW_LIMIT',
 ];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 const ORIGINAL_FETCH = globalThis.fetch;
@@ -151,7 +152,7 @@ test('a consented event is inserted as the whitelist row and old rows are purged
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), method: init?.method, body: init?.body ? JSON.parse(init.body) : null, headers: init?.headers });
-    return new Response(null, { status: 201 });
+    return new Response(null, { status: 201, headers: { 'content-range': '*/1' } });
   };
 
   const { default: handler } = await load(telemetryUrl);
@@ -257,6 +258,49 @@ test('Supabase does not satisfy the billing durable-store check', async () => {
   assert.equal(hasTelemetryStoreConfig(env), true);
   assert.equal(hasTelemetryStoreConfig({ SUPABASE_URL, SUPABASE_SECRET_KEY: 'sb_publishable_x' }), false);
   assert.equal(hasTelemetryStoreConfig({ SUPABASE_URL: 'https://evil.example.com', SUPABASE_SECRET_KEY: SERVICE_KEY }), false);
+});
+
+test('without Redis, every instance stops at the same daily row cap', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.PROMPTLAB_TELEMETRY_ENABLED = 'true';
+  process.env.PROMPTLAB_TELEMETRY_DAILY_ROW_LIMIT = '2';
+  process.env.SUPABASE_URL = SUPABASE_URL;
+  process.env.SUPABASE_SECRET_KEY = SERVICE_KEY;
+  let rows = 0;
+  const counted = [];
+  globalThis.fetch = async (url, init) => {
+    if (init.method === 'HEAD') {
+      counted.push(String(url));
+      return new Response(null, { status: 200, headers: { 'content-range': `*/${rows}` } });
+    }
+    if (init.method === 'POST') rows += 1;
+    return new Response(null, { status: 201 });
+  };
+  const instances = [await load(telemetryUrl), await load(telemetryUrl)];
+  const replies = [];
+  for (let i = 0; i < 4; i += 1) {
+    const response = await instances[i % 2].default(request(consentedEvent({ deviceId: `pldev-instance-${i}` })));
+    assert.equal(response.status, 200);
+    replies.push((await response.json()).reason || 'stored');
+  }
+  assert.deepEqual(replies, ['stored', 'stored', 'daily-limit', 'daily-limit']);
+  assert.equal(rows, 2);
+  assert.match(counted[0], /environment=eq\.promptlab&day=eq\.\d{4}-\d\d-\d\d/);
+});
+
+test('nothing is written when the daily row count cannot be read', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.PROMPTLAB_TELEMETRY_ENABLED = 'true';
+  process.env.SUPABASE_URL = SUPABASE_URL;
+  process.env.SUPABASE_SECRET_KEY = SERVICE_KEY;
+  for (const reply of [new Response(null, { status: 500 }), new Response(null, { status: 200 })]) {
+    const methods = [];
+    globalThis.fetch = async (_url, init) => { methods.push(init.method); return reply; };
+    const { default: handler } = await load(telemetryUrl);
+    const response = await handler(request(consentedEvent()));
+    assert.equal(response.status, 503);
+    assert.deepEqual(methods, ['HEAD']);
+  }
 });
 
 test('an unsupported event is rejected before the insert', async () => {

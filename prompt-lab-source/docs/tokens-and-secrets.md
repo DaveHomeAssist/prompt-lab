@@ -93,6 +93,12 @@ requires the Redis pair. `PROMPTLAB_TELEMETRY_ENABLED` stays off until it is
 set. The readable report is `npm run usage:report`. GitHub release download
 counts need no project env: `npm run usage:github-downloads`.
 
+Two optional totals bound what anonymous events can store in a UTC day across
+every instance: `PROMPTLAB_TELEMETRY_NEW_DEVICE_DAILY_LIMIT` (new Redis device
+records, default 5,000) and `PROMPTLAB_TELEMETRY_DAILY_ROW_LIMIT` (Supabase rows,
+default 50,000). Past either total the API answers 200 with `stored: false`.
+Withdrawals are never held by them.
+
 ### Set, and behaving as configuration rather than credentials
 
 `HOSTED_PROXY_ENABLED`, `HOSTED_SHARED_KEY_ENABLED`, `HOSTED_DEMO_DAILY_LIMIT`,

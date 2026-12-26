@@ -16,7 +16,7 @@ const ORIGINAL_FETCH = globalThis.fetch;
 const ENV_KEYS = [
   'NODE_ENV', 'VERCEL_ENV', 'PROMPTLAB_TELEMETRY_PREFIX', 'PROMPTLAB_TELEMETRY_ENABLED',
   'PROMPTLAB_TELEMETRY_RATE_LIMIT', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
-  'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
+  'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'PROMPTLAB_TELEMETRY_NEW_DEVICE_DAILY_LIMIT',
   'SUPABASE_URL', 'SUPABASE_SECRET_KEY',
 ];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -54,6 +54,12 @@ function redisStore() {
       case 'del': result = strings.delete(key) ? 1 : 0; break;
       case 'incr': strings.set(key, String(Number(strings.get(key) || 0) + 1)); result = Number(strings.get(key)); break;
       case 'expire': result = 1; break;
+      case 'exists': result = strings.has(key) ? 1 : 0; break;
+      case 'scan': {
+        const pattern = rest[1];
+        result = ['0', [...strings.keys()].filter((name) => name.startsWith(pattern.slice(0, -1)))];
+        break;
+      }
       case 'rpush': { const list = lists.get(key) || []; list.push(rest[0]); lists.set(key, list); result = list.length; break; }
       case 'ltrim': break;
       case 'lrange': result = [...(lists.get(key) || [])]; break;
@@ -83,7 +89,9 @@ function config() {
 }
 
 const PROFILE = (id) => `promptlab:telemetry:profile:${id}`;
-const CONTACT = (email) => `promptlab:telemetry:contact:${email}`;
+const CONTACT = (id) => `promptlab:telemetry:device-contact:${id}`;
+// Written before Dec 26, 2026: one record per email, naming the last device.
+const OLD_CONTACT = (email) => `promptlab:telemetry:contact:${email}`;
 const EVENTS = 'promptlab:telemetry:telemetry:events';
 
 async function seed(store, { normalizeTelemetryEvent, persistTelemetryEvent }, deviceId, email) {
@@ -103,7 +111,7 @@ test('withdrawal deletes the device profile, its contact record and its events',
   await seed(store, mod, 'pldev-a', 'a@example.com');
   await seed(store, mod, 'pldev-b', 'b@example.com');
   assert.ok(store.strings.has(PROFILE('pldev-a')));
-  assert.ok(store.strings.has(CONTACT('a@example.com')));
+  assert.ok(store.strings.has(CONTACT('pldev-a')));
   assert.equal(store.lists.get(EVENTS).length, 4);
 
   // Ordinary events rewrite the profile without the email (AN-07), so the
@@ -112,11 +120,11 @@ test('withdrawal deletes the device profile, its contact record and its events',
 
   assert.deepEqual(result.deleted, { profile: true, contact: true, events: 2 });
   assert.equal(store.strings.has(PROFILE('pldev-a')), false);
-  assert.equal(store.strings.has(CONTACT('a@example.com')), false);
+  assert.equal(store.strings.has(CONTACT('pldev-a')), false);
   assert.ok(store.lists.get(EVENTS).every((entry) => JSON.parse(entry).deviceId === 'pldev-b'));
   // Other devices are untouched.
   assert.ok(store.strings.has(PROFILE('pldev-b')));
-  assert.ok(store.strings.has(CONTACT('b@example.com')));
+  assert.ok(store.strings.has(CONTACT('pldev-b')));
   assert.equal(store.lists.get(EVENTS).length, 2);
 });
 
@@ -130,25 +138,69 @@ test('an email alone cannot delete a contact record written by another device', 
   }, config());
 
   assert.deepEqual(result.deleted, { profile: false, contact: false, events: 0 });
-  assert.ok(store.strings.has(CONTACT('victim@example.com')));
+  assert.ok(store.strings.has(CONTACT('pldev-victim')));
   assert.ok(store.strings.has(PROFILE('pldev-victim')));
 });
 
-test('the client email hint finds a contact record the current profile no longer names', async () => {
+const identify = (mod, deviceId, contactEmail) => mod.persistTelemetryEvent(mod.normalizeTelemetryEvent({
+  event: 'identity.updated', deviceId, telemetryEnabled: true, contactEmail,
+  context: { source: 'preferences', telemetryEnabled: true },
+}), config());
+
+test('changing or clearing the contact email leaves nothing for withdrawal to miss', async () => {
   const store = redisStore();
   const mod = await load(telemetryStoreUrl);
-  await seed(store, mod, 'pldev-a', 'old@example.com');
-  // Profile-only lookup misses it once a later event drops the email.
-  // A later identify without an email overwrites the profile, leaving the old contact key.
-  await mod.persistTelemetryEvent(mod.normalizeTelemetryEvent({
-    event: 'identity.updated', deviceId: 'pldev-a', telemetryEnabled: true,
-    context: { source: 'preferences', telemetryEnabled: true },
-  }), config());
-  assert.equal(JSON.parse(store.strings.get(PROFILE('pldev-a'))).contactEmail, undefined);
+  await seed(store, mod, 'pldev-a', 'first@example.com');
+  await identify(mod, 'pldev-a', 'second@example.com');
+  assert.equal(JSON.parse(store.strings.get(CONTACT('pldev-a'))).contactEmail, 'second@example.com');
+  const stored = () => JSON.stringify([...store.strings, ...store.lists]);
+  assert.equal(stored().includes('first@example.com'), false);
+  await identify(mod, 'pldev-a', '');
+  assert.equal(stored().includes('@example.com'), false);
+});
 
-  const result = await mod.deleteTelemetryRecords({ deviceId: 'pldev-a', contactEmail: 'OLD@example.com' }, config());
+test('withdrawal finds this device\'s older contact records without a hint', async () => {
+  const store = redisStore();
+  const mod = await load(telemetryStoreUrl);
+  await seed(store, mod, 'pldev-a', 'now@example.com');
+  store.strings.set(OLD_CONTACT('one@example.com'), JSON.stringify({ deviceId: 'pldev-a' }));
+  store.strings.set(OLD_CONTACT('two@example.com'), JSON.stringify({ deviceId: 'pldev-a' }));
+  store.strings.set(OLD_CONTACT('other@example.com'), JSON.stringify({ deviceId: 'pldev-b' }));
+  const result = await mod.deleteTelemetryRecords({ deviceId: 'pldev-a' }, config());
   assert.equal(result.deleted.contact, true);
-  assert.equal(store.strings.has(CONTACT('old@example.com')), false);
+  assert.deepEqual([...store.strings.keys()].filter((key) => key.includes('contact:')), [OLD_CONTACT('other@example.com')]);
+});
+
+test('a device claiming someone else\'s email cannot replace their record or block its withdrawal', async () => {
+  const store = redisStore();
+  const mod = await load(telemetryStoreUrl);
+  await seed(store, mod, 'pldev-victim', 'victim@example.com');
+  const before = store.strings.get(CONTACT('pldev-victim'));
+  await identify(mod, 'pldev-attacker', 'victim@example.com');
+  assert.equal(store.strings.get(CONTACT('pldev-victim')), before);
+  const result = await mod.deleteTelemetryRecords({ deviceId: 'pldev-victim' }, config());
+  assert.deepEqual(result.deleted, { profile: true, contact: true, events: 2 });
+  assert.equal(store.strings.has(CONTACT('pldev-victim')), false);
+});
+
+test('new device records stop at the shared daily cap, and known devices carry on', async () => {
+  const store = redisStore();
+  const mod = await load(telemetryStoreUrl);
+  globalThis.fetch = store.fetch;
+  const capped = { ...config(), newDeviceDailyLimit: 2 };
+  const send = (instance, deviceId) => instance.persistTelemetryEvent(instance.normalizeTelemetryEvent({
+    event: 'billing.modal_opened', deviceId, telemetryEnabled: true,
+  }), capped);
+  // Two copies of the module stand in for two server instances.
+  const other = await load(telemetryStoreUrl);
+  assert.equal((await send(mod, 'pldev-1')).mode, 'redis');
+  assert.equal((await send(other, 'pldev-2')).mode, 'redis');
+  for (const instance of [mod, other]) {
+    assert.deepEqual(await send(instance, 'pldev-3'), { ok: true, stored: false, reason: 'daily-limit' });
+  }
+  assert.equal(store.strings.has(PROFILE('pldev-3')), false);
+  assert.equal((await send(other, 'pldev-1')).mode, 'redis');
+  assert.equal(store.lists.get(EVENTS).length, 3);
 });
 
 test('withdrawal without a device id is rejected and without Redis is a no-op', async () => {
@@ -185,7 +237,7 @@ test('the API deletes records on withdrawal even when telemetry collection is sw
   assert.equal(payload.withdrawn, true);
   assert.deepEqual(payload.deleted, { profile: true, contact: true, events: 2 });
   assert.equal(store.strings.has(PROFILE('pldev-a')), false);
-  assert.equal(store.strings.has(CONTACT('a@example.com')), false);
+  assert.equal(store.strings.has(CONTACT('pldev-a')), false);
   assert.equal(JSON.stringify(payload).includes('a@example.com'), false);
 });
 
@@ -201,6 +253,24 @@ test('the API withdrawal path stores nothing and needs no consent flag', async (
   assert.equal(response.status, 200);
   const writes = store.commands.filter(([command]) => ['set', 'rpush'].includes(command));
   assert.deepEqual(writes, []);
+});
+
+test('a flood of events from one address does not use up its withdrawals', async () => {
+  process.env.KV_REST_API_URL = 'https://redis.example.test';
+  process.env.KV_REST_API_TOKEN = 'test-token';
+  process.env.PROMPTLAB_TELEMETRY_ENABLED = 'true';
+  process.env.PROMPTLAB_TELEMETRY_RATE_LIMIT = '2';
+  globalThis.fetch = redisStore().fetch;
+  const { default: handler } = await load(telemetryUrl);
+  const event = () => handler(new Request('https://promptlab.tools/api/telemetry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://promptlab.tools', 'X-Forwarded-For': '203.0.113.77' },
+    body: JSON.stringify({ event: 'billing.modal_opened', deviceId: 'pldev-flood', telemetryEnabled: true }),
+  }));
+  while ((await event()).status !== 429);
+  const statuses = [];
+  for (let i = 0; i < 3; i += 1) statuses.push((await handler(withdrawRequest({ kind: 'withdraw', deviceId: 'pldev-a' }))).status);
+  assert.deepEqual(statuses, [200, 200, 429]);
 });
 
 test('the API rejects a withdrawal without a device id', async () => {
