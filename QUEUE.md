@@ -455,21 +455,21 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Reused email alone cannot grant billing access. Test legitimate and mismatched accounts.
   - `notes:` Priority P1. See Notion prompt-lab/Q-047 for Daybreak details.
 
-- [ ] **Q-048** — Check mobile prompts before provider requests
-  - `status:` `claimed`
+- [x] **Q-048** — Check mobile prompts before provider requests
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T03:38:09-05:00`
   - `lease_until:` `2026-12-26T05:38:09-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` Mobile checks the final payload and cancels unsafe sends before any network call.
-  - `notes:` Priority P1. See Notion prompt-lab/Q-048 for Daybreak details.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-048 for Daybreak details. Done 2026-12-26: mobile Run checks the exact request with the shared scanner; redact, send anyway or cancel. Browser test proves cancel makes no request.
 
 - [ ] **Q-049** — Protect labeled secrets in sends and bug reports
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:59:34-05:00`
+  - `lease_until:` `2026-12-26T05:59:34-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Representative fake credentials stay out of provider payloads and public reports.
   - `notes:` Priority P1. See Notion prompt-lab/Q-049 for Daybreak details.
 

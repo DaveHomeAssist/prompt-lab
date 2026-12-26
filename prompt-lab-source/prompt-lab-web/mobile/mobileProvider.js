@@ -75,8 +75,8 @@ export function normalizePromptArtifact(text) {
     : `Copy-ready prompt\n\n${cleaned}`;
 }
 
-export async function generateCopyReadyPrompt(sourceText, { onChunk, signal } = {}) {
-  const payload = buildCopyReadyPromptPayload(sourceText);
+/** Sends a payload the sensitive data check has already cleared. */
+export async function generateCopyReadyPrompt(payload, { onChunk, signal } = {}) {
   let lastStreamText = '';
 
   const data = await callModelDirect(payload, {
