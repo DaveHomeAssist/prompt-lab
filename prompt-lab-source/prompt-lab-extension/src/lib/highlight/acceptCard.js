@@ -192,7 +192,8 @@ export function mountAcceptCard(doc, {
   const cancelBtn = button(doc, 'Cancel');
   const sendBtn = button(doc, 'Send to enhance', 'primary');
   sendBtn.hidden = true;
-  actions.append(sendBtn, acceptBtn, editBtn, copyBtn, cancelBtn);
+  // Accept stays the first primary button. Only one of the two shows at a time.
+  actions.append(acceptBtn, sendBtn, editBtn, copyBtn, cancelBtn);
   card.append(title, originalLabel, original, enhancedLabel, enhanced, editor, status, actions);
   shadow.append(style, card);
   doc.documentElement.append(host);
