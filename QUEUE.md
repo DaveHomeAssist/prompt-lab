@@ -492,10 +492,10 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. See Notion prompt-lab/Q-051 for Daybreak details. Check existing work before claiming.
 
 - [x] **Q-052** — Bound JSON imports before parsing
-  - `status:` `done`
+  - `status:` `claimed`
   - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2026-12-26T05:01:51-05:00`
-  - `lease_until:` `2026-12-26T07:01:51-05:00`
+  - `claimed_at:` `2026-12-26T05:12:59-05:00`
+  - `lease_until:` `2026-12-26T07:12:59-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` Oversized files are rejected before full reads on all affected surfaces and valid imports still work.
   - `notes:` Priority P2. See Notion prompt-lab/Q-052 for Daybreak details. Web pack and profile imports refuse oversized files before reading them. The iPhone and iPad part is written and goes through a pull request for its build checks.
