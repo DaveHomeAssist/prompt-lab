@@ -77,13 +77,13 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation.
 
 - [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
-  - `status:` `claimed`
-  - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2026-12-26T02:23:55-05:00`
-  - `lease_until:` `2026-12-26T04:23:55-05:00`
-  - `branch_or_pr:` `claude/project-thread-a76xfx`
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
   - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
-  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here.
+  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046.
 
 ### Phase 3 — Paid path
 
@@ -137,11 +137,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small. Done Dec 26 in `2d007bcc`. The delayed startup save now writes the current collections. The new test failed on the old code. 2,283 unit and 237 node tests passed, Extension CI and Landing CI passed on the commit, and Production Gate passed on `639c609`, which contains it. Not done: a signed-in production import.
 
 - [ ] **Q-013** — Add a content security policy to the hosted pages that have none
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:25:12-05:00`
+  - `lease_until:` `2026-12-26T04:25:12-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Every hosted HTML page either has a policy with `script-src` and `connect-src` or a written reason for an exception, a test fails when a new page lacks one, and `/mobile/`, `/tools`, `/templates/` and `/prototypes/` still work with no console violations.
   - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag.
 
@@ -300,14 +300,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `prompt-lab-source/docs/USER_JOURNEYS.md` lists the five invented users, labelled as invented, and all 21 journeys with action, expected outcome, result, proof and date last checked. Results are rechecked on the commit that adds it, and `docs:check` passes.
   - `notes:` Priority P1. Documentation. No current repository document states who the users are or which journeys pass. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. All 21 journeys rechecked: 10 complete, 7 complete with a catch, 3 break, 1 not tested. Found: 4 older tests in `tests/desktop/responsive-shell.spec.js` fail because they expect the saved count that the header hides at 1280 px and below; CI does not run that file.
 
-- [ ] **Q-031** — Make `USER_JOURNEYS.md` the source for journey status
-  - `status:` `claimed`
+- [x] **Q-031** — Make `USER_JOURNEYS.md` the source for journey status
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:14:44-05:00`
   - `lease_until:` `2026-12-26T04:14:44-05:00`
-  - `branch_or_pr:` `claude/project-thread-a76xfx`
+  - `branch_or_pr:` none
   - `done_when:` The project record points to `USER_JOURNEYS.md` for journey status, the older navigation map is marked as history with its content kept, and both changes are read back.
-  - `notes:` Priority P1. Documentation. Depends on Q-030. The map lists 56 flows, was last updated Nov 17 and has no current pass or fail. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P1. Documentation. Depends on Q-030. The map lists 56 flows, was last updated Nov 17 and has no current pass or fail. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. The Canonical Hub points to `USER_JOURNEYS.md` for journey status, and the older map is marked as history with its content kept.
 
 - [x] **Q-032** — Correct account sync status in `AGENTS.md` and the sync design
   - `status:` `done`
