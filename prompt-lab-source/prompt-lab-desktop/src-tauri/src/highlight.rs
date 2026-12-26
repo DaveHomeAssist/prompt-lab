@@ -18,6 +18,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 const WINDOW: &str = "highlight-accept";
 const LIMIT: usize = 20_000;
+const UNSAFE_PASTE_MESSAGE: &str = "Refusing to paste text containing line breaks or control characters.";
 pub const SECURE_FIELD_MESSAGE: &str = "Secure field, nothing sent.";
 
 /// Password managers mark concealed or transient pasteboard items with these
@@ -44,6 +45,8 @@ struct HighlightConfig {
 pub struct HighlightState {
     config: std::sync::Mutex<HighlightConfig>,
     payload: std::sync::Mutex<Option<Value>>,
+    #[cfg(target_os = "linux")]
+    target: std::sync::Mutex<Option<u64>>,
     busy: std::sync::Mutex<bool>,
 }
 
@@ -55,6 +58,8 @@ impl HighlightState {
                 accelerator: default_accelerator().to_string(),
             }),
             payload: std::sync::Mutex::new(None),
+            #[cfg(target_os = "linux")]
+            target: std::sync::Mutex::new(None),
             busy: std::sync::Mutex::new(false),
         }
     }
@@ -141,14 +146,24 @@ pub fn capture_selection<C: ClipboardPort>(clip: &mut C, copy: impl FnOnce(&mut 
     Ok(selected)
 }
 
-/// Writes the enhanced text, pastes, then puts back whatever the clipboard held.
-pub fn paste_and_restore<C: ClipboardPort>(clip: &mut C, enhanced: &str, paste: impl FnOnce(&mut C) -> Result<(), String>) -> Result<(), String> {
+fn validate_paste_text(enhanced: &str) -> Result<(), String> {
     if enhanced.is_empty() {
         return Err("There is no enhanced text to paste.".into());
     }
-    if enhanced.contains('\u{0}') || enhanced.chars().count() > LIMIT {
+    if enhanced.chars().count() > LIMIT {
         return Err("Refusing to paste that text.".into());
     }
+    if enhanced.chars().any(|character| {
+        character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+    }) {
+        return Err(UNSAFE_PASTE_MESSAGE.into());
+    }
+    Ok(())
+}
+
+/// Writes the enhanced text, pastes, then puts back whatever the clipboard held.
+pub fn paste_and_restore<C: ClipboardPort>(clip: &mut C, enhanced: &str, paste: impl FnOnce(&mut C) -> Result<(), String>) -> Result<(), String> {
+    validate_paste_text(enhanced)?;
     let current = clip.capture_hold()?;
     let pasted = (|| {
         clip.write_text(enhanced)?;
@@ -302,6 +317,13 @@ fn bind(app: &AppHandle, config: &HighlightConfig) -> Result<(), String> {
     // Validate before registering so a bad accelerator never leaves the old one half-applied.
     let shortcut = parse_accelerator(&config.accelerator)?;
     shortcuts.on_shortcut(shortcut, |handle, _shortcut, event| {
+        // X11 grabs the keyboard until the shortcut key is released.
+        #[cfg(target_os = "linux")]
+        if event.state == ShortcutState::Released {
+            let app = handle.clone();
+            tauri::async_runtime::spawn_blocking(move || on_shortcut(&app));
+        }
+        #[cfg(not(target_os = "linux"))]
         if event.state == ShortcutState::Pressed {
             on_shortcut(handle);
         }
@@ -367,6 +389,8 @@ fn show_window(app: &AppHandle, payload: Value) -> Result<(), String> {
         .visible(true)
         .build()
         .map_err(|error| error.to_string())?;
+    #[cfg(target_os = "linux")]
+    window.set_focus().map_err(|error| error.to_string())?;
     let handle = app.clone();
     window.on_window_event(move |event| {
         if let tauri::WindowEvent::Destroyed = event {
@@ -396,14 +420,71 @@ fn on_shortcut(app: &AppHandle) {
         if *slot { true } else { *slot = true; false }
     }).unwrap_or(true);
     if busy { return; }
+    #[cfg(target_os = "linux")]
+    if let Ok(mut target) = app.state::<HighlightState>().target.lock() { *target = None; }
     if !accessibility_trusted(true) {
         reveal(app, json!({ "kind": "permission", "message": permission_message() }));
         return;
     }
-    match capture_os() {
+    #[cfg(target_os = "linux")]
+    let captured = capture_linux(&app.state::<HighlightState>());
+    #[cfg(not(target_os = "linux"))]
+    let captured = capture_os();
+    match captured {
         Ok(text) => reveal(app, json!({ "kind": "selection", "text": text })),
         Err(message) => reveal(app, json!({ "kind": "notice", "message": message })),
     }
+}
+
+#[cfg(target_os = "linux")]
+fn capture_linux(state: &HighlightState) -> Result<String, String> {
+    // X11 serves restored data from the owning process. Keep the shared
+    // arboard connection alive even when no clipboard manager is running.
+    static OWNER: std::sync::OnceLock<std::sync::Mutex<OsClipboard>> = std::sync::OnceLock::new();
+    if OWNER.get().is_none() {
+        let _ = OWNER.set(std::sync::Mutex::new(OsClipboard::new()?));
+    }
+    let target = active_window().ok_or("Cannot identify the active X11 window. Check xdotool.")?;
+    let text = match capture_primary(target) {
+        Some(result) => result?,
+        None if active_window() == Some(target) => capture_os()?,
+        None => return Err("Focus changed. Try again.".into()),
+    };
+    if active_window() != Some(target) {
+        return Err("Focus changed. Try again.".into());
+    }
+    *state.target.lock().map_err(|_| "Selection unavailable.")? = Some(target);
+    Ok(text)
+}
+
+// X11 terminals already own the mouse selection. Don't overwrite it with
+// a clipboard marker or send Ctrl+C to a terminal that uses it for SIGINT.
+#[cfg(target_os = "linux")]
+fn capture_primary(target: u64) -> Option<Result<String, String>> {
+    use arboard::{GetExtLinux, LinuxClipboardKind};
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    let (conn, _) = x11rb::connect(None).ok()?;
+    let owner = || conn.get_selection_owner(AtomEnum::PRIMARY.into()).ok()?.reply().ok().map(|r| r.owner);
+    let original = owner()?;
+    let mut window = original;
+    // Never take a stale selection belonging to a different application.
+    for _ in 0..32 {
+        if window == 0 { break; }
+        if u64::from(window) == target {
+            let text = arboard::Clipboard::new().ok()?.get().clipboard(LinuxClipboardKind::Primary).text().ok()?;
+            return Some(if owner() != Some(original) || active_window() != Some(target) {
+                Err("Selection changed. Try again.".into())
+            } else if text.trim().is_empty() || text.contains('\0') {
+                Err("Select non-empty text and try again.".into())
+            } else if text.chars().count() > LIMIT {
+                Err(format!("That selection is longer than {LIMIT} characters. Select a smaller piece and try again."))
+            } else {
+                Ok(text)
+            });
+        }
+        window = conn.query_tree(window).ok()?.reply().ok()?.parent;
+    }
+    None
 }
 
 fn capture_os() -> Result<String, String> {
@@ -422,10 +503,14 @@ fn capture_os() -> Result<String, String> {
     Ok(text)
 }
 
-fn accept_os(text: &str) -> Result<(), String> {
+fn accept_os(text: &str, #[cfg(target_os = "linux")] target: u64) -> Result<(), String> {
     let mut clip = OsClipboard::new()?;
     paste_and_restore(&mut clip, text, |_clip| {
         thread::sleep(Duration::from_millis(80));
+        #[cfg(target_os = "linux")]
+        if active_window() != Some(target) {
+            return Err("Focus changed. Nothing pasted.".into());
+        }
         press_paste()?;
         thread::sleep(Duration::from_millis(120));
         Ok(())
@@ -463,16 +548,42 @@ pub fn highlight_take_payload(state: State<HighlightState>) -> Option<Value> {
 #[tauri::command]
 pub fn highlight_cancel(app: AppHandle, state: State<HighlightState>) {
     hide_window(&app);
+    #[cfg(target_os = "linux")]
+    if let Ok(mut target) = state.target.lock() { *target = None; }
     if let Ok(mut busy) = state.busy.lock() { *busy = false; }
     if let Ok(mut slot) = state.payload.lock() { *slot = None; }
 }
 
-#[tauri::command]
+#[cfg(target_os = "linux")]
+fn active_window() -> Option<u64> {
+    let output = Command::new("xdotool").arg("getactivewindow").output().ok()?;
+    if !output.status.success() { return None; }
+    std::str::from_utf8(&output.stdout).ok()?.trim().parse().ok().filter(|id| *id != 0)
+}
+
+// Let GTK process the hide request while we wait for focus.
+#[cfg_attr(target_os = "linux", tauri::command(async))]
+#[cfg_attr(not(target_os = "linux"), tauri::command)]
 pub fn highlight_accept(app: AppHandle, state: State<HighlightState>, text: String) -> Result<(), String> {
+    validate_paste_text(&text)?;
     hide_window(&app);
-    // Give the previous app a moment to take focus before the paste.
-    thread::sleep(Duration::from_millis(80));
-    let result = accept_os(&text);
+    #[cfg(target_os = "linux")]
+    let result = (|| {
+        let target = state.target.lock().map_err(|_| "Selection unavailable.")?.take().ok_or("No selection window.")?;
+        for _ in 0..30 {
+            if active_window() == Some(target) {
+                return accept_os(&text, target);
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        Err("Selection window did not regain focus. Nothing pasted.".into())
+    })();
+    #[cfg(not(target_os = "linux"))]
+    let result = {
+        // Give the previous app a moment to take focus before the paste.
+        thread::sleep(Duration::from_millis(80));
+        accept_os(&text)
+    };
     if let Ok(mut busy) = state.busy.lock() { *busy = false; }
     if let Err(message) = &result {
         reveal(&app, json!({ "kind": "notice", "message": message }));
@@ -814,12 +925,35 @@ mod tests {
     fn accept_pastes_then_restores_the_clipboard() {
         let mut clip = MemoryClipboard { value: "original".into() };
         let mut pasted = String::new();
-        paste_and_restore(&mut clip, "enhanced", |clip| {
+        paste_and_restore(&mut clip, "Enhanced café — safely", |clip| {
             pasted = clip.value.clone();
             Ok(())
         }).unwrap();
-        assert_eq!(pasted, "enhanced");
+        assert_eq!(pasted, "Enhanced café — safely");
         assert_eq!(clip.value, "original");
+    }
+
+    #[test]
+    fn accept_rejects_terminal_controls_before_clipboard_write_or_paste() {
+        let attacks = [
+            "Summary\u{1b}[201~echo injected\nnot pasted",
+            "echo injected\r",
+            "echo injected\n",
+            "\u{1b}]0;forged title\u{7}",
+            "\u{9b}31mforged",
+            "line\u{2028}separator",
+        ];
+        for enhanced in attacks {
+            let mut clip = MemoryClipboard { value: "original".into() };
+            let mut pasted = false;
+            let error = paste_and_restore(&mut clip, enhanced, |_clip| {
+                pasted = true;
+                Ok(())
+            }).unwrap_err();
+            assert_eq!(error, UNSAFE_PASTE_MESSAGE);
+            assert!(!pasted);
+            assert_eq!(clip.value, "original");
+        }
     }
 
     #[test]

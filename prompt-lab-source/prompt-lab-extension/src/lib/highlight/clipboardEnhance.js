@@ -8,6 +8,8 @@
 //   4. On accept, remember whatever is on the clipboard now, write the
 //      enhanced text, paste, then put that remembered value back.
 
+import { validateHighlightPasteText } from './pasteSafety.js';
+
 export const CLIPBOARD_SETTLE_MS = 80;
 
 const defaultWait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -54,8 +56,9 @@ export async function pasteEnhancedAndRestore({ read, write, paste, enhanced, wa
   if (typeof read !== 'function' || typeof write !== 'function' || typeof paste !== 'function') {
     return { ok: false, code: 'paste-failed', message: 'Clipboard access is unavailable.' };
   }
-  const text = String(enhanced ?? '');
-  if (!text) return { ok: false, code: 'empty', message: 'There is no enhanced text to paste.' };
+  const validated = validateHighlightPasteText(enhanced);
+  if (!validated.ok) return validated;
+  const text = validated.text;
   let current = '';
   try { current = String(await read() ?? ''); } catch { current = ''; }
   try {

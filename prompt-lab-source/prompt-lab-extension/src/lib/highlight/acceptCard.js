@@ -2,6 +2,11 @@
 // page's CSS cannot restyle it, and so the card's styles cannot leak out.
 // User text is assigned with textContent only. The card never parses HTML.
 
+import {
+  inspectHighlightPasteText,
+  UNSAFE_HIGHLIGHT_PASTE_MESSAGE,
+} from './pasteSafety.js';
+
 const THEMES = {
   dark: {
     bg: '#101018',
@@ -185,6 +190,7 @@ export function mountAcceptCard(doc, {
   let closed = false;
   let pending = false;
   let editing = false;
+  let unsafeResult = false;
   const currentText = () => (editing ? editor.value : enhanced.textContent);
 
   const setStatus = (message, tone) => {
@@ -210,7 +216,13 @@ export function mountAcceptCard(doc, {
     if (closed || pending || acceptBtn.disabled) return;
     acceptBtn.disabled = true;
     try {
-      const outcome = await onAccept?.(currentText());
+      const inspected = inspectHighlightPasteText(currentText());
+      if (unsafeResult || !inspected.safe) {
+        setStatus(UNSAFE_HIGHLIGHT_PASTE_MESSAGE, 'error');
+        acceptBtn.disabled = false;
+        return;
+      }
+      const outcome = await onAccept?.(inspected.text);
       if (outcome?.message) setStatus(outcome.message, outcome.ok === false ? 'error' : undefined);
       // Keep the card up when the page could not be edited, so the paste notice stays visible.
       if (outcome?.ok !== false && !outcome?.fallback) close();
@@ -242,11 +254,13 @@ export function mountAcceptCard(doc, {
     }
   });
   copyBtn.addEventListener('click', async () => {
-    const text = currentText();
+    const inspected = inspectHighlightPasteText(currentText());
+    const escaped = unsafeResult || !inspected.safe;
+    const text = inspected.preview;
     try {
       if (onCopy) await onCopy(text);
       else await navigator.clipboard.writeText(text);
-      setStatus('Copied.');
+      setStatus(escaped ? 'Copied the visible escaped text.' : 'Copied.');
     } catch (error) {
       editing = true;
       editor.hidden = false;
@@ -278,20 +292,24 @@ export function mountAcceptCard(doc, {
   });
 
   const showResult = ({ originalText = '', enhancedText = '', error = '', pending: isPending = false } = {}) => {
+    const inspected = inspectHighlightPasteText(enhancedText);
+    unsafeResult = Boolean(enhancedText) && !inspected.safe;
     original.textContent = originalText;
-    enhanced.textContent = enhancedText || '';
-    editor.value = enhancedText || '';
+    enhanced.textContent = inspected.preview;
+    editor.value = inspected.preview;
     const failed = Boolean(error);
     const hasText = Boolean(enhancedText);
     enhancedLabel.hidden = !hasText;
     enhanced.hidden = !hasText || editing;
-    acceptBtn.hidden = failed || !hasText;
-    editBtn.hidden = failed || !hasText;
+    acceptBtn.hidden = failed || !hasText || unsafeResult;
+    editBtn.hidden = failed || !hasText || unsafeResult;
     copyBtn.hidden = !hasText;
     setPending(isPending);
     if (error) setStatus(error, 'error');
+    else if (unsafeResult) setStatus(UNSAFE_HIGHLIGHT_PASTE_MESSAGE, 'error');
     else if (!isPending) setStatus('Enter accepts. Esc cancels.');
-    if (!isPending && !failed) acceptBtn.focus();
+    if (!isPending && !failed && !unsafeResult) acceptBtn.focus();
+    else if (!isPending && unsafeResult) copyBtn.focus();
     else if (!isPending) cancelBtn.focus();
   };
 
