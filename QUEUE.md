@@ -146,11 +146,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `43c255fc8f448125824ecae3f5d7a5d1` is partly out of date: `/app/` and the landing page already carry a meta policy with both directives. 14 source pages do not, including `mobile/index.html`, `tools.html`, `templates/index.html`, `prompt-embed.html` and all of `prototypes/`. They share an origin with the app, where provider keys are stored. Read `scripts/inline-script-csp-hashes.mjs` before choosing a header or a meta tag. Done Dec 26. All 28 hosted pages carry a policy and there are no exceptions. `landingPageCsp.test.mjs` fails if a page lacks one. `page-csp.spec.js` opens the 14 pages with no violation and proves each blocks a request to an unknown host; the built pages were also opened with real React, Babel and Chart.js copies. Static pages keep `'unsafe-inline'` for scripts, like the existing ones, so the main gain is where a page can send data.
 
 - [ ] **Q-014** — Move highlight capture and paste off the desktop main thread
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:46:39-05:00`
+  - `lease_until:` `2026-12-26T04:46:39-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` `highlight_accept` and the shortcut capture run their waits and keystrokes off the main thread, the busy flag still blocks a second run, `cargo test` passes, and the Desktop Build workflow is green on all three systems.
   - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run.
 

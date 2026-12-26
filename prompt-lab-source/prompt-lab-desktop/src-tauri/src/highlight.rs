@@ -42,12 +42,66 @@ struct HighlightConfig {
     accelerator: String,
 }
 
+/// Where the one highlight run is. Capture and paste borrow the clipboard on a
+/// background thread, so cancel, a closed window or a second shortcut can arrive
+/// while they work. Only the thread doing the work may end those two phases.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Phase {
+    #[default]
+    Idle,
+    Capturing,
+    Showing,
+    Pasting,
+}
+
+#[derive(Default)]
+struct Run(std::sync::Mutex<Phase>);
+
+impl Run {
+    fn phase(&self) -> std::sync::MutexGuard<'_, Phase> {
+        self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn start(&self, from: Phase, to: Phase) -> Option<Work<'_>> {
+        let mut phase = self.phase();
+        if *phase != from { return None; }
+        *phase = to;
+        Some(Work { run: self, next: Phase::Idle })
+    }
+
+    fn start_capture(&self) -> Option<Work<'_>> { self.start(Phase::Idle, Phase::Capturing) }
+    fn start_paste(&self) -> Option<Work<'_>> { self.start(Phase::Showing, Phase::Pasting) }
+
+    /// Ends a run that is waiting on the card. False while a capture or paste is working.
+    fn dismiss(&self) -> bool {
+        let mut phase = self.phase();
+        if matches!(*phase, Phase::Capturing | Phase::Pasting) { return false; }
+        *phase = Phase::Idle;
+        true
+    }
+}
+
+/// Held for the length of a capture or paste. Dropping it, also on a panic, ends the phase.
+struct Work<'a> {
+    run: &'a Run,
+    next: Phase,
+}
+
+impl Work<'_> {
+    /// The card is about to open, so the run now waits on the person.
+    fn show(mut self) { self.next = Phase::Showing; }
+}
+
+impl Drop for Work<'_> {
+    fn drop(&mut self) { *self.run.phase() = self.next; }
+}
+
 pub struct HighlightState {
     config: std::sync::Mutex<HighlightConfig>,
     payload: std::sync::Mutex<Option<Value>>,
     #[cfg(target_os = "linux")]
     target: std::sync::Mutex<Option<u64>>,
-    busy: std::sync::Mutex<bool>,
+    run: Run,
 }
 
 impl HighlightState {
@@ -60,7 +114,7 @@ impl HighlightState {
             payload: std::sync::Mutex::new(None),
             #[cfg(target_os = "linux")]
             target: std::sync::Mutex::new(None),
-            busy: std::sync::Mutex::new(false),
+            run: Run::default(),
         }
     }
 }
@@ -318,14 +372,11 @@ fn bind(app: &AppHandle, config: &HighlightConfig) -> Result<(), String> {
     let shortcut = parse_accelerator(&config.accelerator)?;
     shortcuts.on_shortcut(shortcut, |handle, _shortcut, event| {
         // X11 grabs the keyboard until the shortcut key is released.
-        #[cfg(target_os = "linux")]
-        if event.state == ShortcutState::Released {
+        let trigger = if cfg!(target_os = "linux") { ShortcutState::Released } else { ShortcutState::Pressed };
+        if event.state == trigger {
+            // This handler runs on the main thread. The copy waits, so it must not.
             let app = handle.clone();
             tauri::async_runtime::spawn_blocking(move || on_shortcut(&app));
-        }
-        #[cfg(not(target_os = "linux"))]
-        if event.state == ShortcutState::Pressed {
-            on_shortcut(handle);
         }
     }).map_err(|error| error.to_string())
 }
@@ -395,7 +446,7 @@ fn show_window(app: &AppHandle, payload: Value) -> Result<(), String> {
     window.on_window_event(move |event| {
         if let tauri::WindowEvent::Destroyed = event {
             if let Some(state) = handle.try_state::<HighlightState>() {
-                if let Ok(mut busy) = state.busy.lock() { *busy = false; }
+                state.run.dismiss();
             }
         }
     });
@@ -411,29 +462,29 @@ fn notify_main(app: &AppHandle, message: &str) {
 fn reveal(app: &AppHandle, payload: Value) {
     if let Err(error) = show_window(app, payload) {
         notify_main(app, &error);
-        if let Ok(mut busy) = app.state::<HighlightState>().busy.lock() { *busy = false; }
+        app.state::<HighlightState>().run.dismiss();
     }
 }
 
 fn on_shortcut(app: &AppHandle) {
-    let busy = app.state::<HighlightState>().busy.lock().map(|mut slot| {
-        if *slot { true } else { *slot = true; false }
-    }).unwrap_or(true);
-    if busy { return; }
+    let state = app.state::<HighlightState>();
+    let Some(work) = state.run.start_capture() else { return; };
     #[cfg(target_os = "linux")]
-    if let Ok(mut target) = app.state::<HighlightState>().target.lock() { *target = None; }
-    if !accessibility_trusted(true) {
-        reveal(app, json!({ "kind": "permission", "message": permission_message() }));
-        return;
-    }
-    #[cfg(target_os = "linux")]
-    let captured = capture_linux(&app.state::<HighlightState>());
-    #[cfg(not(target_os = "linux"))]
-    let captured = capture_os();
-    match captured {
-        Ok(text) => reveal(app, json!({ "kind": "selection", "text": text })),
-        Err(message) => reveal(app, json!({ "kind": "notice", "message": message })),
-    }
+    if let Ok(mut target) = state.target.lock() { *target = None; }
+    let payload = if !accessibility_trusted(true) {
+        json!({ "kind": "permission", "message": permission_message() })
+    } else {
+        #[cfg(target_os = "linux")]
+        let captured = capture_linux(&state);
+        #[cfg(not(target_os = "linux"))]
+        let captured = capture_os();
+        match captured {
+            Ok(text) => json!({ "kind": "selection", "text": text }),
+            Err(message) => json!({ "kind": "notice", "message": message }),
+        }
+    };
+    work.show();
+    reveal(app, payload);
 }
 
 #[cfg(target_os = "linux")]
@@ -488,6 +539,10 @@ fn capture_primary(target: u64) -> Option<Result<String, String>> {
 }
 
 fn capture_os() -> Result<String, String> {
+    with_autorelease_pool(capture_os_inner)
+}
+
+fn capture_os_inner() -> Result<String, String> {
     let mut clip = OsClipboard::new()?;
     let text = capture_selection(&mut clip, |_clip| {
         if let Some(message) = secure_input_block(secure_event_input_enabled()) {
@@ -504,18 +559,26 @@ fn capture_os() -> Result<String, String> {
 }
 
 fn accept_os(text: &str, #[cfg(target_os = "linux")] target: u64) -> Result<(), String> {
-    let mut clip = OsClipboard::new()?;
-    paste_and_restore(&mut clip, text, |_clip| {
-        thread::sleep(Duration::from_millis(80));
-        #[cfg(target_os = "linux")]
-        if active_window() != Some(target) {
-            return Err("Focus changed. Nothing pasted.".into());
-        }
-        press_paste()?;
-        thread::sleep(Duration::from_millis(120));
-        Ok(())
+    with_autorelease_pool(|| {
+        let mut clip = OsClipboard::new()?;
+        paste_and_restore(&mut clip, text, |_clip| {
+            thread::sleep(Duration::from_millis(80));
+            #[cfg(target_os = "linux")]
+            if active_window() != Some(target) {
+                return Err("Focus changed. Nothing pasted.".into());
+            }
+            press_paste()?;
+            thread::sleep(Duration::from_millis(120));
+            Ok(())
+        })
     })
 }
+
+/// AppKit autoreleases pasteboard objects. Only the main thread drains a pool by itself.
+#[cfg(target_os = "macos")]
+fn with_autorelease_pool<T>(work: impl FnOnce() -> T) -> T { objc::rc::autoreleasepool(work) }
+#[cfg(not(target_os = "macos"))]
+fn with_autorelease_pool<T>(work: impl FnOnce() -> T) -> T { work() }
 
 fn hide_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(WINDOW) {
@@ -548,9 +611,10 @@ pub fn highlight_take_payload(state: State<HighlightState>) -> Option<Value> {
 #[tauri::command]
 pub fn highlight_cancel(app: AppHandle, state: State<HighlightState>) {
     hide_window(&app);
+    // A capture or paste that is still working keeps its own state.
+    if !state.run.dismiss() { return; }
     #[cfg(target_os = "linux")]
     if let Ok(mut target) = state.target.lock() { *target = None; }
-    if let Ok(mut busy) = state.busy.lock() { *busy = false; }
     if let Ok(mut slot) = state.payload.lock() { *slot = None; }
 }
 
@@ -561,12 +625,15 @@ fn active_window() -> Option<u64> {
     std::str::from_utf8(&output.stdout).ok()?.trim().parse().ok().filter(|id| *id != 0)
 }
 
-// Let GTK process the hide request while we wait for focus.
-#[cfg_attr(target_os = "linux", tauri::command(async))]
-#[cfg_attr(not(target_os = "linux"), tauri::command)]
+// Runs off the main thread, so the app can process the hide request and stay
+// responsive while this waits for focus and for the paste to land.
+#[tauri::command(async)]
 pub fn highlight_accept(app: AppHandle, state: State<HighlightState>, text: String) -> Result<(), String> {
     validate_paste_text(&text)?;
+    let work = state.run.start_paste().ok_or("There is no selection waiting to be replaced.")?;
     hide_window(&app);
+    // This getter returns only after the main thread has handled the hide above.
+    if let Some(window) = app.get_webview_window(WINDOW) { let _ = window.is_visible(); }
     #[cfg(target_os = "linux")]
     let result = (|| {
         let target = state.target.lock().map_err(|_| "Selection unavailable.")?.take().ok_or("No selection window.")?;
@@ -584,8 +651,8 @@ pub fn highlight_accept(app: AppHandle, state: State<HighlightState>, text: Stri
         thread::sleep(Duration::from_millis(80));
         accept_os(&text)
     };
-    if let Ok(mut busy) = state.busy.lock() { *busy = false; }
     if let Err(message) = &result {
+        work.show();
         reveal(&app, json!({ "kind": "notice", "message": message }));
     }
     result
@@ -861,6 +928,59 @@ mod tests {
         assert_eq!(shift_only, vec![(0xA0, true, false), (0x11, false, false), (0x56, false, false), (0x56, true, false), (0x11, true, false)]);
         let none = windows_chord_sequence(0x43, |_| false);
         assert_eq!(none, vec![(0x11, false, false), (0x43, false, false), (0x43, true, false), (0x11, true, false)]);
+    }
+
+    #[test]
+    fn a_working_capture_blocks_a_second_run_and_cannot_be_dismissed() {
+        let run = Run::default();
+        let work = run.start_capture().unwrap();
+        assert!(run.start_capture().is_none());
+        assert!(run.start_paste().is_none());
+        assert!(!run.dismiss());
+        assert!(run.start_capture().is_none());
+        work.show();
+        assert!(run.start_capture().is_none());
+        assert!(run.dismiss());
+        assert!(run.start_capture().is_some());
+    }
+
+    #[test]
+    fn a_cancel_or_second_accept_during_a_paste_cannot_free_the_run() {
+        let run = Run::default();
+        run.start_capture().unwrap().show();
+        let paste = run.start_paste().unwrap();
+        assert!(run.start_paste().is_none());
+        assert!(!run.dismiss());
+        assert!(run.start_capture().is_none());
+        drop(paste);
+        assert!(run.start_paste().is_none());
+        assert!(run.start_capture().is_some());
+    }
+
+    #[test]
+    fn a_panic_in_the_background_frees_the_run() {
+        let run = std::sync::Arc::new(Run::default());
+        let shared = run.clone();
+        let result = thread::spawn(move || {
+            let _work = shared.start_capture().unwrap();
+            panic!("capture failed");
+        }).join();
+        assert!(result.is_err());
+        assert!(run.start_capture().is_some());
+    }
+
+    #[test]
+    fn simultaneous_shortcuts_start_one_run() {
+        let run = Run::default();
+        let gate = std::sync::Barrier::new(8);
+        let started = thread::scope(|scope| {
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(|| {
+                gate.wait();
+                run.start_capture().map(Work::show).is_some()
+            })).collect();
+            threads.into_iter().map(|t| t.join().unwrap()).filter(|won| *won).count()
+        });
+        assert_eq!(started, 1);
     }
 
     struct MemoryClipboard { value: String }
