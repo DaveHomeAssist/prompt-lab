@@ -447,11 +447,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 ## Daybreak follow-up (Dec 26, 2026)
 
 - [ ] **Q-047** — Require explicit Stripe customer ownership
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `codex:cloud`
+  - `claimed_at:` `2026-12-26T08:20:00Z`
+  - `lease_until:` `2026-12-26T10:20:00Z`
+  - `branch_or_pr:` `codex/q047-stripe-ownership`
   - `done_when:` Reused email alone cannot grant billing access. Test legitimate and mismatched accounts.
   - `notes:` Priority P1. See Notion prompt-lab/Q-047 for Daybreak details.
 
