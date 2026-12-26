@@ -1,3 +1,4 @@
+import { IMPORT_LIMITS, importTooLargeMessage, readImportFile } from './lib/importLimits.js';
 import { useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import DraftBadge from './DraftBadge.jsx';
@@ -30,15 +31,6 @@ function uniqueCollections(entries) {
   )];
 }
 
-function readFileAsText(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(ensureString(reader.result));
-    reader.onerror = () => reject(reader.error || new Error('Failed to read file.'));
-    reader.readAsText(file);
-  });
-}
-
 export default function PresetImportPanel({ m, lib, compact = false, onClose }) {
   const fileInputRef = useRef(null);
   const [sourceText, setSourceText] = useState('');
@@ -62,6 +54,7 @@ export default function PresetImportPanel({ m, lib, compact = false, onClose }) 
     }
 
     try {
+      if (text.length > IMPORT_LIMITS.pack) throw new Error(importTooLargeMessage(IMPORT_LIMITS.pack));
       const parsed = JSON.parse(text);
       const prepared = preparePresetPackImport(parsed);
       const pack = prepared.pack;
@@ -101,7 +94,7 @@ export default function PresetImportPanel({ m, lib, compact = false, onClose }) 
   const handleFile = async (file) => {
     if (!file) return;
     try {
-      const text = await readFileAsText(file);
+      const text = await readImportFile(file, IMPORT_LIMITS.pack);
       handleSourceText(text, file.name);
     } catch (error) {
       setImportResult(null);

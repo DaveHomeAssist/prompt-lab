@@ -1,3 +1,4 @@
+import { IMPORT_LIMITS, importTooLargeMessage } from '../lib/importLimits.js';
 import { parseImportFile } from '../lib/textImport.js';
 import { reconcileFolders, mergeFolders } from '../lib/collectionFolders.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1352,8 +1353,8 @@ export default function usePromptLibrary(notify) {
       showImportPreview({ fileName: file.name || 'Selected file', error: message, rows: [], unresolved: 0 });
       notify(`Import failed: ${message}`);
     };
-    if (file.size > 50 * 1024 * 1024) {
-      fail('File is too large.');
+    if (file.size > IMPORT_LIMITS.library) {
+      fail(importTooLargeMessage(IMPORT_LIMITS.library));
       event.target.value = '';
       return;
     }

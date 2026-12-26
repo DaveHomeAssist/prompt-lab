@@ -1,3 +1,4 @@
+import { IMPORT_LIMITS, readImportFile } from './lib/importLimits.js';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Ic from './icons.jsx';
@@ -97,13 +98,10 @@ function ProjectProfilesManager({ state, onClose }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const written = state.importText(String(reader.result || ''));
+    readImportFile(file, IMPORT_LIMITS.profiles).then((text) => {
+      const written = state.importText(text);
       setStatus(written.ok ? `Imported profiles from ${file.name}.` : (written.error || 'Import failed.'));
-    };
-    reader.onerror = () => setStatus('That file could not be read.');
-    reader.readAsText(file);
+    }, (error) => setStatus(error?.message || 'That file could not be read.'));
   };
 
   const dialog = (
