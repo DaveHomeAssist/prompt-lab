@@ -32,7 +32,7 @@
 - `<repo-root>/README.md`
 - `<repo-root>/IMPLEMENTATION_PLAN.md`
 - `<repo-root>/PROMPT_LAB_AGENT.md`
-- `<repo-root>/CURRENT_PROJECT_REPORT.md`
+- `<repo-root>/QUEUE.md`
 - `<repo-root>/docs/index.html`
 - `<repo-root>/prompt-lab-source/public/prompt-lab-landing.html`
 - `<repo-root>/prompt-lab-source/ARCHITECTURE.md`
@@ -81,7 +81,7 @@
 - Treat `promptlab.tools` as the authoritative landing/docs URL and `prompt-lab-tawny.vercel.app/app/` as the authoritative hosted app URL unless the repo proves otherwise.
 - Personalities only relevant here:
   - repo-local Prompt Lab guidance in `PROMPT_LAB_AGENT.md`
-  - current repo report in `CURRENT_PROJECT_REPORT.md`
+  - current work queue in `QUEUE.md`
   - current session bootstrap in `SESSION_INIT_PROMPT.md`
 
 ## 6. Output Rules
@@ -104,7 +104,7 @@
    - desktop
 2. Run git status and inspect only the files relevant to the task.
 3. If the task is on landing/docs, inspect `docs/index.html` and `prompt-lab-source/public/prompt-lab-landing.html` first.
-4. If the task is product/architecture, read `AGENTS.md`, `ARCHITECTURE.md`, and `CURRENT_PROJECT_REPORT.md` first.
+4. If the task is product/architecture, read `AGENTS.md`, `ARCHITECTURE.md`, and `QUEUE.md` first.
 5. Make the smallest correct change.
 6. Run the narrowest relevant verification.
 7. Return a short summary.
@@ -115,7 +115,7 @@
 - `git -C <repo-root> diff --stat -- docs/index.html prompt-lab-source/public/prompt-lab-landing.html`
 - `sed -n '1,220p' <repo-root>/AGENTS.md`
 - `sed -n '1,260p' <repo-root>/prompt-lab-source/ARCHITECTURE.md`
-- `sed -n '1,240p' <repo-root>/CURRENT_PROJECT_REPORT.md`
+- `sed -n '1,240p' <repo-root>/QUEUE.md`
 - `sed -n '1,220p' <repo-root>/PROMPT_LAB_AGENT.md`
 
 ## 9. Ready-to-Paste Session Prompt
@@ -140,7 +140,7 @@ Repo context:
 Inspect first:
 - <repo-root>/AGENTS.md
 - <repo-root>/PROMPT_LAB_AGENT.md
-- <repo-root>/CURRENT_PROJECT_REPORT.md
+- <repo-root>/QUEUE.md
 - <repo-root>/prompt-lab-source/ARCHITECTURE.md
 
 Current dirty files already exist and should be treated as user-owned/in-progress unless the task explicitly targets them:

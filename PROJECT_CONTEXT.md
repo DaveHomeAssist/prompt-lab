@@ -26,7 +26,7 @@ That split matters:
 
 - `prompt-lab-source/` is the canonical source tree for active app code and active product docs.
 - `docs/` at the repo root is the published public-docs/static-site copy, not the preferred authoring location.
-- root-level files like `CURRENT_PROJECT_REPORT.md`, `SESSION_INIT_PROMPT.md`, and this file are working-context artifacts.
+- root-level files like `SESSION_INIT_PROMPT.md` and this file are working-context artifacts.
 
 High-level layout:
 
@@ -41,7 +41,6 @@ prompt-lab/
   docs/                       # published public docs copy
   README.md                   # repo entry point
   AGENTS.md                   # current issue log and project notes
-  CURRENT_PROJECT_REPORT.md   # time-bounded working snapshot
 ```
 
 ## Current runtime surfaces
@@ -193,7 +192,6 @@ Then use these focused docs as needed:
 
 Working-context docs at the repo root:
 
-- `CURRENT_PROJECT_REPORT.md`
 - `PROMPT_LAB_AGENT.md`
 - `SESSION_INIT_PROMPT.md`
 - `SESSION_HANDOFF_PROMPT.md`

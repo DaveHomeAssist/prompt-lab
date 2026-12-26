@@ -208,14 +208,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `docs/CURRENT_MENU_SYSTEM.md` lists every visible menu control on `main` with its location, purpose and route, and a separate proposal gives a keep, move, merge or remove call with a reason for each. No menu changes ship.
   - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal.
 
-- [ ] **Q-021** — Bring the release gates and project report up to 1.9.0
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-021** — Bring the release gates and project report up to 1.9.0
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:54:44-05:00`
+  - `lease_until:` `2026-12-26T04:54:44-05:00`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` `RELEASE_GATES.md` is re-verified against current `main` with `node scripts/release-gates.mjs` output recorded, `CURRENT_PROJECT_REPORT.md` is refreshed or archived with its links fixed, and `docs:check` passes.
-  - `notes:` Priority P2. Backlog row `43c255fc8f4481b2b2f4f1f99cdff54d`. Checked Dec 24: the gates file was last verified Sep 4 on 1.7.1 and the report is from August. The Canonical Hub part of that row belongs to Q-007.
+  - `notes:` Priority P2. Backlog row `43c255fc8f4481b2b2f4f1f99cdff54d`. Checked Dec 24: the gates file was last verified Sep 4 on 1.7.1 and the report is from August. The Canonical Hub part of that row belongs to Q-007. Done Dec 26. `release-gates.mjs` passes every gate on `615b630f`; its output is in `RELEASE_GATES.md`. The project report was a March snapshot, so it is archived in `prompt-lab-source/_archive/project-report-2026-08-12/` and its links are fixed. `release-versioning.md` no longer names 1.8.0 as the next release. Found: the release workflow has no signing certificate, so desktop installers are unsigned.
 
 - [ ] **Q-022** — Prepare the next release for Dave's go
   - `status:` `open`

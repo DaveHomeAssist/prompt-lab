@@ -1,6 +1,7 @@
 # Release Gates
 
-Last verified: 2026-09-04 against `main` (v1.7.1).
+Last verified: 2026-12-26 against `main` at `615b630f`. Every version field reads
+1.9.0, the latest published release (`v1.9.0`, 2026-10-28).
 
 This supersedes and retires the 2026-08-05 release checklist. That checklist
 was pinned to commit `07e2964` and to the five-stage monolith branch
@@ -20,7 +21,30 @@ node scripts/release-gates.mjs
 ```
 
 Exit 0 means every gate passed (warnings allowed); exit 1 means at least one
-gate failed. The script asserts verified facts, not guesses:
+gate failed. The script asserts verified facts, not guesses.
+
+Output on 2026-12-26 (exit 0):
+
+```text
+G1 version uniformity
+  PASS  all 8 version declarations agree at 1.9.0
+G2 dependency hygiene
+  PASS  no @upstash dependency in 5 package.json files
+G3 telemetry consent defaults
+  PASS  createDefaultTelemetryState() stores telemetryEnabled: false until consent resolves
+  PASS  telemetryConsent.js region rule holds (8 cases)
+  PASS  api/telemetry.js drops default-consent events from opt-in countries
+G4 privacy policy disclosure
+  PASS  PRIVACY_POLICY.md has a Telemetry section
+G5 chain schema round trip
+  PASS  normalizeLibrary preserves metadata.chain and isChainEntry accepts it
+W1 pages custom domain
+  PASS  docs/CNAME removed
+
+All gates passed, 0 warning(s).
+```
+
+What each gate covers:
 
 | Gate | Asserts | Why |
 | --- | --- | --- |
@@ -38,19 +62,21 @@ PR. Never add a gate for an identifier you have not confirmed exists.
 ## Manual gates (cannot be scripted)
 
 - Desktop artifacts at the tagged version are signed, or the release notes
-  state they are unsigned. Version numbers alone do not prove signing.
+  state they are unsigned. Version numbers alone do not prove signing. Checked
+  2026-12-26: `release.yml` passes no signing certificate and `tauri.conf.json`
+  sets no signing identity, so its installers are unsigned. The release text
+  says so for Windows, but for macOS only warns that Gatekeeper may block the app.
 - Installer smoke test runs in a separate Windows user account only; never
   the primary profile.
 - `docs-links` and `markdown-lint` are green on the release PR. Local lint
   passing does not predict CI lint passing.
 
-## Open decisions carried forward
+## Decisions
 
-- **Desktop version track** — desktop currently shares the repo-wide version
-  while its signing status is unverified. Either keep the shared number and
-  gate releases on signing, or document an independent desktop version track
-  (see the `codex/version-release-contract` branch).
-- **Remote provider validation** — deferred permanently per the 2026-08-05
+- **Desktop version track**: settled. Desktop shares the product version, as
+  [release-versioning.md](prompt-lab-source/docs/release-versioning.md) defines.
+  Signing stays a manual gate above.
+- **Remote provider validation**: deferred permanently per the 2026-08-05
   decision; owner smoke-tests manually post-deploy. Do not add a gate for it.
 
 ## Out of scope for this file

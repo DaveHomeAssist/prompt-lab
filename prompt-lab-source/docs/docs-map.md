@@ -125,7 +125,6 @@ context and provenance; read `feature-health-dashboard.md` for current status.
 ### AI / operational handoff context
 
 - `../../PROJECT_CONTEXT.md`
-- `../../CURRENT_PROJECT_REPORT.md`
 - `../../PROMPT_LAB_AGENT.md`
 - `../../SESSION_INIT_PROMPT.md`
 - `../../SESSION_HANDOFF_PROMPT.md`

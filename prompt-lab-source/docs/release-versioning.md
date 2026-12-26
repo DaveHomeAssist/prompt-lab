@@ -2,20 +2,22 @@
 
 Status: canonical
 
-Last updated: 2026-10-18
+Last updated: 2026-12-26
 
 ## Scope
 
 This document defines release-version behavior for the shared Prompt Lab product
-line: the browser extension, hosted web app, and Tauri desktop app. The native
-SwiftUI app keeps its own marketing version and build number until a separate
-release decision explicitly joins it to the shared version line.
+line: the browser extension, hosted web app, Tauri desktop app and native iOS
+app. The iOS marketing version and build number move with the shared version, and
+`version:check` compares them.
 
 ## Accepted release decision
 
-- The next feature release is `1.8.0`.
-- Shared source is now `1.8.0`. Untagged builds display `1.8.0-dev` plus the
-  source revision; this is not a claim of a published tagged release.
+- The latest published release is `v1.9.0` (2026-10-28). Dave chooses the next
+  version number and when it ships.
+- Shared source stays at `1.9.0` until that bump. Untagged builds display
+  `1.9.0-dev` plus the source revision; this is not a claim of a published
+  tagged release.
 - A local or CI build does not become a release merely because it compiles or
   carries the next version number. A release also requires a matching source
   tag, successful release workflow, published artifacts, and distribution
@@ -130,7 +132,7 @@ number alone does not.
 
 | Requirement | State |
 | --- | --- |
-| Next feature release is `1.8.0` | Accepted |
+| First version under this contract was `1.8.0` | Superseded by the published `v1.9.0` |
 | One allowlisted version-bump script | Verified by six regression tests, including Windows CRLF check/bump |
 | CI rejects mismatched versions | Version Consistency and all three shell builds passed; mismatch fixtures fail as required |
 | Release tag must match the internal version | Guard and rejection tests pass; a real tagged release has not been published |

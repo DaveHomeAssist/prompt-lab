@@ -1,5 +1,7 @@
 # Prompt Lab Current Project Report
 
+> Archived 2026-12-26. This is a snapshot from March 2026 with an August note, kept for reference only. For current state read [AGENTS.md](../../../AGENTS.md), [ROADMAP.md](../../ROADMAP.md), [ARCHITECTURE.md](../../ARCHITECTURE.md) and [QUEUE.md](../../../QUEUE.md).
+
 ## Update — 2026-08-12
 
 This report predates the August 2026 audit cycle. Current state on top of the

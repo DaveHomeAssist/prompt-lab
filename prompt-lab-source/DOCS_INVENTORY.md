@@ -14,7 +14,7 @@ Updated: 2026-09-05
 - `prompt-lab-web/index.html` is the authoring source for the public landing page.
 - `prompt-lab-web/public/` is the preferred authoring source for auxiliary public HTML docs where a source copy exists.
 - `../docs/` is the generated GitHub Pages mirror, not the production Vercel source or preferred authoring location.
-- Root operational docs like `../CURRENT_PROJECT_REPORT.md` and `../SESSION_HANDOFF_PROMPT.md` are working context artifacts, not canonical product docs.
+- Root operational docs like `../PROJECT_CONTEXT.md` and `../SESSION_HANDOFF_PROMPT.md` are working context artifacts, not canonical product docs.
 
 ## Canonical Repo Docs
 
@@ -128,7 +128,7 @@ Updated: 2026-09-05
 
 | Path | Scope | Status | Notes |
 |---|---|---|---|
-| `../CURRENT_PROJECT_REPORT.md` | Current-state project report | Working | Current repo-state handoff and Perplexity-ready context. |
+| `_archive/project-report-2026-08-12/CURRENT_PROJECT_REPORT.md` | March 2026 project report | Archived | Historical snapshot, archived 2026-12-26. |
 | `../PROJECT_CONTEXT.md` | Durable repo-local context map | Working | Consolidated onboarding and handoff context spanning repo layout, runtime surfaces, backend seams, and known doc drift. |
 | `../PROMPT_LAB_AGENT.md` | Stable repo-local agent prompt | Working | Prompt Lab-specific operating rules for AI assistants. |
 | `../SESSION_INIT_PROMPT.md` | New-session bootstrap prompt | Working | Paste-ready repo-specific session initializer. |
