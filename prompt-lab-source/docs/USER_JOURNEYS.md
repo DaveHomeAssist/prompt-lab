@@ -48,7 +48,7 @@ Every row was last checked on 2026-12-26. Test paths are listed under
 | 4 | Undo a bad edit | Opens Version History, restores | The earlier wording returns | 🟩 | As expected | P4 |
 | 5 | Catch private data before sending | Sends text holding a key or phone number | A warning and a redacted copy | 🟩 | As expected. Names and street addresses are not detected | P5 |
 | 6 | Build one prompt from several | Adds pieces in Compose | One combined prompt, or a new draft | 🟩 | As expected | P6 |
-| 7 | Talk the prompt through | Opens Chat beside Write | A reply that knows the current prompt | 🟩 | As expected | P7 |
+| 7 | Talk the prompt through | Opens Chat beside Write | A reply, with the current prompt included when the user ticks it | 🟩 | As expected. Include current prompt is off until ticked, and a reload clears the chat | P7 |
 | 8 | Back up or move a library | Exports, then imports JSON | The same prompts, fields and collections | 🟩 | As expected. The lost collections risk was fixed in Q-012 | P8 |
 | 9 | Open a link someone shared | Opens the link | The prompt arrives in the app | 🟩 | As expected, and the current draft is kept | P9 |
 | 10 | Share one prompt | Copies a link from the Library inspector | A link that opens the same prompt elsewhere | 🟩 | Works in the web app since Q-027. The extension and desktop app get it in the next release | P10 |
