@@ -199,14 +199,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Dual Pane is gone from navigation and the command palette, old Dual Pane routes and saved view state open Write with the draft intact, the Enhance split pane is unchanged, and extension and hosted app tests pass.
   - `notes:` Priority P3. Backlog row `405255fc8f4481e0998dcf99824e8bd2`. Approved by Dave in D-017 (D-INT-2) once Scratch beside Write shipped, and `ScratchSidePanel.jsx` is now mounted in `App.jsx`. `navigationRegistry.js` L26 and L192 still list Dual Pane. Done 2026-12-26: Dual Pane removed, /split links settle on Write, save safety tests moved to Write. Also fixed Write saving old text beside an edited plain prompt.
 
-- [ ] **Q-020** — Write the current menu manifest and a reorganization proposal
-  - `status:` `open`
+- [x] **Q-020** — Write the current menu manifest and a reorganization proposal
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` `docs/CURRENT_MENU_SYSTEM.md` lists every visible menu control on `main` with its location, purpose and route, and a separate proposal gives a keep, move, merge or remove call with a reason for each. No menu changes ship.
-  - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal.
+  - `notes:` Priority P3. Backlog row `405255fc8f44815689b6d0ade1bda5eb`. Approved by Dave in D-017 (Slice 7). Do this after Q-019 so the manifest does not list Dual Pane. The redesign waits for Dave's approval of the proposal. Done Dec 26: manifest rewritten from the running app, proposal in `docs/MENU_REORGANIZATION_PROPOSAL.md`. No menu changed. Waiting for Dave to choose A, B or C.
 
 - [x] **Q-021** — Bring the release gates and project report up to 1.9.0
   - `status:` `done`
@@ -236,13 +236,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. No code. Claude runs inside the session are fine. A paid provider needs Dave's yes on provider, run count and spend limit. Keep prompt text and results in Notion only, because this repository is public.
 
 - [ ] **Q-024** — Remove the retired `mobile.promptlab.tools` domain from Vercel if it is still attached
-  - `status:` `open`
+  - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The Vercel project's domain list is read before and after, `mobile.promptlab.tools` is not on it, `https://promptlab.tools/mobile/` still loads, and the backlog row is closed.
-  - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access.
+  - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access. Checked Dec 26 by `claude:cloud-thread`: `https://promptlab.tools/mobile/` returns 200. The connected Vercel tools have no domain list and this environment blocks `vercel.com` and `mobile.promptlab.tools`, so the attachment is unread. Left: in Vercel, project `prompt-lab`, Settings, Domains, remove `mobile.promptlab.tools` if it is listed.
 
 - [x] **Q-025** — Make desktop app screens scroll again
   - `status:` `done`

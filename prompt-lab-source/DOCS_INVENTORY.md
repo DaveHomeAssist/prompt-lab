@@ -84,7 +84,8 @@ Updated: 2026-09-05
 
 | Path | Scope | Status | Notes |
 |---|---|---|---|
-| `docs/CURRENT_MENU_SYSTEM.md` | Current menu/navigation model | Active | Code-grounded reference for header layers, state mapping, and command palette/menu behavior. |
+| `docs/CURRENT_MENU_SYSTEM.md` | Every visible menu control | Active | Location, purpose and route of each control, checked in the running app on 2026-12-26. |
+| `docs/MENU_REORGANIZATION_PROPOSAL.md` | Menu changes proposed to Dave | Active | Keep, move, merge or remove call for each control, with reasons. Waiting for a decision; nothing has shipped. |
 | `docs/RELEASE_PREP_2026-12-26.md` | Next release preparation | Active | Changes since `v1.9.0`, recommended version, gate results and open blockers. Waiting for Dave's go. |
 | `docs/USER_JOURNEYS.md` | Users and journey status | Active | Source for who the product serves and which of the 21 journeys work, with proof and last checked date. |
 | `docs/feature-health-dashboard.md` | Feature health scores from 2026-08-09 | Archived | Never re-measured. `docs/USER_JOURNEYS.md` replaces it for current status. |

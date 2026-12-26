@@ -1,277 +1,253 @@
 # Current Menu System
 
-## Scope
+Every menu control a person can see in Prompt Lab today, with where it is, what
+it does and where it leads. Checked on 2026-12-26 by opening each screen of the
+web app at 1440 and 390 pixels wide, then reading the code for the desktop app
+and browser extension.
 
-This document describes the current Prompt Lab in-app menu and navigation system as implemented in the shared application shell.
+This page describes what exists. Suggested changes are in
+[MENU_REORGANIZATION_PROPOSAL.md](MENU_REORGANIZATION_PROPOSAL.md).
 
-It is an internal source-of-truth document for:
+Controls that belong to one saved prompt, note or run are listed once by type,
+not once per item.
 
-- top-level workspace navigation
-- secondary view switching
-- utility buttons
-- command palette actions
-- keyboard entry points into the menu system
+## Where the menu is defined
 
-It is based on the current code, not on older product plans or older guide copy.
-
-## Source of Truth
-
-Primary implementation files:
-
-- `prompt-lab-extension/src/App.jsx`
-- `prompt-lab-extension/src/hooks/useUiState.js`
-- `prompt-lab-extension/src/lib/navigationRegistry.js`
-
-Related user-facing docs:
-
-- `prompt-lab-web/public/guide.html`
-
-## High-Level Structure
-
-The current in-app menu system is a three-layer header/navigation model:
-
-1. top utility bar
-2. top-level workspace selector
-3. contextual secondary controls
-
-This is not a simple one-row tab bar.
-
-## State Model
-
-The menu system is driven by three pieces of view state:
-
-- `primaryView`
-  - `create`
-  - `runs`
-  - `notebook`
-- `workspaceView`
-  - `editor`
-  - `library`
-  - `composer`
-  - `split`
-- `runsView`
-  - `history`
-  - `compare`
-
-Important nuance:
-
-- `Library` is not a `primaryView`
-- it is derived from `primaryView=create` plus `workspaceView=library`
-- `Compose` is also not a separate primary view
-- it is `primaryView=create` plus `workspaceView=composer`
-- `Notebook` is the only non-create/non-runs primary view
-
-## Canonical Tab Mapping
-
-The app still derives a canonical legacy `tab` value from state:
-
-| State | Canonical tab |
+| Part | File in `prompt-lab-extension/src` |
 |---|---|
-| `primaryView=notebook` | `pad` |
-| `primaryView=runs` + `runsView=compare` | `abtest` |
-| `primaryView=runs` + `runsView=history` | `history` |
-| `workspaceView=composer` | `composer` |
-| otherwise | `editor` |
+| Views, routes, command palette actions | `lib/navigationRegistry.js` |
+| Keyboard shortcuts | `lib/shortcutMap.js` |
+| Header and More menu | `AppHeader.jsx` |
+| Phone navigation bar | `MobileNavigation.jsx` |
+| Settings | `modals/SettingsModal.jsx`, `preferences/WorkspacePreferences.jsx` |
+| Library toolbar and drawer | `LibraryWorkspace.jsx` |
 
-This matters because some panels and behaviors still key off `tab`.
+## Routes
 
-## Header Layer 1: Utility Bar
+On the web app these sit under `/app`, for example `/app/library`.
 
-The top utility bar contains:
-
-- Prompt Lab wordmark
-- app version
-- saved prompt count
-- command palette button
-- theme toggle button
-- keyboard shortcuts button
-- settings button
-
-Current behavior:
-
-- command palette button opens the command palette modal
-- theme toggle flips dark/light mode
-- keyboard button opens the shortcuts modal
-- settings button opens the settings modal
-
-## Header Layer 2: Workspace Selector
-
-The next row presents the main visible workspace choices:
-
-| Visible label | What it actually does |
+| Route | Opens |
 |---|---|
-| `Create` | sets `primaryView=create` and `workspaceView=editor` |
-| `Library` | sets `primaryView=create` and `workspaceView=library` |
-| `Evaluate` | sets `primaryView=runs` and defaults `runsView=compare` |
+| `/` | Write |
+| `/library` | Library |
+| `/composer` | Compose |
+| `/evaluate` | Evaluate, History tab |
+| `/compare` | Evaluate, Compare tab (Pro) |
+| `/scratch` | Scratch |
+| `/settings` | Settings, over the current screen |
+| `/account` | Account, over the current screen |
 
-Important nuance:
+Older links still work: `/pad` opens Scratch, `/diff` opens Write on the Diff
+result tab, and `/split`, `/split/library` and `/split/write` open Write.
 
-- these are the main visible workspaces
-- but they do not map 1:1 to `PRIMARY_VIEWS` in `navigationRegistry.js`
-- the visible header includes `Library`, while `PRIMARY_VIEWS` only includes:
-  - `create`
-  - `runs`
-  - `notebook`
+## Header
 
-## Header Layer 3: Utility Workspace Buttons
+Visible on every screen. Below 720 pixels the workspace tabs move to a bar with
+the same five names (Write, Library, Compose, Evaluate, Scratch).
 
-On the same visual row, but separate from the main workspace selector, the app exposes:
+| Control | Purpose | Route or result |
+|---|---|---|
+| Skip to workspace | Lets keyboard users jump past the header | Same screen |
+| Upgrade | Opens the Pro plans. Hidden for Pro users. Reads "All Features Open" when billing is off | Billing window |
+| Plan link (desktop only) | Replaces Upgrade in the desktop app | Web app |
+| Write | Write and refine a prompt | `/` |
+| Library | Find and manage saved prompts | `/library` |
+| Compose | Build a prompt from blocks | `/composer` |
+| Evaluate | Run history and Compare | `/evaluate` |
+| Scratch | Notes | `/scratch` |
+| Project profile | Choose, search, create, preview or manage profiles | Popover, then Project profiles window |
+| New Prompt | Starts a separate prompt. Undo restores the old one | `/` |
+| Command palette | Search actions, prompts and settings | Palette window |
+| Settings | Opens Settings | `/settings` |
+| More actions | Opens the More menu | Menu |
+| Account button (signed in, web) | Clerk account menu | Account menu |
 
-| Visible label | What it actually does |
+### More menu
+
+| Control | Purpose |
 |---|---|
-| `Notebook` | sets `primaryView=notebook` |
+| Command palette | Same as the header button |
+| Dark mode or Light mode | Switches the theme |
+| Color palette | Chooses the accent colors |
+| Keyboard shortcuts | Opens the shortcut list |
+| Report a problem | Opens the report form |
+| Manage account (signed in) | Opens the account window |
+| Sign out (signed in) | Signs out |
 
-This means `Notebook` remains a utility-style destination, while `Compose` now lives inside the Create secondary controls instead of the utility-button cluster.
+## Write
 
-## Contextual Secondary Controls
+Route `/`.
 
-The third row changes depending on the active area.
+| Area | Controls | Purpose |
+|---|---|---|
+| Editing context | Draft or prompt name (expands), View in Library, Library Details | Shows what is being edited. The two buttons appear for a saved prompt |
+| Editing context | Scratch, Prompts, Chat | Open the panel beside Write on that tab |
+| Prompt shortcuts | Show or hide, then Copy and Load for each of five prompts | Quick access to the most used prompts |
+| Source prompt | Write, Preview, Dictate prompt | Edit, read or speak the prompt |
+| Provider | Anthropic, OpenAI, Gemini, OpenRouter, API model | Choose where the prompt runs |
+| Generation settings | Authoring mode, New custom mode | Choose how the prompt is rewritten |
+| Authoring actions | Structure system prompt, Extract template | One step rewrites |
+| Task type | General, Image, Code | Tells the rewriter what the prompt is for |
+| Preferred primary candidate | Expanded, Refined, Rebuilt | Which version comes first |
+| Generation settings | Intended destination, Generation options, output budget, Generate alternatives | Finer control of a run |
+| Optional transformations | Shorten source | Trims the prompt |
+| Source prompt | Refine Prompt, Save as new prompt | The two main actions |
+| Source prompt, More | Test Enhancer (Pro), Reset Draft, Copy as… | Less used actions |
 
-### When active section is Create
+After a run, the result adds:
 
-The row becomes a mixed mode/layout strip:
+| Area | Controls | Purpose |
+|---|---|---|
+| Result | Prompt title, Copy, Save new version | Keep the result |
+| More result actions | Save as new prompt, Pin golden, Library details | Other ways to keep it |
+| Candidates | One option for each version, with Preview, Diff and Pin | Choose a version |
+| Result views | Changes, Prompt, Side by side | How to read the result |
+| Review | Original prompt, Prompt history, Close result | Compare with what you wrote |
+| Follow up | Suggest Follow-ups, Follow-up source, Run history | Next steps |
+| Save receipt | View in Library, Dismiss | Confirms a save |
 
-- `Write`
-- `Compose`
-- optional layout controls like `Dual Pane`
+On a phone, Source and Result buttons switch between the two halves.
 
-These map to `workspaceView` plus `editorLayout` / `effectiveEditorLayout`.
+### Panel beside Write
 
-Important behavior:
-
-- on compact viewports, create layout options are hidden
-- if the layout is `split` on compact viewports, `effectiveEditorLayout` falls back to `editor`
-
-### When active section is Library
-
-There is no sub-tab bar.
-
-The row shows descriptive status text:
-
-- `Browse, filter, and reuse saved prompts`
-
-### When active section is Evaluate
-
-The row becomes a subview switcher:
-
-- `History`
-- `Compare`
-
-These map directly to `runsView`.
-
-### When primary view is Notebook
-
-There is no sub-tab bar.
-
-The row shows descriptive status text:
-
-- `Multi-pad notes with library handoff`
-
-## Command Palette
-
-The command palette is driven by `buildCommandActions()` in `navigationRegistry.js`.
-
-Current actions:
-
-- Enhance Prompt
-- Save Prompt
-- Clear Editor
-- Go to Create
-- Go to Library
-- Go to Evaluate
-- Open Compare View
-- Open Compose Mode
-- Open Notebook
-- Toggle Light / Dark
-- Export Library
-- Open Settings
-- Extension Options (API Key)
-- Show Keyboard Shortcuts
-
-Important nuance:
-
-- command palette labels do not fully mirror the visible header labels
-- for example:
-  - visible header says `Evaluate`
-  - command palette includes both `Go to Evaluate` and `Open Compare View`
-  - visible create secondary controls say `Write` / `Compose`
-  - command palette says `Open Compose Mode`
-
-## Keyboard Entry Points Into the Menu System
-
-Global menu/navigation-adjacent shortcuts currently defined in `navigationRegistry.js`:
-
-| Shortcut | Action |
+| Tab | Controls |
 |---|---|
-| `Cmd/Ctrl + Enter` | Enhance prompt |
-| `Cmd/Ctrl + S` | Save prompt |
-| `Cmd/Ctrl + K` | Toggle command palette |
-| `?` | Toggle shortcuts modal |
-| `Escape` | Close open modal/panel surfaces |
+| All tabs | Scratch, Prompts, Chat, Close side panel, drag to resize |
+| Scratch | New note, Open in Scratch, note list, Dictate, Insert note into prompt |
+| Prompts | All, Recent, Favorites, search. For each prompt: Open in Write, Insert, Favorite |
+| Chat | New chat, Provider Settings, Include current prompt, message box, Send |
 
-`Escape` currently closes:
+## Library
 
-- command palette
-- shortcuts modal
-- settings modal
-- save panel
-- shared link panel
-- version history modal
+Route `/library`.
 
-## Settings as a Menu Surface
+| Area | Controls | Purpose |
+|---|---|---|
+| Toolbar | Hide or show drawer, Search, Auto-sort | Find and organize prompts |
+| Toolbar | Filter by status, Filter by project profile, Sort | Narrow the list. On a phone these are under Filters |
+| Toolbar | List, Tile, Compact, Gallery | Change the layout. On a phone these are under Filters |
+| Toolbar | Export, Open pack studio, Import | Move prompts in and out. On a phone these are under Library actions |
+| Drawer, smart views | All prompts, Recent, Frequently used, Favorites, Templates, Incomplete | Ready made views |
+| Drawer, collections | Unlock collections, Collections (both open Pro plans on Free) | Folders |
+| Drawer | Tags, Custom labels (name, color, add), Recently Deleted | Other ways to group |
+| Index | Starter Libraries, Load, Select all | Add starter prompts, select many |
+| Each prompt | Select, Change artwork, Inspect, Editor, Copy, Favorite | Actions on one prompt |
+| Selection bar | Collections, Add tag, Edit selected, Favorite, Unfavorite, Duplicate, Copy, Export selected, Move to trash, Clear selection | Actions on many prompts |
+| Inspector tabs | Content, Details, Variables, Variants, Notes, Tests, Version History | Everything about one prompt |
+| Inspector actions | Rename, Open in Editor, Composer, Compare (Pro), Copy, Share link, Favorite, Duplicate, Move to Recently Deleted, Close | Send the prompt elsewhere |
 
-The settings modal functions as a secondary menu surface rather than a simple toggle panel.
+## Compose
 
-It currently exposes:
+Route `/composer`.
 
-- show enhancement notes
-- density:
-  - compact
-  - comfortable
-  - spacious
-- collection management
-- API key/options entry point
-- library import/export/clear actions
+| Controls | Purpose |
+|---|---|
+| Filter composer library | Find a prompt to use as a block |
+| Add Starter, Add Block | Begin or extend a composition |
+| Library, Canvas, Preview (phone) | Switch between the three parts |
 
-## Current Design Characteristics
+## Evaluate
 
-The menu system is:
+Routes `/evaluate` and `/compare`.
 
-- compact
-- keyboard-aware
-- modal-assisted
-- state-driven rather than route-driven
-- shared across extension, web, and desktop shells
+| Controls | Purpose | Route |
+|---|---|---|
+| History | Saved runs | `/evaluate` |
+| Compare (Pro) | Run prompts side by side. Opens the Pro plans on Free | `/compare` |
+| Quick Start, Open Create or Open Workbench | Goes to Write. The name depends on what is on screen | `/` |
+| Compare View (Pro) | Same as the Compare tab | `/compare` |
 
-The menu system is not:
+## Scratch
 
-- URL-routed
-- sidebar-driven
-- one-label-to-one-state
+Route `/scratch`.
 
-## Current Implementation Quirks
+| Area | Controls |
+|---|---|
+| Note list | New, Search, Compact, Detailed, one button for each note, drag to resize |
+| Note header | Focus, Dictate, Rename, Duplicate, Pin, Promote |
+| Formatting | Bold, Italic, Strikethrough, Underline, Inline code, Link, Heading 1, Heading, Bullet, Numbered, Task and Toggle lists, seven text colors, Blockquote, Code block, Insert date |
+| View | Write, Split, Preview |
+| Note details | Status, Color, Tag, Linked library prompt |
+| Send note to | Send scope, Editor, Composer, Compare (Pro) |
+| Note actions | Copy, Download, Clear, Delete |
 
-These are important for future edits:
+## Settings
 
-1. `Library` is visible as a top-level menu item, but it is implemented as `workspaceView=library` under `primaryView=create`.
-2. `Compose` is visible as a create sub-mode, but it is still implemented as `workspaceView=composer`.
-3. `Notebook` is a true `primaryView`, but it is still visually grouped with utility buttons rather than with the main workspace trio.
-4. `PRIMARY_VIEWS` and the actual visible header model are related but not identical.
-5. Compact mode suppresses layout controls and silently normalizes `split` back to `editor`.
+Route `/settings`.
 
-## Recommended Usage of This Doc
+| Area | Controls |
+|---|---|
+| Workspace | Show enhancement notes, Two-pane Create workspace |
+| Density | Compact, Comfortable, Spacious |
+| Text and alerts | App font, Scratch font, Text size, Long run notice threshold, Browser notification |
+| Account and plan | Upgrade to Pro, Billing or contact email, Save |
+| Privacy | Enable usage insights |
+| Provider | Provider Settings |
+| Data | Export Library, Import Library, Clear All Prompts |
 
-Use this file before changing:
+Provider Settings holds the provider, model and key fields. The desktop app adds
+the Ollama server fields and Highlight to enhance with its shortcut. In the
+extension, Provider Settings opens the extension options page.
 
-- header labels
-- tab order
-- command palette actions
-- secondary row behavior
-- menu-related keyboard shortcuts
-- any attempt to unify or simplify the Create / Library / Compose / Notebook model
+## Command palette
 
-If the menu system changes, update this file together with:
+Opens with ⌘K or Ctrl+K. It also finds saved prompts by name.
 
-- `App.jsx`
-- `navigationRegistry.js`
-- `guide.html`
+| Action | Result |
+|---|---|
+| Enhance Prompt | Runs the current prompt |
+| Save as new prompt (or the current save name) | Saves |
+| New Prompt | Starts a separate prompt |
+| Clear Editor | Clears the draft |
+| Go to Create | `/` |
+| Go to Library | `/library` |
+| Go to Evaluate | `/evaluate` |
+| Open Compare View | `/compare` |
+| Open Compose Mode | `/composer` |
+| Open Scratch | `/scratch` |
+| Toggle Light / Dark | Switches the theme |
+| Export Library | Downloads the Library |
+| Open Settings | `/settings` |
+| Extension Options (API Key) | Provider Settings, on every surface |
+| Open project profiles | Profile popover |
+| Show Keyboard Shortcuts | Shortcut list |
+| Report a bug | Report form |
+| Manage Account, Sign Out (signed in) | Account window, signs out |
+
+Six settings also appear by name: Show enhancement notes, Density, Fonts and
+text size, Provider and model, Keyboard shortcuts, Light and dark theme.
+
+## Keyboard shortcuts
+
+Mod means ⌘ on a Mac and Ctrl elsewhere.
+
+| Keys | Action |
+|---|---|
+| Mod+Enter | Enhance prompt |
+| Mod+S | Save prompt |
+| Mod+K | Command palette |
+| Mod+\ | Toggle the panel beside Write |
+| Alt+P | Open project profiles |
+| ? | Show keyboard shortcuts |
+| Escape | Close dialog or panel |
+| Alt+1, 2, 3, 5, 6 | Open Write, Library, Compose, Evaluate, Scratch |
+| Mod+E | Export the note (Scratch) |
+| Mod+Shift+D, C, X | Insert date, copy all, clear note (Scratch) |
+| Mod+B, Mod+I, Mod+K, Tab | Bold, italic, link, indent (Scratch editor) |
+| Mod+Alt+E | Enhance selected text in any app (desktop) |
+
+Alt+4 opened Dual Pane, which was retired, and does nothing now.
+
+## Outside the main window
+
+| Surface | Control | Purpose |
+|---|---|---|
+| Desktop, Help menu | Report a problem…, Export diagnostics and open folder | Support |
+| Extension toolbar button | Prompt Lab | Opens the side panel |
+| Extension right click menu, on selected text | Enhance with Prompt Lab, Send to Prompt Lab | Use text from any page |
+| Extension options page | Provider keys and models, Save Settings, Test Connection | Set up providers |
+
+## Not shown to customers
+
+Local development builds show **Enable Owner Pro** in the billing window. It is
+compiled out of normal web and extension builds.
