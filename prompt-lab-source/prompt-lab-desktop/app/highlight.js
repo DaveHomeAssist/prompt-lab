@@ -2,12 +2,14 @@
 // copies the selection before this window is shown, then pastes on Accept.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { mountAcceptCard } from '../../prompt-lab-extension/src/lib/highlight/acceptCard.js';
+import { mountAcceptCard, needsSendConfirmation } from '../../prompt-lab-extension/src/lib/highlight/acceptCard.js';
 import { cancelHighlight } from '../../prompt-lab-extension/src/lib/highlight/cancelHighlight.js';
 import { enhanceHighlightText } from '../../prompt-lab-extension/src/lib/highlight/enhancePayload.js';
 import { readGenerationOptions } from '../../prompt-lab-extension/src/lib/generationOptions.js';
 import { activeProviderRoute } from '../../prompt-lab-extension/src/lib/providerRegistry.js';
+import { refreshProviderKeys, connectNativeProviderKeys } from '../../prompt-lab-extension/src/lib/providerKeyStore.js';
 import { callModelDirect, loadSettings } from '../../prompt-lab-extension/src/lib/desktopApi.js';
+import { nativeProviderKeys } from './nativeProviderKeys.js';
 
 function storedTheme() {
   try {
@@ -64,19 +66,36 @@ async function present(payload) {
       return { ok: true, message: 'Pasted over the selection.' };
     },
   });
-  card.showResult({ originalText: payload.text || '', pending: true });
-  const settings = loadSettings();
-  const result = await enhanceHighlightText(payload.text, {
-    route: activeProviderRoute(settings),
-    generation: readGenerationOptions(),
-    signal,
-    call: (body, options) => callModelDirect(body, { signal: options?.signal }),
-  });
-  if (signal.aborted) return;
-  card?.showResult({
+  const enhance = async () => {
+    card?.showResult({ originalText: payload.text || '', pending: true });
+    // The main window may have changed a key since this window last read them.
+    await refreshProviderKeys();
+    if (signal.aborted) return;
+    const settings = loadSettings();
+    const result = await enhanceHighlightText(payload.text, {
+      route: activeProviderRoute(settings),
+      generation: readGenerationOptions(),
+      signal,
+      call: (body, options) => callModelDirect(body, { signal: options?.signal }),
+    });
+    if (signal.aborted) return;
+    card?.showResult({
+      originalText: payload.text || '',
+      enhancedText: result.enhanced || result.raw || '',
+      error: result.ok ? '' : (result.message || 'Enhance failed.'),
+    });
+  };
+  if (!needsSendConfirmation(payload)) {
+    await enhance();
+    return;
+  }
+  card.confirmSend({
     originalText: payload.text || '',
-    enhancedText: result.enhanced || result.raw || '',
-    error: result.ok ? '' : (result.message || 'Enhance failed.'),
+    onConfirm: () => {
+      enhance().catch((error) => {
+        if (!signal.aborted) card?.showResult({ originalText: payload.text || '', error: error?.message || 'Enhance failed.' });
+      });
+    },
   });
 }
 
@@ -102,6 +121,7 @@ if (preview) {
     enhancedText: 'Write a short rollout summary that names the audience, the change, and the date.',
   });
 } else {
+  connectNativeProviderKeys(nativeProviderKeys);
   listen('highlight-enhance', () => { enqueuePull(); }).catch(() => {});
   enqueuePull();
 }

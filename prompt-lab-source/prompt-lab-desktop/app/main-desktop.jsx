@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { readHighlightSettings } from '../../prompt-lab-extension/src/lib/highlight/shortcutSettings.js';
+import { connectNativeProviderKeys } from '../../prompt-lab-extension/src/lib/providerKeyStore.js';
+import { nativeProviderKeys } from './nativeProviderKeys.js';
 import { startDesktopAccountSync } from './desktopAccountSync.js';
 
 globalThis.PromptLabHighlightNative = {
@@ -27,6 +29,8 @@ globalThis.PromptLabDiagnosticsNative = {
 };
 listen('promptlab:report-problem', () => window.dispatchEvent(new Event('promptlab:report-problem'))).catch(() => {});
 listen('promptlab:native-export', event => window.dispatchEvent(new CustomEvent('promptlab:native-export', { detail: event.payload }))).catch(() => {});
+// The app opens without waiting: anything that needs a key waits for the keychain.
+connectNativeProviderKeys(nativeProviderKeys);
 // Import after installing the bridge so diagnostics capture application startup.
 startDesktopAccountSync();
 import('../../prompt-lab-extension/src/main.jsx').catch(() => {

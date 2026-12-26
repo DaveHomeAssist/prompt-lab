@@ -3,6 +3,8 @@ import { PROVIDER_SETTINGS_CHANGED } from './providerSettingsEvents.js';
  * Desktop-mode API adapter — thin wrapper around the shared provider layer.
  *
  * Provider settings are read from localStorage (key: pl2-provider-settings).
+ * In the desktop app the API keys come from the system keychain instead
+ * (./providerKeyStore.js).
  * All provider logic lives in ./providers.js (shared with the extension).
  */
 import { callProvider, listOllamaModels as listModels } from './providers.js';
@@ -13,6 +15,12 @@ import {
   hostedProviderById,
   hostedProviderChoice,
 } from './hostedModels.js';
+import {
+  providerKeysManaged,
+  providerKeysReady,
+  saveWithProviderKeys,
+  withProviderKeys,
+} from './providerKeyStore.js';
 import { createProxyFetch } from './proxyFetch.js';
 import { clearHostedQuota } from './hostedQuota.js';
 import { diagnostics, registerDiagnosticSource } from './diagnostics.js';
@@ -45,14 +53,32 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    return normalizeHostedSettings(migrateLegacyDefaults(parsed));
+    return normalizeHostedSettings(migrateLegacyDefaults(withProviderKeys(parsed)));
   } catch {
-    return normalizeHostedSettings({});
+    return normalizeHostedSettings(withProviderKeys({}));
   }
 }
 
+/** Load settings once the desktop keychain has answered. */
+export async function loadSettingsReady() {
+  await providerKeysReady();
+  return loadSettings();
+}
+
+/** Returns a promise in the desktop app, which rejects if the keychain refuses the keys. */
 export function saveSettings(settings) {
+  if (providerKeysManaged()) {
+    return saveWithProviderKeys(settings).then(({ refused, message }) => {
+      settingsSaved();
+      if (refused) throw new Error(message);
+    });
+  }
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalizeHostedSettings(settings)));
+  settingsSaved();
+  return undefined;
+}
+
+function settingsSaved() {
   // A personal key added or removed changes which hosted windows apply.
   clearHostedQuota();
   window.dispatchEvent(new Event(PROVIDER_SETTINGS_CHANGED));
@@ -73,6 +99,7 @@ function withDemoKeys(settings, provider) {
 }
 
 export async function callModelDirect(payload, { settingsOverride, onChunk, signal } = {}) {
+  if (!settingsOverride && providerKeysManaged()) await providerKeysReady();
   const s = normalizeHostedSettings(settingsOverride || loadSettings());
   // A payload-level provider (e.g. an arena column) overrides the settings default.
   // Hosted web stays on a proxied provider. Ollama and unknown ids stay on Anthropic.
@@ -98,6 +125,7 @@ export async function callModelDirect(payload, { settingsOverride, onChunk, sign
 }
 
 export async function getConfiguredProvidersDirect() {
+  await providerKeysReady();
   const s = loadSettings();
   if (IS_WEB) {
     const provider = hostedProviderChoice(s.provider);

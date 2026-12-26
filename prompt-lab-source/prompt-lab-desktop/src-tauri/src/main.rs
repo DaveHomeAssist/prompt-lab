@@ -5,6 +5,7 @@ mod account_auth;
 mod diagnostics;
 mod diagnostics_store;
 mod highlight;
+mod provider_keys;
 use tauri::{Emitter, Manager};
 use tauri::menu::{Menu, MenuItem, MenuItemKind};
 
@@ -15,7 +16,7 @@ fn main() {
         .manage(account_auth::SignInState::default())
         .manage(account_auth::ClerkSessionState::default())
         .manage(highlight::HighlightState::new())
-        .invoke_handler(tauri::generate_handler![diagnostics::diagnostics_record, diagnostics::diagnostics_heartbeat, diagnostics::diagnostics_read, diagnostics::diagnostics_prepare, diagnostics::diagnostics_export, diagnostics::diagnostics_open_issue, account_auth::account_oauth_begin, account_auth::account_oauth_finish, account_auth::account_access_token, account_auth::account_sync_session, account_auth::account_sign_out, highlight::highlight_configure, highlight::highlight_accept, highlight::highlight_cancel, highlight::highlight_take_payload])
+        .invoke_handler(tauri::generate_handler![diagnostics::diagnostics_record, diagnostics::diagnostics_heartbeat, diagnostics::diagnostics_read, diagnostics::diagnostics_prepare, diagnostics::diagnostics_export, diagnostics::diagnostics_open_issue, account_auth::account_oauth_begin, account_auth::account_oauth_finish, account_auth::account_access_token, account_auth::account_sync_session, account_auth::account_sign_out, highlight::highlight_configure, highlight::highlight_accept, highlight::highlight_cancel, highlight::highlight_take_payload, provider_keys::provider_keys_read, provider_keys::provider_keys_write])
         .setup(|app| {
             app.manage(diagnostics::initialize(app.handle()));
             highlight::install(app.handle())?;
