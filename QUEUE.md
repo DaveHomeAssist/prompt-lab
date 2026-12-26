@@ -444,6 +444,197 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` A Clerk webhook for `user.deleted` points at `/api/sync/clerk-webhook`, `CLERK_WEBHOOK_SIGNING_SECRET` is set in Vercel Production, the live endpoint no longer answers 503, and deleting a disposable test account removes its synced rows. Old and new settings are recorded without the secret.
   - `notes:` Priority P1. Backlog row `442255fc8f4481b69303ec41d679402a`. Checked Dec 26: account sync is live and the endpoint answers 503 "Account sync webhook is not configured." Settings only (rollout step R7 in `ACCOUNT_SYNC_DESIGN.md`). Needs the Clerk and Vercel dashboards in a signed-in browser. Users can erase their copy from the sync panel meanwhile. Needs Dave: create the Clerk endpoint and paste its signing secret into Vercel Production, because agents do not handle secrets. Tried Dec 26: the Clerk connector's dashboard session is refused on the Webhooks page (403) and Chrome was not connected. After it is saved, an agent redeploys, checks that the endpoint answers 401 to an unsigned call, and tests erasure with a disposable account.
 
+## Daybreak follow-up (Dec 26, 2026)
+
+- [ ] **Q-047** — Require explicit Stripe customer ownership
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Reused email alone cannot grant billing access. Test legitimate and mismatched accounts.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-047 for Daybreak details.
+
+- [ ] **Q-048** — Check mobile prompts before provider requests
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Mobile checks the final payload and cancels unsafe sends before any network call.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-048 for Daybreak details.
+
+- [ ] **Q-049** — Protect labeled secrets in sends and bug reports
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Representative fake credentials stay out of provider payloads and public reports.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-049 for Daybreak details.
+
+- [ ] **Q-050** — Restrict production smoke secrets to trusted runs
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Verify external environment restrictions and demonstrate non-main runs cannot access secrets.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-050 for Daybreak details. Check existing work before claiming.
+
+- [ ] **Q-051** — Pin release actions and narrow write permissions
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Release dependencies use reviewed immutable revisions and only publishing receives write access.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-051 for Daybreak details. Check existing work before claiming.
+
+- [ ] **Q-052** — Bound JSON imports before parsing
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Oversized files are rejected before full reads on all affected surfaces and valid imports still work.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-052 for Daybreak details.
+
+- [ ] **Q-053** — Enforce shared telemetry limits without Redis
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Multiple instances share a bounded admission budget or reject writes safely.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-053 for Daybreak details.
+
+- [ ] **Q-054** — Detect OpenRouter keys in sensitive-data checks
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Synthetic supported keys trigger preflight while ordinary text passes.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-054 for Daybreak details.
+
+- [ ] **Q-055** — Prevent unauthorized GitHub issue creation
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Anonymous submissions cannot create issues using service credentials. Test the authorized flow.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-055 for Daybreak details.
+
+- [ ] **Q-056** — Isolate first sync during account changes
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Switching accounts mid-sync never sends the previous library to the new account.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-056 for Daybreak details.
+
+- [ ] **Q-057** — Bound preset preview duplicate checks
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Large packs remain responsive and duplicate decisions match expected results.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-057 for Daybreak details. Check existing work before claiming.
+
+- [ ] **Q-058** — Enforce account sync byte limits
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Request and identifier bytes count toward enforced limits with boundary tests.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-058 for Daybreak details. Check existing work before claiming.
+
+- [ ] **Q-059** — Prevent deleted sync data from returning
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Stale sessions and secondary devices cannot restore deleted data. Coordinate with Q-046.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-059 for Daybreak details. Check existing work before claiming.
+
+- [ ] **Q-060** — Protect secure fields in Windows and Linux Highlight
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Secure or unverifiable fields cannot send sensitive selections to providers.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-060 for Daybreak details.
+
+- [ ] **Q-061** — Move desktop provider keys out of WebView storage
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Keys migrate to protected storage and plaintext copies are removed after successful migration.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-061 for Daybreak details.
+
+- [ ] **Q-062** — Protect shared hosted-model capacity
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Distributed anonymous traffic cannot consume the entire shared allowance. Verify legitimate use.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-062 for Daybreak details.
+
+- [ ] **Q-063** — Bound Stripe Checkout session creation
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Repeated requests reuse or limit sessions while legitimate checkout remains available.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-063 for Daybreak details.
+
+- [ ] **Q-064** — Cap telemetry identity allocations
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` New anonymous identities cannot allocate unlimited Redis keys across instances.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-064 for Daybreak details.
+
+- [ ] **Q-065** — Remove historical contact links on telemetry withdrawal
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Withdrawal clears earlier mappings after contact changes and clearing.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-065 for Daybreak details.
+
+- [ ] **Q-066** — Verify telemetry identity and preserve device withdrawal
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Unverified events cannot bind arbitrary contacts or block valid device withdrawal.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-066 for Daybreak details.
+
+- [ ] **Q-067** — Share desktop token verification limits
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Production limits hold across instances and fail safely when shared storage is unavailable.
+  - `notes:` Priority P3. See Notion prompt-lab/Q-067 for Daybreak details.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
