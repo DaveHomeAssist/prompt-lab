@@ -156,7 +156,7 @@
       "label": "API key / token",
       "description": "Looks like an API credential or token.",
       "placeholder": "API_KEY",
-      "regex": "(?<![A-Za-z0-9_])(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|(?:api|secret|access|private)[_\\-\\s]?(?:key|token)[\"']?\\s*(?::\\s*[\"']?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|process\\.env\\.|[A-Za-z][A-Za-z0-9+.\\-]*:\\/\\/)[^\\s\"'`,;<>\\(\\)\\{\\}\\[\\]]{11,}[^\\s\"'`,;<>\\(\\)\\{\\}\\[\\].:!?]|=\\s*[\"']?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|process\\.env\\.|[A-Za-z][A-Za-z0-9+.\\-]*:\\/\\/)[^\\s\"'`,;&<>\\(\\)\\{\\}\\[\\]]{11,}[^\\s\"'`,;&<>\\(\\)\\{\\}\\[\\].:!?]))(?![A-Za-z0-9])",
+      "regex": "(?<![A-Za-z0-9_])(?:sk-or-[A-Za-z0-9_-]{16,}|sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|(?:api|secret|access|private)[_\\-\\s]?(?:key|token)[\"']?\\s*(?::\\s*[\"']?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|process\\.env\\.|[A-Za-z][A-Za-z0-9+.\\-]*:\\/\\/)[^\\s\"'`,;<>\\(\\)\\{\\}\\[\\]]{11,}[^\\s\"'`,;<>\\(\\)\\{\\}\\[\\].:!?]|=\\s*[\"']?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|process\\.env\\.|[A-Za-z][A-Za-z0-9+.\\-]*:\\/\\/)[^\\s\"'`,;&<>\\(\\)\\{\\}\\[\\]]{11,}[^\\s\"'`,;&<>\\(\\)\\{\\}\\[\\].:!?]))(?![A-Za-z0-9])",
       "flags": "gi",
       "find": "credentialBlocks",
       "extract": null,
@@ -183,6 +183,39 @@
       "find": "envAndUserinfo",
       "extract": "secret",
       "validate": "secretValue"
+    },
+    {
+      "id": "labeled_secret",
+      "label": "Labeled secret",
+      "description": "A key, token or password label is assigned this value.",
+      "placeholder": "SECRET",
+      "regex": "(?:(?:api|secret|access|private|auth|client|encryption|signing|webhook|session|refresh|service|master|account|deploy|ssh)[_\\- ]?key|pass(?:word|wd|phrase|code)|pwd|credentials?|token|secret)[\\\"'`*]{0,3}(?:[ \\t]{0,3}\\([^()\\r\\n]{0,40}\\))?[\\\"'`*]{0,3}[ \\t]{0,4}(?::=|=>|->|[:=|>])[ \\t*]{0,8}(?:\\r?\\n[ \\t]{0,8})?(?:[\\\"'`]|\\{(?!\\{))?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|(?:process\\.env|import\\.meta|os\\.environ)\\b|[A-Za-z][A-Za-z0-9+.\\-]{0,20}:\\/\\/)((?<=\\\")[^\\\"\\r\\n]{10,}(?=\\\")|(?<=')[^'\\r\\n]{10,}(?=')|(?=[^\\s\\\"'`,;<>|{}]{0,200}[0-9])(?=[^\\s\\\"'`,;<>|{}]{0,200}[A-Za-z])(?:[^\\s\\\"'`,;<>|{}&]|&(?![A-Za-z0-9_.\\-]{1,40}=)){7,}(?:(?![.:!?)\\]])(?:[^\\s\\\"'`,;<>|{}&]|&(?![A-Za-z0-9_.\\-]{1,40}=))))",
+      "flags": "gi",
+      "find": null,
+      "extract": "group1",
+      "validate": null
+    },
+    {
+      "id": "possible_secret",
+      "label": "Possible secret",
+      "description": "Follows a key, token or password label and looks like a credential.",
+      "placeholder": "SECRET",
+      "regex": "(?:(?:api|secret|access|private|auth|client|encryption|signing|webhook|session|refresh|service|master|account|deploy|ssh)[_\\- ]?key|pass(?:word|wd|phrase|code)|pwd|credentials?|token|secret)[\\\"'`*]{0,3}(?:[ \\t]{0,3}\\([^()\\r\\n]{0,40}\\))?[\\\"'`*]{0,3}(?:[ \\t]{1,4}(?:is|was|equals|-)[ \\t]{0,3}:?)?[ \\t]{1,8}[\\\"'`]?(?!\\{\\{|\\$\\{|\\$[A-Za-z_]|%[A-Za-z_]|(?:process\\.env|import\\.meta|os\\.environ)\\b|[A-Za-z][A-Za-z0-9+.\\-]{0,20}:\\/\\/)(?!(?:[a-z]+\\d{0,2}|\\d{1,4}[a-z]?|\\d+T\\d+|v\\d+)(?:[\\-_.\\/](?:[a-z]+\\d{0,2}|\\d{1,4}[a-z]?|\\d+T\\d+|v\\d+)){0,40}(?![A-Za-z0-9]))(?=[A-Za-z0-9_\\-.\\/+=~!#$%^&*]{0,200}[0-9])(?=[A-Za-z0-9_\\-.\\/+=~!#$%^&*]{0,200}[A-Za-z])([A-Za-z0-9_\\-.\\/+=~!#$%^&*]{11,}[A-Za-z0-9_=\\/+](?![A-Za-z0-9@]))",
+      "flags": "gi",
+      "find": null,
+      "extract": "group1",
+      "validate": null
+    },
+    {
+      "id": "basic_auth",
+      "label": "Basic authorization",
+      "description": "Looks like HTTP Basic credentials.",
+      "placeholder": "BASIC_AUTH",
+      "regex": "\\bauthorization[\\\"']?[ \\t]{0,4}[:=][ \\t]{0,4}[\\\"']?basic[ \\t]{1,4}([A-Za-z0-9+\\/_\\-]{8,}={0,2})",
+      "flags": "gi",
+      "find": null,
+      "extract": "group1",
+      "validate": null
     }
   ]
 }

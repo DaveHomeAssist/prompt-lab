@@ -149,4 +149,16 @@ describe('AuthoringModeControls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load into editor' }));
     expect(onLoadTemplate).toHaveBeenCalledWith(expect.stringContaining('person@example.com'), expect.any(String));
   });
+
+  it.each([
+    ['a labelled secret', '{"api_key": "Zq8fKe20LmXw91Tb"}'],
+    ['a possible secret', 'the token is Zq8fKe20LmXw91Tb'],
+    ['Basic credentials', 'Authorization: Basic ZmFrZXVzZXI6ZmFrZXBhc3M='],
+  ])('blocks saving a system prompt that contains %s', (_name, secret) => {
+    renderControls({ draftText: 'You are a release editor.\nReturn JSON.' });
+    fireEvent.click(screen.getByRole('button', { name: 'Structure system prompt' }));
+    const reviewed = screen.getByLabelText('Reviewed authoring text');
+    fireEvent.change(reviewed, { target: { value: `${reviewed.value}\n${secret}` } });
+    expect(screen.getByRole('button', { name: 'Save template' })).toBeDisabled();
+  });
 });

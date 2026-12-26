@@ -8,6 +8,8 @@ on:
       - prompt-lab-ios/**
       - contracts/promptlab-enhance-contract-v1.json
       - contracts/promptlab-library-v2.json
+      - prompt-lab-source/shared/pii-patterns.json
+      - prompt-lab-source/shared/pii-redaction-fixtures.json
       - prompt-lab-source/scripts/verify-library-interchange.mjs
       - prompt-lab-source/scripts/collect-native-library-evidence.mjs
       - prompt-lab-source/prompt-lab-extension/src/constants.js
@@ -22,6 +24,8 @@ on:
       - prompt-lab-ios/**
       - contracts/promptlab-enhance-contract-v1.json
       - contracts/promptlab-library-v2.json
+      - prompt-lab-source/shared/pii-patterns.json
+      - prompt-lab-source/shared/pii-redaction-fixtures.json
       - prompt-lab-source/scripts/verify-library-interchange.mjs
       - prompt-lab-source/scripts/collect-native-library-evidence.mjs
       - prompt-lab-source/prompt-lab-extension/src/constants.js

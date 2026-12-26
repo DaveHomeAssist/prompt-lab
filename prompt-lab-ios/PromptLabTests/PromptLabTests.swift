@@ -1053,6 +1053,7 @@ final class PiiRedactorTests: XCTestCase {
         let redactor = PiiRedactor.shared
         XCTAssertEqual(redactor.spec.detectors.map(\.id), [
             "ssn", "credit_card", "email", "phone", "ip", "api_key", "bearer_token", "secret_value",
+            "labeled_secret", "possible_secret", "basic_auth",
         ])
         for item in fixtures.cases {
             XCTAssertEqual(redactor.redact(item.input), item.plain, item.name)

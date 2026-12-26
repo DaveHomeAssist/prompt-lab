@@ -59,13 +59,13 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 ### Phase 2 — Parked / Blocked on Dave or External Holds
 
 - [ ] **Q-005** — Validate Skydive Custom Authoring Mode (zero-code first) across 3 acceptance cases
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Draft `Skydive` custom authoring mode passes all 3 acceptance cases across `Refined`/`Expanded`/`Rebuilt` and decision is recorded on built-in promotion.
-  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab.
+  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in.
 
 - [ ] **Q-006** — Verify Duncan installed-app sync status (`C:\Users\Public\PromptLabSmoke\prompt-lab-desktop.exe`)
   - `status:` `blocked`
@@ -74,7 +74,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Confirmed whether working sync runs in Duncan's installed app vs. Sync Test app, and cutover completed if approved.
-  - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation.
+  - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation. Read-only check on Dec 26, approved by Dave: the installed app (1.9.0, build d42e4e3) has no sync built in. Only the Sync Test app does, and neither app's saved data shows a completed sync. Unchecked: whether sync works after sign in there, and whether the server holds any prompts. No cutover is approved.
 
 - [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
   - `status:` `blocked`
@@ -283,13 +283,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: draft wording for 12 passages is on backlog row `442255fc8f4481d1a7bbe3003a70e86a`, waiting for Dave's approval. Nothing published. The live CSP allows the sync database, so production sync is on. Found while checking: Q-046.
 
 - [ ] **Q-029** — Give the browser extension an install path or stop promoting it
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Either a public page takes a new visitor from no extension to an installed one, or public pages no longer send visitors to extension setup. The path matches Dave's choice.
-  - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: stop promoting the extension until it is published.
 
 - [x] **Q-030** — Create `USER_JOURNEYS.md` with users, journeys and proof
   - `status:` `done`
@@ -319,31 +319,31 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: both files now separate the code default (off) from production (on since Dec 16), with the live CSP as evidence, and name the two endpoints that still answer 503. `docs:check` passed.
 
 - [ ] **Q-033** — State the daily free limit and decide how it is counted
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The approved limit is stated on the public pricing text before sign up, hosted runs are counted as Dave chose, and API tests cover two accounts behind one address and one account on two addresses.
-  - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: publish 3 a day, counted per account. No higher Pro allowance was set.
 
 - [ ] **Q-034** — Correct the claims on the templates page
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Template count, account requirement and model claims on `/templates/` match the product, in wording Dave approved, and `test:landing` passes.
-  - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: correct the text: 12 templates, sign in with a free account, comparing models needs Pro.
 
 - [ ] **Q-035** — Replace the default shortcuts and hide personal starter libraries
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` A new user sees shortcuts for varied jobs, libraries written for Dave's own projects are not offered to everyone, and existing saved prompts are untouched.
-  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: varied shortcuts, and hide the personal suite. He sees the proposed list before anything changes, and saved prompts stay untouched.
 
 - [x] **Q-036** — Remove personal machine names from the Ollama address list
   - `status:` `done`
@@ -355,13 +355,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. `lib/providerRegistry.js` L73 to 77. Do not repeat the names in commits, screenshots or notes. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. The list offers This computer and Custom URL. A saved address from the old list now shows as a custom address and still loads models. The settings text now says that a packaged desktop build reaches Ollama only on the same computer, which its security policy already enforced.
 
 - [ ] **Q-037** — Label the mobile prototype or take it out of the sitemap
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` `/mobile/` is either clearly labelled as sample data or absent from the sitemap, matching Dave's choice, and the page still loads.
-  - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: remove it from the sitemap; the page still loads.
 
 - [ ] **Q-038** — Link the desktop installers from the site
   - `status:` `blocked`
@@ -464,14 +464,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Mobile checks the final payload and cancels unsafe sends before any network call.
   - `notes:` Priority P1. See Notion prompt-lab/Q-048 for Daybreak details. Done 2026-12-26: mobile Run checks the exact request with the shared scanner; redact, send anyway or cancel. Browser test proves cancel makes no request.
 
-- [ ] **Q-049** — Protect labeled secrets in sends and bug reports
-  - `status:` `claimed`
+- [x] **Q-049** — Protect labeled secrets in sends and bug reports
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T03:59:34-05:00`
   - `lease_until:` `2026-12-26T05:59:34-05:00`
-  - `branch_or_pr:` `main`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Representative fake credentials stay out of provider payloads and public reports.
-  - `notes:` Priority P1. See Notion prompt-lab/Q-049 for Daybreak details.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-049 for Daybreak details. Done Dec 26: the app and the bug report endpoint now run one engine (`shared/piiEngineCore.js`) over the shared spec, with three new detectors for labelled secrets, possible secrets and Basic credentials. The same types block saving in the authoring mode review. iOS reads the same spec.
 
 - [ ] **Q-050** — Restrict production smoke secrets to trusted runs
   - `status:` `open`
@@ -509,14 +509,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Multiple instances share a bounded admission budget or reject writes safely.
   - `notes:` Priority P2. See Notion prompt-lab/Q-053 for Daybreak details.
 
-- [ ] **Q-054** — Detect OpenRouter keys in sensitive-data checks
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-054** — Detect OpenRouter keys in sensitive-data checks
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:12:55-05:00`
+  - `lease_until:` `2026-12-26T06:12:55-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Synthetic supported keys trigger preflight while ordinary text passes.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-054 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-054 for Daybreak details. Done Dec 26 with Q-049: `sk-or-` keys are caught, and the prose cases still pass.
 
 - [ ] **Q-055** — Prevent unauthorized GitHub issue creation
   - `status:` `open`

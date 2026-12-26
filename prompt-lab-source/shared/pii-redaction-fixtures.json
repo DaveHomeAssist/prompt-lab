@@ -708,6 +708,48 @@
       ]
     },
     {
+      "name": "colon apikey with an ampersand",
+      "input": "apikey: Zq!8FAKE^4FAKE&0vR2*",
+      "plain": "API_KEY",
+      "brackets": "[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 0,
+          "end": 28,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "colon api_key with an ampersand",
+      "input": "api_key: Zq!8FAKE^4FAKE&0vR2*",
+      "plain": "API_KEY",
+      "brackets": "[API_KEY]",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 0,
+          "end": 29,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "query api_key still stops at the ampersand",
+      "input": "https://x.example/v1?api_key=FAKEFAKEFAKEFAKE&page=2",
+      "plain": "https://x.example/v1?API_KEY&page=2",
+      "brackets": "https://x.example/v1?[API_KEY]&page=2",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 21,
+          "end": 45,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
       "name": "access token with dots and slashes",
       "input": "access_token: ya29.FAKE-FAKE_FAKE/FAKE+FAKE",
       "plain": "API_KEY",
@@ -717,6 +759,426 @@
           "type": "api_key",
           "start": 0,
           "end": 43,
+          "placeholder": "API_KEY"
+        }
+      ]
+    },
+    {
+      "name": "JSON password",
+      "input": "{\"password\": \"Zq8FAKE4FAKE0vR2xx\"}",
+      "plain": "{\"password\": \"SECRET\"}",
+      "brackets": "{\"password\": \"[SECRET]\"}",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 14,
+          "end": 32,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "JSON client secret",
+      "input": "{\"client_secret\":\"Zq8FAKE4FAKE0vR2xx\"}",
+      "plain": "{\"client_secret\":\"SECRET\"}",
+      "brackets": "{\"client_secret\":\"[SECRET]\"}",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 18,
+          "end": 36,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "single-quoted dictionary token",
+      "input": "{'token': 'Zq8FAKE4FAKE0vR2xx'}",
+      "plain": "{'token': 'SECRET'}",
+      "brackets": "{'token': '[SECRET]'}",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 11,
+          "end": 29,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "camel case refresh token",
+      "input": "refreshToken = \"Zq8FAKE4FAKE0vR2xx\"",
+      "plain": "refreshToken = \"SECRET\"",
+      "brackets": "refreshToken = \"[SECRET]\"",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 16,
+          "end": 34,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "camel case database password",
+      "input": "dbPassword: Zq8FAKE4FAKE0vR2xx",
+      "plain": "dbPassword: SECRET",
+      "brackets": "dbPassword: [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 12,
+          "end": 30,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "auth token",
+      "input": "authToken: \"Zq8FAKE4FAKE0vR2xx\"",
+      "plain": "authToken: \"SECRET\"",
+      "brackets": "authToken: \"[SECRET]\"",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 12,
+          "end": 30,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "label then value",
+      "input": "api key Zq8FAKE4FAKE0vR2xx",
+      "plain": "api key SECRET",
+      "brackets": "api key [SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 8,
+          "end": 26,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "label is value",
+      "input": "My API key is Zq8FAKE4FAKE0vR2xx for testing",
+      "plain": "My API key is SECRET for testing",
+      "brackets": "My API key is [SECRET] for testing",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 14,
+          "end": 32,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "label is: value",
+      "input": "the access token is: Zq8FAKE4FAKE0vR2xx",
+      "plain": "the access token is: SECRET",
+      "brackets": "the access token is: [SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 21,
+          "end": 39,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "label dash value",
+      "input": "API key - Zq8FAKE4FAKE0vR2xx",
+      "plain": "API key - SECRET",
+      "brackets": "API key - [SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 10,
+          "end": 28,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "spaced password",
+      "input": "password Zq8FAKE4FAKE0vR2xx",
+      "plain": "password SECRET",
+      "brackets": "password [SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 9,
+          "end": 27,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "tab-separated key",
+      "input": "api_key\tZq8FAKE4FAKE0vR2xx",
+      "plain": "api_key\tSECRET",
+      "brackets": "api_key\t[SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 8,
+          "end": 26,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "command line flag",
+      "input": "deploy --token Zq8FAKE4FAKE0vR2xx --force",
+      "plain": "deploy --token SECRET --force",
+      "brackets": "deploy --token [SECRET] --force",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 15,
+          "end": 33,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "command line key flag",
+      "input": "deploy --api-key Zq8FAKE4FAKE0vR2xx",
+      "plain": "deploy --api-key SECRET",
+      "brackets": "deploy --api-key [SECRET]",
+      "findings": [
+        {
+          "type": "possible_secret",
+          "start": 17,
+          "end": 35,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "back-ticked value",
+      "input": "api key: `Zq8FAKE4FAKE0vR2xx`",
+      "plain": "api key: `SECRET`",
+      "brackets": "api key: `[SECRET]`",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 10,
+          "end": 28,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "bold label",
+      "input": "**API key:** Zq8FAKE4FAKE0vR2xx",
+      "plain": "**API key:** SECRET",
+      "brackets": "**API key:** [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 13,
+          "end": 31,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "labelled environment",
+      "input": "API key (prod): Zq8FAKE4FAKE0vR2xx",
+      "plain": "API key (prod): SECRET",
+      "brackets": "API key (prod): [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 16,
+          "end": 34,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "Markdown table",
+      "input": "| api key | Zq8FAKE4FAKE0vR2xx |",
+      "plain": "| api key | SECRET |",
+      "brackets": "| api key | [SECRET] |",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 12,
+          "end": 30,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "arrow",
+      "input": "API key -> Zq8FAKE4FAKE0vR2xx",
+      "plain": "API key -> SECRET",
+      "brackets": "API key -> [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 11,
+          "end": 29,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "Go assignment",
+      "input": "apiKey := \"Zq8FAKE4FAKE0vR2xx\"",
+      "plain": "apiKey := \"SECRET\"",
+      "brackets": "apiKey := \"[SECRET]\"",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 11,
+          "end": 29,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "value on the next line",
+      "input": "auth_key:\n  Zq8FAKE4FAKE0vR2xx",
+      "plain": "auth_key:\n  SECRET",
+      "brackets": "auth_key:\n  [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 12,
+          "end": 30,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "XML element",
+      "input": "<api_key>Zq8FAKE4FAKE0vR2xx</api_key>",
+      "plain": "<api_key>SECRET</api_key>",
+      "brackets": "<api_key>[SECRET]</api_key>",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 9,
+          "end": 27,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "braces around the value",
+      "input": "api_key: {Zq8FAKE4FAKE0vR2xx}",
+      "plain": "api_key: {SECRET}",
+      "brackets": "api_key: {[SECRET]}",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 10,
+          "end": 28,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "passphrase",
+      "input": "passphrase: Zq8FAKE4FAKE0vR2xx",
+      "plain": "passphrase: SECRET",
+      "brackets": "passphrase: [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 12,
+          "end": 30,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "pwd",
+      "input": "pwd: Zq8FAKE4FAKE0vR2xx",
+      "plain": "pwd: SECRET",
+      "brackets": "pwd: [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 5,
+          "end": 23,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "encryption key",
+      "input": "encryption key: Zq8FAKE4FAKE0vR2xx",
+      "plain": "encryption key: SECRET",
+      "brackets": "encryption key: [SECRET]",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 16,
+          "end": 34,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "quoted api key with spaces",
+      "input": "api_key: \"correct horse battery staple\"",
+      "plain": "api_key: \"SECRET\"",
+      "brackets": "api_key: \"[SECRET]\"",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 10,
+          "end": 38,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "quoted api key with a comma",
+      "input": "\"api_key\":\"Zq8F,AKE4FAKE0vR2\"",
+      "plain": "\"api_key\":\"SECRET\"",
+      "brackets": "\"api_key\":\"[SECRET]\"",
+      "findings": [
+        {
+          "type": "labeled_secret",
+          "start": 11,
+          "end": 28,
+          "placeholder": "SECRET"
+        }
+      ]
+    },
+    {
+      "name": "basic authorization",
+      "input": "Authorization: Basic RkFLRTpGQUtFRkFLRQ==",
+      "plain": "Authorization: Basic BASIC_AUTH",
+      "brackets": "Authorization: Basic [BASIC_AUTH]",
+      "findings": [
+        {
+          "type": "basic_auth",
+          "start": 21,
+          "end": 41,
+          "placeholder": "BASIC_AUTH"
+        }
+      ]
+    },
+    {
+      "name": "OpenRouter key",
+      "input": "use sk-or-v1-FAKEFAKEFAKEFAKEFAKE please",
+      "plain": "use API_KEY please",
+      "brackets": "use [API_KEY] please",
+      "findings": [
+        {
+          "type": "api_key",
+          "start": 4,
+          "end": 33,
           "placeholder": "API_KEY"
         }
       ]
@@ -859,6 +1321,76 @@
       "input": "Tracking number 987654321 is in transit.",
       "plain": "Tracking number 987654321 is in transit.",
       "brackets": "Tracking number 987654321 is in transit.",
+      "findings": []
+    },
+    {
+      "name": "prose 21",
+      "input": "The access token expires after 3600 seconds.",
+      "plain": "The access token expires after 3600 seconds.",
+      "brackets": "The access token expires after 3600 seconds.",
+      "findings": []
+    },
+    {
+      "name": "prose 22",
+      "input": "Count each token twice, then compare gpt-4o-mini with claude-3-5-haiku.",
+      "plain": "Count each token twice, then compare gpt-4o-mini with claude-3-5-haiku.",
+      "brackets": "Count each token twice, then compare gpt-4o-mini with claude-3-5-haiku.",
+      "findings": []
+    },
+    {
+      "name": "prose 23",
+      "input": "Set max_tokens: 128000 and token limit 4096 for this run.",
+      "plain": "Set max_tokens: 128000 and token limit 4096 for this run.",
+      "brackets": "Set max_tokens: 128000 and token limit 4096 for this run.",
+      "findings": []
+    },
+    {
+      "name": "prose 24",
+      "input": "Pick a password with 12characters or more.",
+      "plain": "Pick a password with 12characters or more.",
+      "brackets": "Pick a password with 12characters or more.",
+      "findings": []
+    },
+    {
+      "name": "prose 25",
+      "input": "The secret ingredient is patience2.",
+      "plain": "The secret ingredient is patience2.",
+      "brackets": "The secret ingredient is patience2.",
+      "findings": []
+    },
+    {
+      "name": "prose 26",
+      "input": "Password reset emails go out on 2026-12-26.",
+      "plain": "Password reset emails go out on 2026-12-26.",
+      "brackets": "Password reset emails go out on 2026-12-26.",
+      "findings": []
+    },
+    {
+      "name": "prose 27",
+      "input": "Your API key authentication failed.",
+      "plain": "Your API key authentication failed.",
+      "brackets": "Your API key authentication failed.",
+      "findings": []
+    },
+    {
+      "name": "prose 28",
+      "input": "api key: `{{OPENAI_API_KEY}}`",
+      "plain": "api key: `{{OPENAI_API_KEY}}`",
+      "brackets": "api key: `{{OPENAI_API_KEY}}`",
+      "findings": []
+    },
+    {
+      "name": "prose 29",
+      "input": "\"password\": \"${DB_PASSWORD_V2}\"",
+      "plain": "\"password\": \"${DB_PASSWORD_V2}\"",
+      "brackets": "\"password\": \"${DB_PASSWORD_V2}\"",
+      "findings": []
+    },
+    {
+      "name": "prose 30",
+      "input": "\"token\": \"https://example.com/oauth2/token1\"",
+      "plain": "\"token\": \"https://example.com/oauth2/token1\"",
+      "brackets": "\"token\": \"https://example.com/oauth2/token1\"",
       "findings": []
     },
     {
