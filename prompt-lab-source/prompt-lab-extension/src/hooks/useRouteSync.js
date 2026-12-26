@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { resolveRouteState, stateToRoute } from '../lib/navigationRegistry.js';
 
@@ -50,6 +50,16 @@ export default function useRouteSync({
   // L-2 loop guard: remembers the pathname we already recovered from so an
   // unresolvable route can never trigger more than one redirect attempt.
   const recoveredFromRef = useRef(null);
+
+  // Back can arrive before a just-pushed route has rendered. The router then
+  // goes from / to / without a pathname change, so count history moves too and
+  // re-apply the route; otherwise the address says Write while Library shows.
+  const [historyMoves, setHistoryMoves] = useState(0);
+  useEffect(() => {
+    const onHistoryMove = () => setHistoryMoves((count) => count + 1);
+    window.addEventListener('popstate', onHistoryMove);
+    return () => window.removeEventListener('popstate', onHistoryMove);
+  }, []);
 
   const replaceRoute = useCallback((target) => {
     suppressPush.current = true;
@@ -106,7 +116,7 @@ export default function useRouteSync({
 
     // Allow the state update to settle before re-enabling URL push
     requestAnimationFrame(() => { suppressPush.current = false; });
-  }, [location.pathname, preserveSharedHash, setPrimaryView, setWorkspaceView, setRunsView]);
+  }, [location.pathname, historyMoves, preserveSharedHash, setPrimaryView, setWorkspaceView, setRunsView]);
 
   // State → URL: when nav state changes, update the URL
   useEffect(() => {
