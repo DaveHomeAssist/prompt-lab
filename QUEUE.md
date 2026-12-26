@@ -59,13 +59,13 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 ### Phase 2 — Parked / Blocked on Dave or External Holds
 
 - [ ] **Q-005** — Validate Skydive Custom Authoring Mode (zero-code first) across 3 acceptance cases
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:22:27-05:00`
+  - `lease_until:` `2026-12-26T06:22:27-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Draft `Skydive` custom authoring mode passes all 3 acceptance cases across `Refined`/`Expanded`/`Rebuilt` and decision is recorded on built-in promotion.
-  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in.
+  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in. Tested in the project thread on Claude Opus 5.6, Dec 26: nine of nine results met the criteria. Not yet run in hosted Prompt Lab. The built in decision is with Dave.
 
 - [ ] **Q-006** — Verify Duncan installed-app sync status (`C:\Users\Public\PromptLabSmoke\prompt-lab-desktop.exe`)
   - `status:` `blocked`
