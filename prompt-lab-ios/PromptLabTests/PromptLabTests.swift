@@ -4,6 +4,19 @@ import XCTest
 
 final class PromptLabTests: XCTestCase {
     @MainActor
+    func testLibraryImportRefusesOversizedFilesAndReadsFilesAtTheLimit() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = Data(#"{"library":[{"id":"a","prompt":"Synthetic"}]}"#.utf8)
+        try document.write(to: url)
+        XCTAssertEqual(try LibraryInterchange.readFile(at: url, limit: document.count), document)
+        XCTAssertEqual(try LibraryInterchange.previewData(LibraryInterchange.readFile(at: url)).summary.promptCount, 1)
+        XCTAssertThrowsError(try LibraryInterchange.readFile(at: url, limit: document.count - 1)) { error in
+            XCTAssertEqual(error as? LibraryInterchangeError, .fileTooLarge(document.count - 1))
+        }
+    }
+
+    @MainActor
     func testNativeCreatedArtifactHasStableIdentityAndVersions() throws {
         let container = try makeInMemoryContainer()
         let context = ModelContext(container)

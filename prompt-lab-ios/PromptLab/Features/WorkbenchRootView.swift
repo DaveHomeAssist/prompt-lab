@@ -326,7 +326,7 @@ private struct SidebarView: View {
                 let url = try result.get()
                 let accessed = url.startAccessingSecurityScopedResource()
                 defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                importPreview = try LibraryInterchange.previewData(Data(contentsOf: url))
+                importPreview = try LibraryInterchange.previewData(LibraryInterchange.readFile(at: url))
                 isConfirmingImport = true
             } catch {
                 notice = LibraryNotice(message: error.localizedDescription)
