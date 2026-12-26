@@ -394,8 +394,10 @@ export default function usePromptLibrary(notify) {
 
   useEffect(() => {
     if (!libReady) return undefined;
+    // Same rule as trash above: save the current list, not the one captured
+    // when the timer started, so an import that already saved is not replaced.
     const timeoutId = window.setTimeout(() => {
-      saveJson(storageKeys.collections, collections);
+      saveJson(storageKeys.collections, collectionsRef.current);
     }, 120);
     return () => window.clearTimeout(timeoutId);
   }, [collections, libReady]);

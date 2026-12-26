@@ -267,3 +267,25 @@ it('merges imported Scratch notes by id instead of replacing the notes on this d
   expect(stored.revision).toBe(4);
   expect(localStorage.getItem('pl2-pads-schema-version')).toBe('4');
 });
+
+it('keeps imported collections when the startup save fires before React commits them', async () => {
+  vi.useFakeTimers();
+  try {
+    localStorage.setItem('pl2-collections', JSON.stringify(['Existing']));
+    const tab = renderHook(() => usePromptLibrary(vi.fn()));
+    const contents = JSON.stringify({ library: [{ ...prompt('source'), original: 'Imported input', collection: 'Imported' }], collections: ['Imported'] });
+    await act(async () => { tab.result.current.importLib({ target: { files: [{ contents, size: contents.length }], value: 'fixture.json' } }); });
+    expect(tab.result.current.importPreview?.plan).toBeTruthy();
+    const storedCollections = () => JSON.parse(localStorage.getItem('pl2-collections'));
+    // act() holds the state commit until it exits, so the startup timer is still pending here.
+    await act(async () => {
+      await tab.result.current.confirmImport();
+      expect(storedCollections()).toEqual(expect.arrayContaining(['Existing', 'Imported']));
+      vi.advanceTimersByTime(150);
+      expect(storedCollections()).toEqual(expect.arrayContaining(['Existing', 'Imported']));
+    });
+    expect(tab.result.current.collections).toEqual(expect.arrayContaining(['Existing', 'Imported']));
+  } finally {
+    vi.useRealTimers();
+  }
+});
