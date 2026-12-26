@@ -164,11 +164,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that. Done Dec 26: draft wording for 3 passages, including the extension policy, is on the backlog row, waiting for Dave's approval. Nothing published.
 
 - [ ] **Q-016** — Share one KV client and one env reader across the API
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:02:17-05:00`
+  - `lease_until:` `2026-12-26T05:02:17-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` One KV helper with a timeout serves billing, proxy, telemetry and desktop-token, one `readStringEnv` replaces the six copies, each caller keeps its current failure behavior, and `test:api` and `test:sync` pass.
   - `notes:` Priority P3. Backlog rows `424255fc8f448151a9d7ccd4e58355f1` and `424255fc8f4481799440c6e995601e09`. Checked Dec 24: six `readStringEnv` copies with two signatures remain, and the KV calls in `desktop-token.js` have no timeout. This touches billing code, so wait until Q-008 is done.
 
@@ -373,22 +373,22 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-039** — Rewrite the public guide to match the current app
-  - `status:` `open`
+  - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` A full draft of `guide.html` matches the current modes, models, buttons, Chat, sync and free limits, with each step checked in the app, and is ready for Dave to approve. Nothing is published before that.
-  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `guide.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
 
 - [ ] **Q-040** — Add web setup, provider keys and limits to the setup page
-  - `status:` `open`
+  - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` A draft of `setup.html` covers web sign in, adding a provider key and the free limits as well as the extension, and is ready for Dave to approve. Nothing is published before that.
-  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `setup.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
 
 - [x] **Q-041** — Measure feature health again or archive its page
   - `status:` `done`
