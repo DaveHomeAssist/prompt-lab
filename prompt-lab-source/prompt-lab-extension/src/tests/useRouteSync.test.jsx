@@ -38,9 +38,6 @@ function renderRouteSync(initialPath, overrides = {}) {
     setWorkspaceView: vi.fn(),
     runsView: 'history',
     setRunsView: vi.fn(),
-    splitPane: 'editor',
-    setSplitPane: vi.fn(),
-    compact: false,
     ...overrides,
   };
   render(
@@ -55,6 +52,14 @@ describe('useRouteSync route recovery', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     routeStateOverride.current = null;
+  });
+
+  it.each(['/split', '/split/write', '/split/library'])('opens Write from the retired Dual Pane link %s', async (link) => {
+    const props = renderRouteSync(link, { onUnknownRoute: vi.fn() });
+    await waitFor(() => expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/$/));
+    expect(props.setPrimaryView).toHaveBeenCalledWith('create');
+    expect(props.setWorkspaceView).toHaveBeenCalledWith('editor');
+    expect(props.onUnknownRoute).not.toHaveBeenCalled();
   });
 
   it('applies a known route mapping without reporting anything', async () => {
@@ -149,9 +154,6 @@ describe('useRouteSync route recovery', () => {
         setWorkspaceView: vi.fn(),
         runsView: 'history',
         setRunsView: vi.fn(),
-        splitPane: 'editor',
-        setSplitPane: vi.fn(),
-        compact: false,
         preserveSharedHash: true,
         onUnknownRoute,
       };

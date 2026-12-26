@@ -158,3 +158,16 @@ export function revertAssumptionFromText(text, assumption) {
   const next = source.replace(addedText, '').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
   return { changed: next !== source.trim(), text: next };
 }
+
+/**
+ * The result a saved prompt or session really has. The Library fills `enhanced`
+ * with the source text when a prompt was never refined. Opening that copy as a
+ * result would freeze it: later edits to the source would save beside the old
+ * text, and Copy would keep giving the old text.
+ */
+export function savedResult({ raw, enhanced, variants, resultMeta } = {}) {
+  const isSourceCopy = enhanced === raw && !variants?.length && !resultMeta?.runId;
+  return isSourceCopy
+    ? { enhanced: '', resultMeta: null }
+    : { enhanced: ensureString(enhanced), resultMeta: resultMeta || null };
+}

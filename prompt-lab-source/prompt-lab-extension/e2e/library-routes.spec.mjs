@@ -109,8 +109,9 @@ test('R07 @finding reloading on #/library stays on the Library once a session ex
   }
 }));
 
-test('R07 #/split/library deep link renders the Library pane', async () => withPanel({ route: '#/split/library' }, async ({ page }) => {
-  await expect(page.getByText('Alpha handoff').first()).toBeVisible();
+test('R07 a retired Dual Pane link opens Write', async () => withPanel({ route: '#/split/library' }, async ({ page }) => {
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId('prompt-input')).toBeVisible();
 }));
 
 // ── Row 54 · Unknown route ────────────────────────────────────────────────

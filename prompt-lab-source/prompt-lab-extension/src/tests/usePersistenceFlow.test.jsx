@@ -87,7 +87,7 @@ it('records the acknowledged result snapshot even if the editor changes while sa
   expect(result.current.enhanced).toBe('Later unsaved result');
 });
 
-it('does not describe a split-pane draft save as an acknowledged result', async () => {
+it('does not describe a save of the draft itself as an acknowledged result', async () => {
   const { result } = renderPersistenceFlow();
   await act(async () => { await result.current.doSave(undefined, { enhancedOverride: 'Raw draft', rawOverride: 'Raw draft' }); });
   expect(result.current.lastSaveReceipt.resultSnapshot).toBeNull();
@@ -623,4 +623,37 @@ describe('usePersistenceFlow', () => {
     expect(JSON.stringify(parent)).toBe(original);
   });
 
+});
+
+describe('a prompt saved without a refined result', () => {
+  // The Library keeps its copy-ready body in `enhanced`, so it equals `original`.
+  const plain = makeEntry({ original: 'Old text', enhanced: 'Old text' });
+
+  it('opens with no result, so an edit is what gets saved as the copy-ready body', async () => {
+    const { result, doSave } = renderPersistenceFlow({ entry: plain });
+    await act(async () => { await result.current.loadEntry(plain); });
+    expect(result.current.raw).toBe('Old text');
+    expect(result.current.enhanced).toBe('');
+    act(() => result.current.setRaw('New text'));
+    await act(async () => { await result.current.doSave(); });
+    expect(doSave.mock.lastCall[0]).toMatchObject({ raw: 'New text', enhanced: '' });
+  });
+
+  it('keeps a result that belongs to a run, or that has variants, even when the text matches', async () => {
+    for (const kept of [
+      makeEntry({ original: 'Same', enhanced: 'Same', resultMeta: { runId: 'run-1' } }),
+      makeEntry({ original: 'Same', enhanced: 'Same', variants: [{ id: 'v1', label: 'Other', content: 'Other wording' }] }),
+    ]) {
+      const { result } = renderPersistenceFlow({ entry: kept });
+      await act(async () => { await result.current.loadEntry(kept); });
+      expect(result.current.enhanced).toBe('Same');
+    }
+  });
+
+  it('keeps a result that differs from its source', async () => {
+    const refined = makeEntry();
+    const { result } = renderPersistenceFlow({ entry: refined });
+    await act(async () => { await result.current.loadEntry(refined); });
+    expect(result.current.enhanced).toBe('Enhanced text');
+  });
 });

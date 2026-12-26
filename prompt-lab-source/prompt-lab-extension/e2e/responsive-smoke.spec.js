@@ -15,7 +15,7 @@ const viewports = [
 ];
 
 const compactNavigationLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
-const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Dual Pane', 'Evaluate', 'Scratch'];
+const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
 
 const providerResponse = {
   enhanced: [
@@ -189,10 +189,6 @@ async function expectNavigationContract(page, compact) {
 }
 
 async function openWorkspace(page, label, compact) {
-  if (compact && label === 'Dual Pane') {
-    await page.evaluate(() => { window.location.hash = '#/split'; });
-    return;
-  }
   if (compact) {
     await page.getByRole('navigation', { name: 'Primary mobile navigation' })
       .getByRole('button', { name: label, exact: true })
@@ -293,27 +289,10 @@ for (const viewport of viewports) {
         await expectNoHorizontalOverflow(page);
       });
 
-      await test.step('use Dual Pane at the current breakpoint', async () => {
-        await openWorkspace(page, 'Dual Pane', compact);
-        const promptList = page.getByRole('listbox', { name: 'Library prompts' });
-        await expect(promptList).toBeVisible();
-        await expect(promptList.getByRole('option', { name: /Release verification checklist/ })).toBeVisible();
-        await expect(page.getByTestId('dual-selected-preview')).toContainText('You are a release verification assistant.');
-
-        if (compact) {
-          const mobileViews = page.getByRole('tablist', { name: 'Dual pane mobile view' });
-          await expect(mobileViews).toBeVisible();
-          await mobileViews.getByRole('tab', { name: 'Write' }).click();
-          await expect(page.getByRole('textbox', { name: 'Dual pane prompt editor' })).toBeVisible();
-        } else {
-          await expect(page.getByRole('tablist', { name: 'Dual pane mobile view' })).toBeHidden();
-          await expect(page.getByRole('textbox', { name: 'Dual pane prompt editor' })).toBeVisible();
-          const separator = page.getByRole('separator', { name: 'Resize dual panes' });
-          const valueBefore = Number(await separator.getAttribute('aria-valuenow'));
-          await separator.focus();
-          await separator.press('ArrowRight');
-          await expect(separator).toHaveAttribute('aria-valuenow', String(valueBefore + 4));
-        }
+      await test.step('an old Dual Pane link opens Write', async () => {
+        await page.evaluate(() => { window.location.hash = '#/split'; });
+        await expect(page.getByTestId('prompt-input')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/');
         await expectNoHorizontalOverflow(page);
       });
     } finally {

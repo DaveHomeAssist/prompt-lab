@@ -8,7 +8,7 @@ import MobileNavigation from '../MobileNavigation.jsx';
 const css = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../index.css'), 'utf8');
 
 describe('MobileNavigation labels', () => {
-  it('shows five phone tabs and hides Dual Pane below the dual-pane breakpoint', () => {
+  it('shows five phone tabs', () => {
     render(
       <MobileNavigation
         primaryView="create"
@@ -19,8 +19,6 @@ describe('MobileNavigation labels', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Write' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('button', { name: 'Dual Pane' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Dual' })).toBeNull();
     expect(screen.getAllByRole('button').map((b) => b.textContent.trim()))
       .toEqual(['Write', 'Library', 'Compose', 'Evaluate', 'Scratch']);
   });

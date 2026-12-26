@@ -75,7 +75,7 @@ describe('shared modal accessibility', () => {
     const first = render(<ShortcutsModal m={theme} primaryModKey="⌘" onClose={vi.fn()} />);
     expect(screen.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toHaveAccessibleDescription();
     expect(screen.getByRole('button', { name: 'Close keyboard shortcuts' })).toBeInTheDocument();
-    expect(screen.getByText('Open Dual Pane')).toBeInTheDocument();
+    expect(screen.getByText('Open Compose')).toBeInTheDocument();
     first.unmount();
 
     render(

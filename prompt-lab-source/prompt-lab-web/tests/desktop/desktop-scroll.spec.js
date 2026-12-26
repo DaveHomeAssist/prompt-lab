@@ -16,14 +16,11 @@ const VIEWPORTS = [
 ];
 
 // `open` picks the pane that holds the long content when a narrow window shows
-// one pane at a time. `target` names the last control where the list manages its
-// own focus; otherwise the lowest control in the workspace is used.
+// one pane at a time. The lowest control in the workspace must be reachable.
 const WORKSPACES = [
   { label: 'Write', hash: '#/' },
   { label: 'Library', hash: '#/library' },
   { label: 'Compose', hash: '#/composer', open: (page) => openPane(page, 'Composer views', /^Library/) },
-  { label: 'Dual Pane prompt list', hash: '#/split', target: '[role="option"]:last-child', lastKey: 'End' },
-  { label: 'Dual Pane editor', hash: '#/split', open: (page) => openPane(page, 'Dual pane mobile view', 'Write'), fits: true },
   { label: 'Evaluate', hash: '#/evaluate' },
   { label: 'Compare', hash: '#/compare', fits: true },
 ];
@@ -102,14 +99,14 @@ async function openDesktop(page, viewport) {
 
 // Marks the last control and reports where it starts, so a fixture that stops
 // overflowing cannot pass quietly.
-function markLastControl(page, target) {
-  return page.evaluate((targetSelector) => {
+function markLastControl(page) {
+  return page.evaluate(() => {
     document.querySelector('[data-scroll-target]')?.removeAttribute('data-scroll-target');
     const selector = 'a[href], button, input, select, textarea, [role="option"]';
     const controls = [...document.querySelectorAll('#prompt-lab-main :is(' + selector + ')')]
       .filter((el) => !el.disabled && el.tabIndex >= 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
       .filter((el) => el.getBoundingClientRect().height > 4);
-    const last = targetSelector ? document.querySelector(targetSelector) : controls.reduce((a, b) => (
+    const last = controls.reduce((a, b) => (
       b.getBoundingClientRect().bottom >= a.getBoundingClientRect().bottom ? b : a
     ));
     last.setAttribute('data-scroll-target', '');
@@ -117,7 +114,7 @@ function markLastControl(page, target) {
       name: (last.getAttribute('aria-label') || last.textContent || last.tagName).trim().slice(0, 60),
       bottom: Math.round(last.getBoundingClientRect().bottom),
     };
-  }, target);
+  });
 }
 
 // In view means a click at its centre would land on it: inside the window, not
@@ -146,14 +143,10 @@ async function wheelToTarget(page, viewport) {
   return targetInView(page);
 }
 
-async function tabToTarget(page, viewport, lastKey) {
+async function tabToTarget(page) {
   await page.locator('#prompt-lab-main').focus();
   for (let step = 0; step < 900; step += 1) {
     await page.keyboard.press('Tab');
-    if (lastKey && await page.evaluate(() => document.activeElement?.getAttribute('role') === 'option')) {
-      await page.keyboard.press(lastKey);
-      await expect(page.locator('[data-scroll-target]')).toBeFocused();
-    }
     if (await page.evaluate(() => document.activeElement?.hasAttribute('data-scroll-target'))) {
       return targetInView(page);
     }
@@ -172,11 +165,11 @@ for (const viewport of VIEWPORTS) {
         await expect(page.getByRole('banner')).toBeVisible();
         await page.waitForTimeout(500);
         await workspace.open?.(page);
-        const last = await markLastControl(page, workspace.target);
+        const last = await markLastControl(page);
         if (!workspace.fits) {
           expect(last.bottom, 'the fixture must overflow the window').toBeGreaterThan(viewport.height);
         }
-        const ok = await reach(page, viewport, workspace.lastKey);
+        const ok = await reach(page, viewport);
         expect(ok, `${method} could not bring "${last.name}" into view`).toBe(true);
       }
 

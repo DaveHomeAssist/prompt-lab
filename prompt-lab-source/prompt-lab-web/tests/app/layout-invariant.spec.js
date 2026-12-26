@@ -21,7 +21,6 @@ const ROUTES = [
   { id: 'write', hash: '#/', label: 'Write' },
   { id: 'library', hash: '#/library', label: 'Library' },
   { id: 'composer', hash: '#/composer', label: 'Compose' },
-  { id: 'split', hash: '#/split', label: 'Dual Pane' },
   { id: 'evaluate', hash: '#/evaluate', label: 'Evaluate' },
   { id: 'compare', hash: '#/compare', label: 'Compare' },
   { id: 'scratch', hash: '#/scratch', label: 'Scratch' },

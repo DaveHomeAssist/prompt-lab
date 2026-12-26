@@ -8,7 +8,7 @@ const viewports = [
 ];
 
 const compactNavigationLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
-const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Dual Pane', 'Evaluate', 'Scratch'];
+const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
 
 function browserSeed() {
   const now = Date.now();
@@ -92,10 +92,6 @@ async function expectNavigationContract(page, compact) {
 }
 
 async function openWorkspace(page, label, compact) {
-  if (compact && label === 'Dual Pane') {
-    await page.evaluate(() => { window.location.hash = '#/split'; });
-    return;
-  }
   if (compact) {
     await page.getByRole('navigation', { name: 'Primary mobile navigation' })
       .getByRole('button', { name: label, exact: true })
@@ -148,19 +144,10 @@ for (const viewport of viewports) {
     await expect(page.getByLabel('Live Markdown preview')).toContainText('Desktop verification');
     await expectNoHorizontalOverflow(page);
 
-    await openWorkspace(page, 'Dual Pane', compact);
-    await expect(page.getByRole('listbox', { name: 'Library prompts' })).toBeVisible();
-    await expect(page.getByTestId('dual-selected-preview')).toContainText('Desktop release checklist');
-    if (compact) {
-      await page.getByRole('tablist', { name: 'Dual pane mobile view' }).getByRole('tab', { name: 'Write' }).click();
-    } else {
-      const separator = page.getByRole('separator', { name: 'Resize dual panes' });
-      const valueBefore = Number(await separator.getAttribute('aria-valuenow'));
-      await separator.focus();
-      await separator.press('ArrowRight');
-      await expect(separator).toHaveAttribute('aria-valuenow', String(valueBefore + 4));
-    }
-    await expect(page.getByRole('textbox', { name: 'Dual pane prompt editor' })).toBeVisible();
+    // Old Dual Pane links open Write.
+    await page.evaluate(() => { window.location.hash = '#/split'; });
+    await expect(page.getByTestId('prompt-input')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/');
     await expectNoHorizontalOverflow(page);
 
     if (viewport.width === 1180) {

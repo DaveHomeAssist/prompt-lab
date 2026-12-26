@@ -34,7 +34,6 @@ export const SHORTCUT_MAP = Object.freeze([
   { id: 'navWrite', group: 'Navigation', scope: 'global', key: '1', code: 'Digit1', alt: true, label: 'Open Write' },
   { id: 'navLibrary', group: 'Navigation', scope: 'global', key: '2', code: 'Digit2', alt: true, label: 'Open Library' },
   { id: 'navCompose', group: 'Navigation', scope: 'global', key: '3', code: 'Digit3', alt: true, label: 'Open Compose' },
-  { id: 'navSplit', group: 'Navigation', scope: 'global', key: '4', code: 'Digit4', alt: true, label: 'Open Dual Pane' },
   { id: 'navEvaluate', group: 'Navigation', scope: 'global', key: '5', code: 'Digit5', alt: true, label: 'Open Evaluate' },
   { id: 'navScratch', group: 'Navigation', scope: 'global', key: '6', code: 'Digit6', alt: true, label: 'Open Scratch' },
   { id: 'export', group: 'Scratch', scope: 'scratch', key: 'e', mod: true, shift: false, alt: false, exact: true, label: 'Export / download note' },

@@ -71,9 +71,9 @@ table can be checked against the registry rather than merely read alongside it.
 | `/` | `create` · `editor` | Create, editor |
 | `/library` | `create` · `library` | Create, library |
 | `/composer` | `create` · `composer` | Create, composer |
-| `/split` | `create` · `split` | Create, dual pane |
-| `/split/write` | `create` · `split` · `editor` | Dual pane, compact, editor pane |
-| `/split/library` | `create` · `split` · `library` | Dual pane, compact, library pane |
+| `/split` | `create` · `editor` · canonical `/` | Retired Dual Pane link, settles on `/` |
+| `/split/write` | `create` · `editor` · canonical `/` | Retired Dual Pane link, settles on `/` |
+| `/split/library` | `create` · `editor` · canonical `/` | Retired Dual Pane link, settles on `/` |
 | `/evaluate` | `runs` · `history` | Runs, history |
 | `/compare` | `runs` · `compare` | Runs, compare |
 | `/scratch` | `notebook` | Notebook — canonical |
@@ -87,7 +87,7 @@ Differences from the decision as written:
 - there is no `#/create`; the create surface is the root route `/`
 - settings are still a modal, not a view: `#/settings` and `#/account` (added 2026-10-27, V-04) open their dialog over the current workspace, then the URL settles back on that workspace's route
 - run-level deep links (`#/evaluate/run/abc123`) were never implemented
-- the `#/create/prompt` / `#/create/config` / `#/create/run` split never happened; Create gained `library`, `composer`, and `split` subviews instead
+- the `#/create/prompt` / `#/create/config` / `#/create/run` split never happened; Create gained `library`, `composer`, and `split` subviews instead (`split`, the Dual Pane, was retired in Q-019)
 - a router library *is* used — `useRouteSync.js` builds on `react-router-dom`, contrary to "no router library needed"
 
 `/scratch` is canonical for the notebook view. `/pad` is accepted for links saved under the Notebook-era UI, but `stateToRoute` always emits `/scratch`.

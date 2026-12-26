@@ -36,11 +36,10 @@ import ComposerTab from './ComposerTab';
 import ABTestTab from './ABTestTab';
 import LibraryPanel from './LibraryPanel';
 import LibraryWorkspace from './LibraryWorkspace.jsx';
-import DualPaneWorkspace from './DualPaneWorkspace.jsx';
 import DesktopSettingsModal from './DesktopSettingsModal';
 import VersionDiffModal from './VersionDiffModal';
 import RunTimelinePanel from './RunTimelinePanel';
-import { isExtension, sessionSet } from './lib/platform.js';
+import { isExtension } from './lib/platform.js';
 import {
   matchShortcut,
   buildCommandActions,
@@ -171,7 +170,6 @@ export default function App({
   // pane focuses the prompt input itself and then clears this flag.
   const [editorFocusPending, setEditorFocusPending] = useState(false);
   const [pendingResetIntent, setPendingResetIntent] = useState('reset');
-  const [splitMobilePane, setSplitMobilePane] = useState('library');
   const [scratchOpenNoteId, setScratchOpenNoteId] = useState('');
   // Open the next Scratch visit straight into Focus (set by Open in Scratch).
   const [scratchOpenFocus, setScratchOpenFocus] = useState(false);
@@ -419,7 +417,7 @@ export default function App({
 
   // Keep latest handler fns in a ref so the keydown effect never goes stale
   const kbFns = useRef({ enhance, doSave, openSavePanel, primarySave: doSave });
-  useEffect(() => { kbFns.current = { enhance, doSave, openSavePanel, primarySave: saveCurrentPrompt }; });
+  useEffect(() => { kbFns.current = { enhance, doSave, openSavePanel, primarySave: quickSave }; });
 
   const nav = useNavigation({
     primaryView, setPrimaryView,
@@ -518,9 +516,6 @@ export default function App({
     primaryView, setPrimaryView,
     workspaceView, setWorkspaceView,
     runsView, setRunsView,
-    splitPane: splitMobilePane,
-    setSplitPane: setSplitMobilePane,
-    compact: viewportWidth < 720,
     preserveSharedHash: persistenceFlow.sharedHashPending,
     preserveSharedHashRef: persistenceFlow.sharedHashPendingRef,
     // L-2: a dead deep link recovers to Write with a visible explanation
@@ -653,7 +648,6 @@ export default function App({
   // This keeps the wide two-level hierarchy available in resized shells while
   // preserving the flattened bottom navigation below the compact breakpoint.
   const compact = viewportWidth < 720;
-  const effectiveEditorLayout = compact && editorLayout === 'split' ? 'editor' : editorLayout;
   const inp = `w-full ${m.input} border rounded-lg p-3 text-sm resize-none focus:outline-none focus:border-orange-500 transition-colors placeholder-gray-400 ${m.text}`;
   const copyBtn = colorMode === 'dark'
     ? 'border border-orange-400/30 bg-orange-500/15 text-orange-200 hover:border-orange-300 hover:bg-orange-500/25'
@@ -694,17 +688,12 @@ export default function App({
     signature: JSON.stringify([raw, enhanced.trim() ? enhanced : raw, suggestedSaveTitle, resultMeta?.selectedCandidateId]),
     completedRunId,
     save: () => {
-      // Split Write commits source edits as the copy-ready body, just like
-      // its explicit Save command. A newly completed run keeps its result.
-      const splitDraftEdit = workspaceView === 'split' && editingId
-        && currentEntry?.original !== raw && !completedRunId;
-      const snapshot = { enhanced: splitDraftEdit ? raw : enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
+      const snapshot = { enhanced, variants, notes, title: suggestedSaveTitle, resultMeta, tags: saveTags };
       if (accountSync.enabled && accountSync.signedIn && scanSensitiveData({ prompt: raw, payload: snapshot }).matches.length) {
         return { requiresReview: true };
       }
       return persistenceFlow.doSave(executionFlow.refreshEvalRuns, {
         autosave: true, titleOverride: suggestedSaveTitle, targetId: editingId,
-        ...(splitDraftEdit ? { enhancedOverride: raw } : {}),
         ...saveFlowOverrides,
       });
     },
@@ -720,8 +709,8 @@ export default function App({
   // activeSection is now provided by useNavigation
   const libraryOnlyMode = tab === 'editor' && workspaceView === 'library';
   const studioCreateMode = tab === 'editor' && activeSection === 'create';
-  const showEditorPane = tab !== 'editor' || (!libraryOnlyMode && effectiveEditorLayout !== 'library');
-  const showLibraryPane = tab !== 'editor' || libraryOnlyMode || (!studioCreateMode && effectiveEditorLayout !== 'editor');
+  const showEditorPane = tab !== 'editor' || (!libraryOnlyMode && editorLayout !== 'library');
+  const showLibraryPane = tab !== 'editor' || libraryOnlyMode || (!studioCreateMode && editorLayout !== 'editor');
   // Scratch beside Write: a resizable column on wide screens, a floating
   // panel below 1100 px so the editor keeps its full width.
   const writeScratchAvailable = tab === 'editor' && studioCreateMode && workspaceView === 'editor' && showEditorPane;
@@ -872,7 +861,6 @@ export default function App({
         case 'navWrite': openCreateView('editor'); break;
         case 'navLibrary': openCreateView('library'); break;
         case 'navCompose': openCreateView('composer'); break;
-        case 'navSplit': openCreateView('split'); break;
         case 'navEvaluate': openSection('evaluate'); break;
         case 'navScratch': setPrimaryView('notebook'); break;
         case 'toggleScratchPanel':
@@ -1170,30 +1158,6 @@ export default function App({
       candidates: meta?.candidates || resultMeta?.candidates,
     });
   };
-  const autosaveDualDraft = async ({ raw: draftRaw, title }) => {
-    try {
-      const acknowledged = await sessionSet({
-        'pl2-dual-draft': { raw: draftRaw, title, updatedAt: new Date().toISOString() },
-      });
-      return acknowledged !== false;
-    } catch {
-      return false;
-    }
-  };
-  const saveDualDraft = ({ raw: draftRaw, title }, asVersion = false) => persistenceFlow.doSave(
-    executionFlow.refreshEvalRuns,
-    {
-      titleOverride: title || suggestedSaveTitle,
-      rawOverride: draftRaw,
-      enhancedOverride: draftRaw,
-      targetId: asVersion ? editingId : null,
-      copyAsNew: !asVersion,
-      ...saveFlowOverrides,
-    },
-  );
-  const saveCurrentPrompt = () => primaryView === 'create' && workspaceView === 'split'
-    ? saveDualDraft({ raw, title: saveTitle }, Boolean(editingId))
-    : quickSave();
   const sendScratchToEditor = (payload) => {
     if (raw.trim() || enhanced.trim() || editingId) preserveDraftForUndo('scratch-handoff');
     clearEditor();
@@ -1356,14 +1320,13 @@ export default function App({
   };
   const CMD_ACTIONS = buildCommandActions({
     enhance: () => { if (!loading && raw.trim()) handleEnhanceRequest(); closePalette(); },
-    save: () => { if (canSavePanel) saveCurrentPrompt(); closePalette(); },
+    save: () => { if (canSavePanel) quickSave(); closePalette(); },
     saveLabel: primarySaveLabel,
     newPrompt: () => { requestDraftReset('new'); closePalette(); },
     clear: () => { requestDraftReset(); closePalette(); },
     goEditor: () => { openSection('create'); closePalette(); },
     goLibrary: () => { openSection('library'); closePalette(); },
     goBuild: () => { openCreateView('composer'); closePalette(); },
-    goSplit: () => { openCreateView('split'); closePalette(); },
     goRuns: () => { openSection('evaluate'); closePalette(); },
     goCompare: () => { openRunsViewWithBilling('compare'); closePalette(); },
     goNotebook: () => { setPrimaryView('notebook'); closePalette(); },
@@ -1416,7 +1379,7 @@ export default function App({
         openCreateView={openCreateView} openRunsView={openRunsViewWithBilling}
         primaryView={primaryView} setPrimaryView={setPrimaryView}
         workspaceView={workspaceView} runsView={runsView}
-        effectiveEditorLayout={effectiveEditorLayout} setEditorLayout={setEditorLayout}
+        effectiveEditorLayout={editorLayout} setEditorLayout={setEditorLayout}
         createLayoutOptions={createLayoutOptions}
         setShowCmdPalette={setShowCmdPalette} setCmdQuery={setCmdQuery}
         setShowShortcuts={setShowShortcuts} setShowSettings={setShowSettings}
@@ -1531,9 +1494,9 @@ export default function App({
         </div>
       )}
 
-      {primaryView === 'create' && (workspaceView === 'editor' || workspaceView === 'split') && (
+      {primaryView === 'create' && workspaceView === 'editor' && (
         <div className="px-3 py-1 shrink-0">
-          <CreateContextBar m={m} compact={viewportHeight < 500 || viewportWidth < 1100} currentEntry={currentEntry} raw={raw} enhanced={workspaceView === 'split' ? raw : enhanced}
+          <CreateContextBar m={m} compact={viewportHeight < 500 || viewportWidth < 1100} currentEntry={currentEntry} raw={raw} enhanced={enhanced}
             saving={lib.saving} saveError={lib.saveError}
             resultMeta={resultMeta} variants={variants} notes={notes}
             suggestedSaveTitle={suggestedSaveTitle} saveTitle={saveTitle}
@@ -1613,32 +1576,7 @@ export default function App({
           sidePaneWidth={writeScratchWidth}
           onSidePaneResize={setWriteScratchWidth}
           editorPane={(
-            workspaceView === 'split' ? <DualPaneWorkspace
-              library={lib.library}
-              raw={raw}
-              setRaw={setRaw}
-              notify={notify}
-              copy={copy}
-              preparePromptText={preparePromptText}
-              writeClipboard={clipboardCopy}
-              draftTitle={saveTitle}
-              onDraftTitleChange={setSaveTitle}
-              onAutosave={autosaveDualDraft}
-              onEnhance={({ title }) => {
-                setSaveTitle(title || suggestedSaveTitle);
-                handleEnhanceRequest();
-              }}
-              onSave={(payload) => saveDualDraft(payload, false)}
-              onSaveVersion={editingId ? (payload) => saveDualDraft(payload, true) : undefined}
-              m={m}
-              enhancedText={enhanced}
-              onLoadTemplate={handleLoadExtractedTemplate}
-              onSaveTemplate={handleSaveExtractedTemplate}
-              enhancing={loading}
-              mobilePane={splitMobilePane}
-              onMobilePaneChange={setSplitMobilePane}
-              openEntry={(entry) => handleLoadEntry(entry, 'create')}
-            /> : <CreateEditorPane
+            <CreateEditorPane
               m={m}
               compact={compact}
               pageScroll={pageScroll}
@@ -1752,7 +1690,7 @@ export default function App({
             /> : <LibraryPanel
               m={m} lib={lib} compact={compact} pageScroll={pageScroll} showLegacyRecover={showLegacyRecover}
               showEditorPane={showEditorPane}
-              effectiveEditorLayout={effectiveEditorLayout} setEditorLayout={setEditorLayout}
+              effectiveEditorLayout={editorLayout} setEditorLayout={setEditorLayout}
               editingId={editingId} setSaveTitle={setSaveTitle}
               testCasesByPrompt={testCasesByPrompt} evalRuns={evalRuns}
               editingCaseId={editingCaseId} caseFormPromptId={caseFormPromptId}

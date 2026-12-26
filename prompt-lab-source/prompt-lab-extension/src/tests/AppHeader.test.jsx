@@ -93,7 +93,7 @@ describe('AppHeader', () => {
     expect(screen.getByRole('tab', { name: 'Write' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Library' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Compose' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Dual Pane' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Dual Pane' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Build' })).not.toBeInTheDocument();
   });
 

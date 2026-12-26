@@ -89,21 +89,21 @@ const library = page => page.evaluate(() => JSON.parse(localStorage.getItem('pl2
 const session = page => page.evaluate(() => JSON.parse(localStorage.getItem('pl2-session-pl2-session') || '{}'));
 
 for (const width of [1440, 375]) {
-  test(`@production Dual Pane shortcut saves the current draft and version at ${width}`, async ({ page, qa }) => {
+  test(`@production Write shortcut saves the current draft and version at ${width}`, async ({ page, qa }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     await authenticate(page, qa);
-    await page.evaluate(() => { location.hash = '/split/write'; });
-    const editor = page.getByLabel('Dual pane prompt editor');
+    await page.evaluate(() => { location.hash = '/'; });
+    const editor = page.getByTestId('prompt-input');
     const firstBody = 'Production shortcut fixture. Preserve this current draft in Library.';
     await editor.fill(firstBody);
-    await expect(page.locator('.pl-dual-autosave-status')).toHaveText('Draft saved');
+    await expect.poll(async () => (await session(page)).raw).toBe(firstBody);
     expect(await library(page)).toEqual([]);
     await editor.press('Control+s');
     await expect.poll(async () => (await library(page))[0]?.enhanced).toBe(firstBody);
     const first = (await library(page))[0];
     const updatedBody = `${firstBody} Retain the same identity when adding a version.`;
     await editor.fill(updatedBody);
-    await expect(page.locator('.pl-dual-autosave-status')).toHaveText('Draft saved');
+    await expect.poll(async () => (await session(page)).raw).toBe(updatedBody);
     expect((await library(page))[0]).toEqual(first);
     await editor.press('Control+s');
     await expect.poll(async () => (await library(page))[0]?.enhanced).toBe(updatedBody);

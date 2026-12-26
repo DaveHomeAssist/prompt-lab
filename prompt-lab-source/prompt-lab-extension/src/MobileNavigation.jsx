@@ -9,13 +9,11 @@ const ICONS = {
   scratch: 'FileText',
 };
 
-// The phone bar only renders below the dual-pane breakpoint (compact < 720).
-// Dual Pane is marked hideCompact in the navigation registry, so it stays off
-// this bar: six labels at ~8px were unreadable, and the split workspace is
-// not usable at phone width.
+// The phone bar only renders below the compact breakpoint (< 720 px). Keep it
+// at five tabs: six labels at ~8px were unreadable.
 export default function MobileNavigation({ primaryView, workspaceView, openCreateView, openSection, setPrimaryView }) {
   const items = [
-    ...SUBVIEWS.create.filter((item) => !item.hideCompact).map((item) => ({
+    ...SUBVIEWS.create.map((item) => ({
       id: item.id,
       label: item.label,
       icon: ICONS[item.id],

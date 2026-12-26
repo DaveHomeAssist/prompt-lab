@@ -8,7 +8,7 @@ const viewports = [
 ];
 
 const compactNavigationLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
-const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Dual Pane', 'Evaluate', 'Scratch'];
+const primaryWorkspaceLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
 
 const providerPayload = {
   enhanced: 'You are a release verification assistant.\n\nVerify every required surface and report pass or fail with evidence.\n\nAudience: release engineers.',
@@ -156,10 +156,6 @@ async function expectNavigationContract(page, compact) {
 }
 
 async function openWorkspace(page, label, compact) {
-  if (compact && label === 'Dual Pane') {
-    await page.evaluate(() => { window.location.hash = '#/split'; });
-    return;
-  }
   if (compact) {
     await page.getByRole('navigation', { name: 'Primary mobile navigation' })
       .getByRole('button', { name: label, exact: true })
@@ -186,7 +182,7 @@ test.describe('responsive hosted workspaces', () => {
   test.describe.configure({ timeout: 60_000 });
 
   for (const viewport of viewports) {
-    test(`Create, Library, Scratch, and Dual work at ${viewport.width}px`, async ({ page }) => {
+    test(`Create, Library, and Scratch work at ${viewport.width}px`, async ({ page }) => {
       const compact = viewport.width < 720;
       const scratchCompact = viewport.width <= 560;
       const requests = await prepareWorkspace(page, viewport);
@@ -254,23 +250,10 @@ test.describe('responsive hosted workspaces', () => {
         await expectNoHorizontalOverflow(page);
       });
 
-      await test.step('open Dual Pane and exercise its responsive control', async () => {
-        await openWorkspace(page, 'Dual Pane', compact);
-        const promptList = page.getByRole('listbox', { name: 'Library prompts' });
-        await expect(promptList).toBeVisible();
-        await expect(promptList.getByRole('option', { name: /Release verification checklist/ })).toBeVisible();
-        await expect(page.getByTestId('dual-selected-preview').getByRole('heading')).toHaveText('Verify every required surface and report pass or fail with…');
-        if (compact) {
-          await page.getByRole('tablist', { name: 'Dual pane mobile view' }).getByRole('tab', { name: 'Write' }).click();
-          await expect(page.getByRole('textbox', { name: 'Dual pane prompt editor' })).toBeVisible();
-        } else {
-          await expect(page.getByRole('textbox', { name: 'Dual pane prompt editor' })).toBeVisible();
-          const separator = page.getByRole('separator', { name: 'Resize dual panes' });
-          const valueBefore = Number(await separator.getAttribute('aria-valuenow'));
-          await separator.focus();
-          await separator.press('ArrowRight');
-          await expect(separator).toHaveAttribute('aria-valuenow', String(valueBefore + 4));
-        }
+      await test.step('an old Dual Pane link opens Write', async () => {
+        await page.evaluate(() => { window.location.hash = '#/split'; });
+        await expect(page.getByTestId('prompt-input')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/');
         await expectNoHorizontalOverflow(page);
       });
     });

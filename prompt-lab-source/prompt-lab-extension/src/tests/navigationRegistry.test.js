@@ -54,7 +54,6 @@ describe('navigationRegistry', () => {
     expect(deriveTab('runs', 'editor', 'compare')).toBe('abtest');
     expect(deriveTab('runs', 'editor', 'history')).toBe('history');
     expect(deriveTab('create', 'composer', 'history')).toBe('composer');
-    expect(deriveTab('create', 'split', 'history')).toBe('editor');
     expect(deriveTab('create', 'editor', 'history')).toBe('editor');
   });
 
@@ -85,17 +84,10 @@ describe('navigationRegistry', () => {
     expect(resolveSectionState('experiments')).toEqual({ primaryView: 'runs' });
 
     expect(resolveRouteState('/library')).toEqual({ primaryView: 'create', workspaceView: 'library' });
-    expect(resolveRouteState('/split')).toEqual({ primaryView: 'create', workspaceView: 'split' });
-    expect(resolveRouteState('/split/library')).toEqual({
-      primaryView: 'create',
-      workspaceView: 'split',
-      splitPane: 'library',
-    });
-    expect(resolveRouteState('/split/write')).toEqual({
-      primaryView: 'create',
-      workspaceView: 'split',
-      splitPane: 'editor',
-    });
+    // Dual Pane was retired: every saved link to it opens Write.
+    for (const retired of ['/split', '/split/library', '/split/write']) {
+      expect(resolveRouteState(retired)).toEqual({ primaryView: 'create', workspaceView: 'editor', canonical: '/' });
+    }
     expect(resolveRouteState('/compare')).toEqual({ primaryView: 'runs', runsView: 'compare' });
     expect(resolveRouteState('/scratch')).toEqual({ primaryView: 'notebook' });
     expect(resolveRouteState('/pad')).toEqual({ primaryView: 'notebook' });
@@ -107,9 +99,6 @@ describe('navigationRegistry', () => {
 
     expect(stateToRoute('create', 'editor', 'history')).toBe('/');
     expect(stateToRoute('create', 'library', 'history')).toBe('/library');
-    expect(stateToRoute('create', 'split', 'history')).toBe('/split');
-    expect(stateToRoute('create', 'split', 'history', { compact: true, splitPane: 'library' })).toBe('/split/library');
-    expect(stateToRoute('create', 'split', 'history', { compact: true, splitPane: 'editor' })).toBe('/split/write');
     expect(stateToRoute('runs', 'editor', 'compare')).toBe('/compare');
     expect(stateToRoute('notebook', 'editor', 'history')).toBe('/scratch');
   });
@@ -149,14 +138,14 @@ describe('navigationRegistry', () => {
     expect(match.id).toBe('escape');
   });
 
-  it('Alt 1–6 map to the flattened Write through Scratch navigation order', () => {
+  it('Alt plus a number opens each workspace, and Alt+4 stays free after Dual Pane', () => {
     expect(['1', '2', '3', '4', '5', '6'].map((key) => (
       matchShortcut(fakeKeyEvent(key, { alt: true }))?.id
     ))).toEqual([
       'navWrite',
       'navLibrary',
       'navCompose',
-      'navSplit',
+      undefined,
       'navEvaluate',
       'navScratch',
     ]);
@@ -175,7 +164,6 @@ describe('navigationRegistry', () => {
       goEditor: () => { navigated = 'editor'; },
       goLibrary: () => { navigated = 'library'; },
       goBuild: () => { navigated = 'build'; },
-      goSplit: () => { navigated = 'split'; },
       goRuns: () => { navigated = 'runs'; },
       goCompare: () => { navigated = 'compare'; },
       goNotebook: () => { navigated = 'notebook'; },
@@ -186,7 +174,8 @@ describe('navigationRegistry', () => {
       showShortcuts: () => {},
     });
 
-    expect(actions.length).toBe(17);
+    expect(actions.length).toBe(16);
+    expect(actions.some((entry) => /dual pane/i.test(entry.label))).toBe(false);
     expect(actions.some((entry) => entry.label === 'Report a bug')).toBe(true);
 
     // Filter by query

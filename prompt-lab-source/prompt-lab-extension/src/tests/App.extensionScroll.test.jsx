@@ -191,7 +191,6 @@ vi.mock('../lib/navigationRegistry.js', () => ({
       { id: 'editor', label: 'Write' },
       { id: 'library', label: 'Library' },
       { id: 'composer', label: 'Compose' },
-      { id: 'split', label: 'Dual Pane', hideCompact: true },
     ],
     runs: [
       { id: 'history', label: 'History' },

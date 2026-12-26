@@ -23,7 +23,6 @@ export const SUBVIEWS = Object.freeze({
     { id: 'editor', label: 'Write' },
     { id: 'library', label: 'Library' },
     { id: 'composer', label: 'Compose' },
-    { id: 'split', label: 'Dual Pane', hideCompact: true },
   ],
   runs: [
     { id: 'history', label: 'History' },
@@ -66,8 +65,6 @@ export function resolveTabState(nextTab) {
       return { primaryView: 'create', workspaceView: 'editor' };
     case 'composer':
       return { primaryView: 'create', workspaceView: 'composer' };
-    case 'split':
-      return { primaryView: 'create', workspaceView: 'split' };
     case 'abtest':
       return { primaryView: 'runs', runsView: 'compare' };
     case 'history':
@@ -100,9 +97,11 @@ const ROUTE_TO_STATE = Object.freeze({
   '/': { primaryView: 'create', workspaceView: 'editor' },
   '/library': { primaryView: 'create', workspaceView: 'library' },
   '/composer': { primaryView: 'create', workspaceView: 'composer' },
-  '/split': { primaryView: 'create', workspaceView: 'split' },
-  '/split/library': { primaryView: 'create', workspaceView: 'split', splitPane: 'library' },
-  '/split/write': { primaryView: 'create', workspaceView: 'split', splitPane: 'editor' },
+  // Dual Pane was retired (D-017): the panel beside Write covers it. Saved
+  // links open Write, where the shared draft is still in the editor.
+  '/split': { primaryView: 'create', workspaceView: 'editor', canonical: '/' },
+  '/split/library': { primaryView: 'create', workspaceView: 'editor', canonical: '/' },
+  '/split/write': { primaryView: 'create', workspaceView: 'editor', canonical: '/' },
   '/evaluate': { primaryView: 'runs', runsView: 'history' },
   '/compare': { primaryView: 'runs', runsView: 'compare' },
   '/scratch': { primaryView: 'notebook' },
@@ -128,15 +127,11 @@ export function resolveRouteState(pathname) {
 /**
  * Resolve the canonical route for the current navigation state.
  */
-export function stateToRoute(primaryView, workspaceView, runsView, options = {}) {
+export function stateToRoute(primaryView, workspaceView, runsView) {
   if (primaryView === 'notebook') return '/scratch';
   if (primaryView === 'runs') return runsView === 'compare' ? '/compare' : '/evaluate';
   if (workspaceView === 'library') return '/library';
   if (workspaceView === 'composer') return '/composer';
-  if (workspaceView === 'split') {
-    if (options.compact && options.splitPane) return `/split/${options.splitPane === 'library' ? 'library' : 'write'}`;
-    return '/split';
-  }
   return '/';
 }
 
@@ -174,7 +169,7 @@ function openBugReport() {
 export function buildCommandActions(handlers = {}) {
   const {
     enhance, save, saveLabel, clear, newPrompt,
-    goEditor, goLibrary, goBuild, goSplit, goRuns, goCompare, goNotebook,
+    goEditor, goLibrary, goBuild, goRuns, goCompare, goNotebook,
     toggleTheme, exportLib, openSettings, openOptions, showShortcuts,
     manageAccount, signOut, openProfiles, reportBug,
   } = handlers;
@@ -189,7 +184,6 @@ export function buildCommandActions(handlers = {}) {
     { label: 'Go to Evaluate', hint: '', action: goRuns },
     { label: 'Open Compare View', hint: '', action: goCompare },
     { label: 'Open Compose Mode', hint: '', action: goBuild },
-    { label: 'Open Dual Pane', hint: '', action: goSplit },
     { label: 'Open Scratch', hint: '', action: goNotebook },
     { label: 'Toggle Light / Dark', hint: '', action: toggleTheme },
     { label: 'Export Library', hint: '', action: exportLib },

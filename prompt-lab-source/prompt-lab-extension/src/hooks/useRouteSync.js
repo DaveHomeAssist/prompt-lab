@@ -11,9 +11,8 @@ import { resolveRouteState, stateToRoute } from '../lib/navigationRegistry.js';
  *   /              → create / editor
  *   /library       → create / library
  *   /composer      → create / composer
- *   /split         → create / dual pane
- *   /split/write   → create / dual pane, compact, editor pane
- *   /split/library → create / dual pane, compact, library pane
+ *   /split, /split/write, /split/library
+ *                  → create / editor (retired Dual Pane links; settle on /)
  *   /evaluate      → runs / history
  *   /compare       → runs / compare
  *   /scratch       → notebook (canonical)
@@ -31,8 +30,6 @@ export default function useRouteSync({
   primaryView, setPrimaryView,
   workspaceView, setWorkspaceView,
   runsView, setRunsView,
-  splitPane, setSplitPane,
-  compact = false,
   preserveSharedHash = false,
   preserveSharedHashRef = null,
   onUnknownRoute,
@@ -49,7 +46,7 @@ export default function useRouteSync({
   const onRouteResultTabRef = useRef(onRouteResultTab);
   useEffect(() => { onRouteResultTabRef.current = onRouteResultTab; }, [onRouteResultTab]);
   const currentRouteRef = useRef('/');
-  currentRouteRef.current = stateToRoute(primaryView, workspaceView, runsView, { compact, splitPane });
+  currentRouteRef.current = stateToRoute(primaryView, workspaceView, runsView);
   // L-2 loop guard: remembers the pathname we already recovered from so an
   // unresolvable route can never trigger more than one redirect attempt.
   const recoveredFromRef = useRef(null);
@@ -97,7 +94,6 @@ export default function useRouteSync({
     if (mapping.primaryView) setPrimaryView(mapping.primaryView);
     if (mapping.workspaceView) setWorkspaceView(mapping.workspaceView);
     if (mapping.runsView) setRunsView(mapping.runsView);
-    if (mapping.splitPane && typeof setSplitPane === 'function') setSplitPane(mapping.splitPane);
     if (mapping.resultTab && typeof onRouteResultTabRef.current === 'function') {
       onRouteResultTabRef.current(mapping.resultTab);
     }
@@ -110,17 +106,17 @@ export default function useRouteSync({
 
     // Allow the state update to settle before re-enabling URL push
     requestAnimationFrame(() => { suppressPush.current = false; });
-  }, [location.pathname, preserveSharedHash, setPrimaryView, setWorkspaceView, setRunsView, setSplitPane]);
+  }, [location.pathname, preserveSharedHash, setPrimaryView, setWorkspaceView, setRunsView]);
 
   // State → URL: when nav state changes, update the URL
   useEffect(() => {
     if (suppressPush.current || preserveSharedHash || preserveSharedHashRef?.current) return;
 
-    const target = stateToRoute(primaryView, workspaceView, runsView, { compact, splitPane });
+    const target = stateToRoute(primaryView, workspaceView, runsView);
     if (target !== location.pathname) {
       navigate(target);
     }
-  }, [primaryView, workspaceView, runsView, splitPane, compact, navigate, location.pathname, preserveSharedHash]);
+  }, [primaryView, workspaceView, runsView, navigate, location.pathname, preserveSharedHash]);
 
   return { replaceRoute };
 }

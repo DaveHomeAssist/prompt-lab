@@ -8,7 +8,7 @@ import { decodePackShare } from '../lib/packExport.js';
 import { importPresetPack } from '../lib/presetImport.js';
 import { linkEvalRunToPrompt } from '../experimentStore.js';
 import { createSaveReceipt } from '../lib/promptLifecycle.js';
-import { normalizeResultMeta } from '../lib/enhancementResult.js';
+import { normalizeResultMeta, savedResult } from '../lib/enhancementResult.js';
 import { normalizeFollowUpOrigin } from '../lib/followUpProvenance.js';
 import { linkScratchNoteToPrompt } from '../lib/sourceLink.js';
 import { profileSaveStamp } from '../lib/projectProfiles.js';
@@ -172,11 +172,12 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     clearPersistenceState();
     setLastSaveReceipt(null);
     setTab('editor');
+    const result = savedResult({ ...normalized, raw: normalized.original });
     setRaw(normalized.original);
-    setEnhanced(normalized.enhanced);
+    setEnhanced(result.enhanced);
     setVariants(normalized.variants || []);
     setNotes(normalized.notes || '');
-    setResultMeta?.(normalized.resultMeta || null);
+    setResultMeta?.(result.resultMeta);
     setSaveTags(normalized.tags || []);
     setSaveTitle(normalized.title || '');
     setSourceNoteId(normalized.sourceNoteId || '');
@@ -276,11 +277,12 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
       setEditingId(normalized.id);
       setEditingVersionId(normalized.currentVersionId);
       setFollowUpOrigin(normalized.metadata?.followUpOrigin);
+      const result = savedResult({ ...normalized, raw: normalized.original });
       setRaw(normalized.original);
-      setEnhanced(normalized.enhanced);
+      setEnhanced(result.enhanced);
       setVariants(normalized.variants || []);
       setNotes(normalized.notes || '');
-      setResultMeta?.(normalized.resultMeta || null);
+      setResultMeta?.(result.resultMeta);
       setSaveTags(normalized.tags || []);
       setSaveTitle(normalized.title);
       setSaveCollection(normalized.collection || '');
@@ -462,11 +464,12 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
     activeEntryRef.current = restoredEntry;
     setEditingId(restoredEntry.id);
     setEditingVersionId(restoredEntry.currentVersionId);
+    const result = savedResult({ ...restoredEntry, raw: restoredEntry.original });
     setRaw(restoredEntry.original);
-    setEnhanced(restoredEntry.enhanced);
+    setEnhanced(result.enhanced);
     setVariants(restoredEntry.variants || []);
     setNotes(restoredEntry.notes || '');
-    setResultMeta?.(restoredEntry.resultMeta || null);
+    setResultMeta?.(result.resultMeta);
     setSaveTitle(restoredEntry.title || '');
     setSaveTags(restoredEntry.tags || []);
     setSaveCollection(restoredEntry.collection || '');
@@ -517,7 +520,7 @@ export default function usePersistenceFlow({ ui, lib, editor, profileSendRef }) 
       : (contentSource?.resultMeta ?? resultMeta);
     const result = normalizeResultMeta(resultMetaValue, { enhanced: contentSource?.enhanced ?? enhanced, variants: variantsValue });
     const candidate = result.candidates.find(item => item.id === result.selectedCandidateId);
-    // A split-pane draft save can write different text from the reviewed result.
+    // A save can write different text from the reviewed result.
     // Capture the actual request before awaiting storage, never the later editor.
     const resultSnapshot = enhancedValue && enhancedValue === candidate?.content ? {
       raw: originalValue, content: enhancedValue, candidateId: candidate.id,

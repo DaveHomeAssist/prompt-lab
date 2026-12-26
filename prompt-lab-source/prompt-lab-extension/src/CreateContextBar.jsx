@@ -62,7 +62,7 @@ export function describeEditingContext({
  * Always says whether Create holds a new draft or a saved prompt, which folder
  * it belongs to, whether anything is unsaved, and what Save will do. New Prompt
  * lives in the shared header so this context
- * stays consistent in Write and Dual Pane without another reset control.
+ * stays consistent without another reset control.
  */
 // Opens the panel beside Write on one of its tabs (Scratch or Prompts).
 function SidePanelToggle({ m, panel, label, icon, accentBadgeClass }) {

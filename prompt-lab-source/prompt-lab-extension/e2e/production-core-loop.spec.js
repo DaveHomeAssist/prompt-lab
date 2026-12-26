@@ -42,7 +42,7 @@ function reportPhase(phase) {
 // Mirrors prompt-lab-web/tests/app/layout-invariant.spec.js, but against the
 // real signed-in production app. That local spec proves the shell in a dev
 // build; only this proves what users actually get on promptlab.tools.
-const LAYOUT_ROUTES = ['#/', '#/library', '#/composer', '#/split', '#/evaluate', '#/compare', '#/scratch'];
+const LAYOUT_ROUTES = ['#/', '#/library', '#/composer', '#/evaluate', '#/compare', '#/scratch'];
 const LAYOUT_VIEWPORTS = [
   { width: 768, height: 900 },
   { width: 1440, height: 900 },
