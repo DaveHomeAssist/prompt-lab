@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { prepareBugReport, buildGithubIssueUrl, BUG_REPORT_LIMITS } from '../shared/bugReportText.js';
@@ -10,10 +11,27 @@ const routeUrl = pathToFileURL(path.join(sourceDir, 'api', 'bug-report.js')).hre
 const FAKE_KEY = 'sk-ant-api03-FAKEKEYONLY0001';
 const TOKEN = 'test-bug-report-token';
 
-const { default: handler, resetBugReportLimiter, RATE_LIMIT } = await import(routeUrl);
+const {
+  default: handler, resetBugReportLimiter, RATE_LIMIT, ACCOUNT_DAILY_LIMIT, GLOBAL_DAILY_LIMIT,
+} = await import(routeUrl);
 
-function request(body, { origin = 'https://promptlab.tools', method = 'POST', ip = '203.0.113.10' } = {}) {
+const ISSUER = 'https://clerk.bug-report.example.test';
+const KV_URL = 'https://kv.bug-report.example.test';
+const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...keys.publicKey.export({ format: 'jwk' }), kid: 'bug-report-test', alg: 'RS256' };
+
+function session(sub = 'user_reporter', claims = {}, privateKey = keys.privateKey) {
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const input = `${encode({ alg: 'RS256', typ: 'JWT', kid: jwk.kid })}.${encode({
+    sub, sid: `sess_${sub}`, iss: ISSUER, azp: 'https://promptlab.tools', iat: now, nbf: now - 1, exp: now + 300, ...claims,
+  })}`;
+  return `__session=${input}.${sign('RSA-SHA256', Buffer.from(input), privateKey).toString('base64url')}`;
+}
+
+function request(body, { origin = 'https://promptlab.tools', method = 'POST', ip = '203.0.113.10', cookie = session() } = {}) {
   const headers = { Origin: origin, 'X-Forwarded-For': ip };
+  if (cookie) headers.Cookie = cookie;
   const init = { method, headers };
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
     headers['Content-Type'] = 'application/json';
@@ -37,20 +55,106 @@ function validBody(overrides = {}) {
   };
 }
 
-async function withToken(run) {
-  const previous = process.env.GITHUB_BUG_REPORT_TOKEN;
+// Runs with the GitHub token set, a Clerk key set and a counter store in
+// memory. A test replaces only the GitHub reply, through `github`.
+async function withToken(run, { kv = 'up' } = {}) {
+  const env = {
+    GITHUB_BUG_REPORT_TOKEN: TOKEN,
+    CLERK_JWT_ISSUER: ISSUER,
+    CLERK_AUTHORIZED_PARTIES: undefined,
+    CLERK_JWT_AUDIENCE: undefined,
+    KV_REST_API_URL: kv === 'none' ? undefined : KV_URL,
+    KV_REST_API_TOKEN: kv === 'none' ? undefined : 'kv-placeholder',
+    UPSTASH_REDIS_REST_URL: undefined,
+    UPSTASH_REDIS_REST_TOKEN: undefined,
+  };
+  const previous = Object.fromEntries(Object.keys(env).map((name) => [name, process.env[name]]));
+  const apply = (values) => {
+    for (const [name, value] of Object.entries(values)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  };
   const previousFetch = globalThis.fetch;
-  process.env.GITHUB_BUG_REPORT_TOKEN = TOKEN;
+  const counters = new Map();
+  const services = { counters, github: async () => { throw new Error('GitHub should not be called'); } };
+  apply(env);
   resetBugReportLimiter();
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    if (target === `${ISSUER}/.well-known/jwks.json`) return Response.json({ keys: [jwk] });
+    if (target.startsWith(KV_URL)) {
+      if (kv === 'down') return new Response('{}', { status: 500 });
+      const [command, , count, account, total, accountLimit, totalLimit] = JSON.parse(init.body);
+      assert.deepEqual([command, count], ['EVAL', 2]);
+      const used = (key) => counters.get(key) || 0;
+      if (used(account) >= accountLimit) return Response.json({ result: 1 });
+      if (used(total) >= totalLimit) return Response.json({ result: 2 });
+      for (const key of [account, total]) counters.set(key, used(key) + 1);
+      return Response.json({ result: 0 });
+    }
+    return services.github(target, init);
+  };
   try {
-    return await run();
+    return await run(services);
   } finally {
-    if (typeof previous === 'undefined') delete process.env.GITHUB_BUG_REPORT_TOKEN;
-    else process.env.GITHUB_BUG_REPORT_TOKEN = previous;
+    apply(previous);
     globalThis.fetch = previousFetch;
     resetBugReportLimiter();
   }
 }
+
+const issueCreated = (number = 7) => new Response(JSON.stringify({
+  html_url: `https://github.com/DaveHomeAssist/prompt-lab/issues/${number}`, number,
+}), { status: 201, headers: { 'Content-Type': 'application/json' } });
+
+test('a report without a verified session never uses the GitHub token', async () => {
+  await withToken(async (services) => {
+    const forged = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+    const cookies = [
+      '', '__session=malformed', session('user_reporter', { exp: 1 }), session('user_reporter', {}, forged),
+      session('user_reporter', { azp: 'https://evil.example' }),
+    ];
+    for (const [index, cookie] of cookies.entries()) {
+      const response = await handler(request(validBody(), { cookie, ip: `203.0.113.${100 + index}` }));
+      assert.equal(response.status, 401);
+      assert.equal((await response.json()).fallback, true, 'the app opens the prefilled GitHub form instead');
+    }
+    services.github = async () => issueCreated();
+    assert.equal((await handler(request(validBody()))).status, 201);
+  });
+});
+
+test('daily caps hold for one account across addresses, and for all accounts together', async () => {
+  await withToken(async (services) => {
+    let issues = 0;
+    services.github = async () => { issues += 1; return issueCreated(); };
+    let address = 0;
+    const post = (sub) => {
+      address += 1;
+      return handler(request(validBody(), { cookie: session(sub), ip: `198.51.100.${address}` }));
+    };
+    for (let i = 0; i < ACCOUNT_DAILY_LIMIT; i += 1) assert.equal((await post('user_a')).status, 201);
+    const capped = await post('user_a');
+    assert.equal(capped.status, 429);
+    assert.equal((await capped.json()).fallback, true);
+    assert.equal((await post('user_b')).status, 201);
+    while (issues < GLOBAL_DAILY_LIMIT) assert.equal((await post(`user_${issues}`)).status, 201);
+    assert.equal((await post('user_last')).status, 429);
+    assert.equal(issues, GLOBAL_DAILY_LIMIT);
+    assert.equal([...services.counters.keys()].some((key) => key.includes('user_a')), false, 'account ids stay out of the store');
+  });
+});
+
+test('no issue is created when the shared counter is missing or failing', async () => {
+  for (const kv of ['none', 'down']) {
+    await withToken(async () => {
+      const response = await handler(request(validBody()));
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).fallback, true);
+    }, { kv });
+  }
+});
 
 test('redacts secrets in the report and keeps a contact email', () => {
   const report = prepareBugReport({
@@ -83,10 +187,10 @@ test('the server redacts everything the app redacts', async () => {
 });
 
 test('a labelled secret never reaches the public issue', async () => {
-  await withToken(async () => {
+  await withToken(async (services) => {
     const secret = 'Zq8FAKE4FAKE0vR2xx';
     let sent = '';
-    globalThis.fetch = async (_url, init) => {
+    services.github = async (_url, init) => {
       sent = init.body;
       return new Response(JSON.stringify({ number: 1, html_url: 'https://github.com/DaveHomeAssist/prompt-lab/issues/1' }), { status: 201 });
     };
@@ -124,8 +228,8 @@ test('fallback issue URL omits prompt text unless the reporter opted in', () => 
 });
 
 test('rejects a missing summary, a bad email, a foreign origin, and a huge body', async () => {
-  await withToken(async () => {
-    globalThis.fetch = async () => { throw new Error('GitHub should not be called'); };
+  await withToken(async (services) => {
+    services.github = async () => { throw new Error('GitHub should not be called'); };
     const missing = await handler(request(validBody({ summary: '   ' })));
     assert.equal(missing.status, 400);
     assert.match((await missing.json()).error, /summary/i);
@@ -171,9 +275,9 @@ test('honeypot and unconfigured token do not create an issue', async () => {
 });
 
 test('creates a labeled issue and falls back when GitHub fails', async () => {
-  await withToken(async () => {
+  await withToken(async (services) => {
     const seen = [];
-    globalThis.fetch = async (url, init) => {
+    services.github = async (url, init) => {
       seen.push({ url, init });
       return new Response(JSON.stringify({
         html_url: 'https://github.com/DaveHomeAssist/prompt-lab/issues/42',
@@ -199,7 +303,7 @@ test('creates a labeled issue and falls back when GitHub fails', async () => {
     assert.match(sent.body, /library-body/);
     assert.equal(seen[0].init.headers.Authorization, `Bearer ${TOKEN}`);
 
-    globalThis.fetch = async () => new Response(JSON.stringify({ message: 'nope' }), { status: 500 });
+    services.github = async () => new Response(JSON.stringify({ message: 'nope' }), { status: 500 });
     const failed = await handler(request(validBody(), { ip: '203.0.113.12' }));
     assert.equal(failed.status, 502);
     assert.equal((await failed.json()).fallback, true);
@@ -207,8 +311,8 @@ test('creates a labeled issue and falls back when GitHub fails', async () => {
 });
 
 test('rate limits repeated reports from one address', async () => {
-  await withToken(async () => {
-    globalThis.fetch = async () => new Response(JSON.stringify({
+  await withToken(async (services) => {
+    services.github = async () => new Response(JSON.stringify({
       html_url: 'https://github.com/DaveHomeAssist/prompt-lab/issues/7',
       number: 7,
     }), { status: 201 });
@@ -270,8 +374,8 @@ test('the server accepts the largest report the form can prepare', async () => {
 });
 
 test('allows the desktop webview origin and answers preflight', async () => {
-  await withToken(async () => {
-    globalThis.fetch = async () => new Response('{}', { status: 201, headers: { 'Content-Type': 'application/json' } });
+  await withToken(async (services) => {
+    services.github = async () => new Response('{}', { status: 201, headers: { 'Content-Type': 'application/json' } });
     const posted = await handler(request(validBody(), { origin: 'tauri://localhost', ip: '203.0.113.60' }));
     assert.equal(posted.status, 201);
     assert.equal(posted.headers.get('Access-Control-Allow-Origin'), 'tauri://localhost');

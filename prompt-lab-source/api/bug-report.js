@@ -8,10 +8,15 @@
 // token is absent the route returns 503 with fallback: true and the client
 // opens a prefilled GitHub issue form instead.
 //
+// Only a signed-in web account may use that token, within daily caps held in the
+// shared store. Everyone else (signed out, desktop, extension, over a cap, or
+// the store unavailable) also gets fallback: true, so no one can file issues
+// under the service's name anonymously.
+//
 // Text is redacted from shared/pii-patterns.json before it is sent to GitHub.
 // Prompt text and library contents are dropped unless includeSensitive is true.
-// The Privacy page does not yet describe this form.
 
+import { createHash } from 'node:crypto';
 import { fetchWithTimeout } from './_lib/runtimeSafety.js';
 import {
   corsHeadersForRequest,
@@ -24,12 +29,17 @@ import {
   prepareBugReport,
   validatePreparedBugReport,
 } from '../shared/bugReportText.js';
+import { readHostedAccount } from './_lib/clerkJwtVerifier.js';
+import { hasKv, kvJsonCommand, readKvConfig } from './_lib/kvStore.js';
 import { redactWithPatternCatalog } from './_lib/patternCatalogRedaction.js';
 
 export const GITHUB_REPO = 'DaveHomeAssist/prompt-lab';
 export const GITHUB_BUG_LABEL = 'bug-report';
 export const RATE_LIMIT = 5;
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
+export const ACCOUNT_DAILY_LIMIT = 10;
+export const GLOBAL_DAILY_LIMIT = 50;
+const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 const TAURI_ORIGINS = new Set(['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost']);
 const ipHits = new Map();
 
@@ -89,6 +99,34 @@ function isRateLimited(ip, now = Date.now()) {
     }
   }
   return entry.count > RATE_LIMIT;
+}
+
+// Both caps are checked before either counter moves, so a refused report does
+// not use up anyone else's share. Returns 0 (counted), 1 (account) or 2 (all).
+const DAILY_CAP_SCRIPT = `
+if tonumber(redis.call('GET', KEYS[1]) or '0') >= tonumber(ARGV[1]) then return 1 end
+if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[2]) then return 2 end
+for _, key in ipairs(KEYS) do
+  redis.call('INCR', key)
+  redis.call('EXPIRE', key, ARGV[3])
+end
+return 0
+`;
+
+/** Counts one report. Throws when the shared store cannot answer. */
+async function overDailyCap(userId, now = Date.now()) {
+  const config = readKvConfig();
+  if (!hasKv(config)) throw new Error('Bug report counter is not configured.');
+  const day = new Date(now).toISOString().slice(0, 10);
+  const account = createHash('sha256').update(userId).digest('hex').slice(0, 32);
+  const { ok, payload } = await kvJsonCommand(config, [
+    'EVAL', DAILY_CAP_SCRIPT, 2,
+    `promptlab:bug-report:${day}:account:${account}`, `promptlab:bug-report:${day}:all`,
+    ACCOUNT_DAILY_LIMIT, GLOBAL_DAILY_LIMIT, COUNTER_TTL_SECONDS,
+  ]);
+  const result = payload?.result;
+  if (!ok || ![0, 1, 2].includes(result)) throw new Error('Bug report counter is unavailable.');
+  return result !== 0;
 }
 
 function githubIssueUrl(data) {
@@ -173,6 +211,19 @@ export default async function handler(request) {
       fallback: true,
       configured: false,
     }, 503);
+  }
+
+  const account = await readHostedAccount(request);
+  if (!account) {
+    return json(request, { error: 'Sign in to send a report from the app.', fallback: true }, 401);
+  }
+  try {
+    if (await overDailyCap(account.userId)) {
+      return json(request, { error: 'Too many bug reports today.', fallback: true }, 429);
+    }
+  } catch (error) {
+    console.warn(`[bug-report] ${error.message}`);
+    return json(request, { error: 'Bug reporting is unavailable.', fallback: true }, 503);
   }
 
   try {

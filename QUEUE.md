@@ -518,14 +518,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Synthetic supported keys trigger preflight while ordinary text passes.
   - `notes:` Priority P2. See Notion prompt-lab/Q-054 for Daybreak details. Done Dec 26 with Q-049: `sk-or-` keys are caught, and the prose cases still pass.
 
-- [ ] **Q-055** — Prevent unauthorized GitHub issue creation
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-055** — Prevent unauthorized GitHub issue creation
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T05:04:22-05:00`
+  - `lease_until:` `2026-12-26T07:04:22-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Anonymous submissions cannot create issues using service credentials. Test the authorized flow.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-055 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-055 for Daybreak details. Done Dec 26: only a verified web session may use the GitHub token, 10 reports per account and 50 in total a day in the shared store. Everyone else gets the prefilled GitHub form.
 
 - [x] **Q-056** — Isolate first sync during account changes
   - `status:` `done`
