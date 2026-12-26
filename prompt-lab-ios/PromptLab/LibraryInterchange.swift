@@ -36,6 +36,7 @@ struct LibraryImportPreview: Equatable {
 
 enum LibraryInterchangeError: LocalizedError, Equatable {
     case unreadableDocument
+    case fileTooLarge(Int)
     case invalidRoot
     case missingLibrary
     case invalidEntry(Int)
@@ -47,6 +48,8 @@ enum LibraryInterchangeError: LocalizedError, Equatable {
         switch self {
         case .unreadableDocument:
             "The selected file could not be read."
+        case let .fileTooLarge(limit):
+            "The selected file is too large. The limit is \(limit / 1_048_576) MB."
         case .invalidRoot:
             "The selected file is not valid Prompt Lab JSON."
         case .missingLibrary:
@@ -65,6 +68,22 @@ enum LibraryInterchangeError: LocalizedError, Equatable {
 
 @MainActor
 enum LibraryInterchange {
+    static let maxImportBytes = 50 * 1_048_576
+
+    /// Reads a chosen file without loading more than the limit into memory.
+    /// The size on disk is checked first. The read is bounded too, because some
+    /// file providers do not report a size.
+    static func readFile(at url: URL, limit: Int = maxImportBytes) throws -> Data {
+        if let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > limit {
+            throw LibraryInterchangeError.fileTooLarge(limit)
+        }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        guard data.count <= limit else { throw LibraryInterchangeError.fileTooLarge(limit) }
+        return data
+    }
+
     static func previewData(_ data: Data) throws -> LibraryImportPreview {
         let decoded = try decode(data)
         return LibraryImportPreview(
