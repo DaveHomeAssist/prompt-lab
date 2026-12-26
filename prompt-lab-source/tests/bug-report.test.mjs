@@ -72,6 +72,34 @@ test('redacts secrets in the report and keeps a contact email', () => {
   assert.equal(prepareBugReport({ ...report, includeSensitive: false, prompt: 'hidden-prompt' }, redactWithPatternCatalog).attachment, null);
 });
 
+test('the server redacts everything the app redacts', async () => {
+  const { SECRET_REDACTION_CASES, PROSE_KEPT_CASES } = await import('../prompt-lab-extension/src/__tests__/secretRedactionCases.js');
+  for (const [name, input, expected, secret] of SECRET_REDACTION_CASES) {
+    const output = redactWithPatternCatalog(input);
+    assert.equal(output.includes(secret), false, name);
+    assert.equal(output, expected, name);
+  }
+  for (const text of PROSE_KEPT_CASES) assert.equal(redactWithPatternCatalog(text), text);
+});
+
+test('a labelled secret never reaches the public issue', async () => {
+  await withToken(async () => {
+    const secret = 'Zq8FAKE4FAKE0vR2xx';
+    let sent = '';
+    globalThis.fetch = async (_url, init) => {
+      sent = init.body;
+      return new Response(JSON.stringify({ number: 1, html_url: 'https://github.com/DaveHomeAssist/prompt-lab/issues/1' }), { status: 201 });
+    };
+    const response = await handler(request(validBody({
+      summary: `Login fails, my api key is ${secret}`,
+      steps: `{"password": "${secret}"}\npostgres://app:${secret}@db.internal/app\nMY_PASSWORD=${secret}`,
+    })));
+    assert.equal(response.status, 201);
+    assert.ok(sent.length > 0);
+    assert.equal(sent.includes(secret), false);
+  });
+});
+
 test('fallback issue URL omits prompt text unless the reporter opted in', () => {
   const hidden = buildGithubIssueUrl(prepareBugReport({
     summary: 'Dialog closes early',

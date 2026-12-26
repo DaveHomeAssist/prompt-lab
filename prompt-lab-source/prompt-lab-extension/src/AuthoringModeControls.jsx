@@ -8,7 +8,17 @@ import { structureSystemPrompt } from './lib/systemPromptAuthoring.js';
 import { extractGenericTemplate } from './lib/templateExtract.js';
 import { parsePromptVariables } from './lib/promptVariables.js';
 import { scanForPII } from './lib/piiEngine.js';
-const CREDENTIAL_TYPES = new Set(['api_key', 'bearer_token', 'secret_value', 'credit_card', 'ssn']);
+
+const CREDENTIAL_TYPES = new Set([
+  'api_key',
+  'bearer_token',
+  'secret_value',
+  'labeled_secret',
+  'possible_secret',
+  'basic_auth',
+  'credit_card',
+  'ssn',
+]);
 
 function reviewFindings(text, kind) {
   const findings = scanForPII(text).findings;

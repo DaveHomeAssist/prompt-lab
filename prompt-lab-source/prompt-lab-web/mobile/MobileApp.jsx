@@ -8,7 +8,9 @@ import {
   tabMeta,
   uid,
 } from './mobileState.js';
-import { generateCopyReadyPrompt } from './mobileProvider.js';
+import { buildCopyReadyPromptPayload, generateCopyReadyPrompt } from './mobileProvider.js';
+import useDialogA11y from '../../prompt-lab-extension/src/hooks/useDialogA11y.js';
+import useSensitivePreflight from '../../prompt-lab-extension/src/hooks/useSensitivePreflight.js';
 
 function composerInputPatch(composerText, extra = {}) {
   return {
@@ -28,6 +30,9 @@ export default function MobileApp() {
   const [showComposerClearConfirmation, setShowComposerClearConfirmation] = useState(false);
   const [composerRecovery, setComposerRecovery] = useState(null);
   const providerAbortRef = useRef(null);
+  const preflight = useSensitivePreflight();
+  const composerTextRef = useRef(state.composerText);
+  composerTextRef.current = state.composerText;
   const toastTimer = useRef(null);
   const voiceTimer = useRef(null);
   const feedbackTimer = useRef(null);
@@ -88,6 +93,23 @@ export default function MobileApp() {
     notify('Composer restored.', 'success', 'composer');
   };
 
+  // Checks the exact request that would be sent, and sends only what comes back.
+  const runPrompt = () => {
+    const text = state.composerText.trim();
+    if (!text) {
+      notify('Write a prompt first', 'error', 'composer');
+      return;
+    }
+    const send = (payload) => sendPrompt(payload, setState, providerAbortRef, notify);
+    const { payload } = preflight.review({
+      payload: buildCopyReadyPromptPayload(text),
+      scope: 'mobile-run',
+      isCurrent: () => composerTextRef.current.trim() === text,
+      resume: send,
+    });
+    if (payload) send(payload);
+  };
+
   const activeTitle = state.detailPromptId ? 'Prompt' : state.detailPadId ? 'Pad entry' : tabMeta[state.activeTab].title;
   const activeSubtitle = state.detailPromptId
     ? 'Enhanced, original, and reuse'
@@ -112,7 +134,7 @@ export default function MobileApp() {
             setState={setState}
             notify={notify}
             feedback={feedback}
-            runPrompt={() => runPrompt(state, setState, providerAbortRef, notify)}
+            runPrompt={runPrompt}
             enhancePrompt={() => enhancePrompt(state, patch, notify)}
             requestComposerClear={requestComposerClear}
           />
@@ -124,6 +146,14 @@ export default function MobileApp() {
           <ConfirmComposerClear
             onCancel={() => setShowComposerClearConfirmation(false)}
             onConfirm={confirmComposerClear}
+          />
+        )}
+        {preflight.piiWarning && (
+          <SensitiveDataDialog
+            matches={preflight.piiWarning.matches}
+            onRedact={preflight.piiRedactAndSend}
+            onSend={preflight.piiSendAnyway}
+            onCancel={preflight.piiCancel}
           />
         )}
         {composerRecovery && (
@@ -405,6 +435,35 @@ function ConfirmComposerClear({ onCancel, onConfirm }) {
   );
 }
 
+function SensitiveDataDialog({ matches, onRedact, onSend, onCancel }) {
+  const redactRef = useRef(null);
+  const dialogRef = useDialogA11y({ onClose: onCancel, initialFocusRef: redactRef });
+  // The request repeats the source, so one item can match more than once.
+  const items = [...new Map(matches.map((match) => [`${match.type}:${match.snippet}`, match])).values()];
+
+  return (
+    <div className="confirm-backdrop">
+      <div ref={dialogRef} className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="sensitive-title" aria-describedby="sensitive-description" tabIndex={-1}>
+        <h2 id="sensitive-title">Sensitive data found</h2>
+        <p id="sensitive-description">Nothing has been sent. Redact these items, send the prompt unchanged, or cancel.</p>
+        <ul className="sensitive-items" aria-label="Detected sensitive items">
+          {items.map((match) => (
+            <li key={match.id}>
+              <strong>{match.type.replaceAll('_', ' ')}</strong>
+              <span>{match.snippet.length > 32 ? `${match.snippet.slice(0, 8)}...${match.snippet.slice(-6)}` : match.snippet}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="confirm-actions sensitive-actions">
+          <button ref={redactRef} className="primary-btn" type="button" onClick={onRedact}>Redact and send</button>
+          <button className="danger-btn" type="button" onClick={onSend}>Send anyway</button>
+          <button className="quiet-btn" type="button" onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PadList({ state, patch, setState }) {
   const createPad = () => {
     const pad = { id: uid('n'), title: 'Untitled note', updated: 'Just now', body: '' };
@@ -649,19 +708,14 @@ function enhancePrompt(state, patch, notify) {
   notify('Prompt refined', 'success', 'composer');
 }
 
-async function runPrompt(state, setState, providerAbortRef, notify) {
-  const text = state.composerText.trim();
-  if (!text) {
-    notify('Write a prompt first', 'error', 'composer');
-    return;
-  }
+async function sendPrompt(payload, setState, providerAbortRef, notify) {
   providerAbortRef.current?.abort();
   const abortController = new AbortController();
   providerAbortRef.current = abortController;
   setState((prev) => ({ ...prev, output: '', streaming: true, lastComposerAction: 'run' }));
 
   try {
-    const result = await generateCopyReadyPrompt(text, {
+    const result = await generateCopyReadyPrompt(payload, {
       signal: abortController.signal,
       onChunk: (fullText) => {
         setState((prev) => ({

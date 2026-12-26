@@ -1,6 +1,6 @@
 // Field limits and the GitHub issue text. Redaction is injected by the caller:
 // the browser passes piiEngine.redactText (which compiles shared/pii-patterns.json),
-// and the API passes the same catalog through api/_lib/patternCatalogRedaction.js.
+// and the API runs the same engine through api/_lib/patternCatalogRedaction.js.
 // This module must not import piiEngine.js. That file's JSON import uses
 // `with { type: 'json' }`, which the Vercel edge compiler cannot parse, and
 // importing it here would pull that syntax into /api/bug-report.

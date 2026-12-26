@@ -24,22 +24,7 @@ export function hashText(text) {
   return `h_${(hash >>> 0).toString(16)}`;
 }
 
-export function luhnPasses(digits) {
-  const clean = String(digits || '').replace(/\D/g, '');
-  if (clean.length < 13 || clean.length > 19) return false;
-  let sum = 0;
-  let shouldDouble = false;
-  for (let i = clean.length - 1; i >= 0; i -= 1) {
-    let n = Number(clean[i]);
-    if (shouldDouble) {
-      n *= 2;
-      if (n > 9) n -= 9;
-    }
-    sum += n;
-    shouldDouble = !shouldDouble;
-  }
-  return sum % 10 === 0;
-}
+export { luhnPasses } from '../../../shared/piiEngineCore.js';
 
 export function normalizeVariant(variant) {
   return {

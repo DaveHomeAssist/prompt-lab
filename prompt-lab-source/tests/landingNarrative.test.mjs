@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patterns as piiPatterns } from '../prompt-lab-extension/src/lib/piiEngine.js';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const sourceDir = resolve(testDir, '..');
@@ -156,14 +157,25 @@ test('product window and sample only show real generation choices', () => {
 });
 
 test('sensitive data claims match the scanner and never promise name detection', () => {
-  const engine = readFileSync(new URL('../prompt-lab-extension/src/lib/piiEngine.js', import.meta.url), 'utf8');
-  const patternsBlock = engine.match(/export const patterns = Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1] || '';
-  const detectorCount = [...patternsBlock.matchAll(/^ {2}\w+: Object\.freeze\(/gm)].length;
-  assert.ok(detectorCount >= 8, 'piiEngine patterns should be readable');
-  assert.doesNotMatch(patternsBlock, /\bname\b/i, 'the engine gained a name detector; update the landing claim');
+  const claimFor = {
+    ssn: 'US Social Security numbers',
+    credit_card: 'Payment card numbers',
+    email: 'Email addresses',
+    phone: 'Phone numbers',
+    ip: 'IPv4 addresses',
+    api_key: 'API keys',
+    bearer_token: 'Bearer tokens',
+    secret_value: 'Passwords and secrets',
+    labeled_secret: 'Passwords and secrets',
+    possible_secret: 'Passwords and secrets',
+    basic_auth: 'Passwords and secrets',
+  };
+  const detectors = Object.keys(piiPatterns);
+  assert.deepEqual([...detectors].sort(), Object.keys(claimFor).sort(), 'the detectors changed; check the landing claim');
 
-  const listed = landingHtml.match(/<ul class="safety-types">([\s\S]*?)<\/ul>/)?.[1] || '';
-  assert.equal([...listed.matchAll(/<li>/g)].length, detectorCount, 'list each built-in detector once');
+  const list = landingHtml.match(/<ul class="safety-types">([\s\S]*?)<\/ul>/)?.[1] || '';
+  const listed = [...list.matchAll(/<li>([^<]+)<\/li>/g)].map((match) => match[1]);
+  assert.deepEqual([...listed].sort(), [...new Set(Object.values(claimFor))].sort(), 'list each kind of detector once');
   expectLandingToMatch(/does not (?:recognise|recognize|detect) names/i);
   expectLandingNotToMatch(/redaction of names|(?<!not )(?:detects?|catch(?:es)?|finds?) names/i);
 });

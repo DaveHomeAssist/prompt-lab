@@ -771,6 +771,43 @@ button {
   margin-top: 18px;
 }
 
+.sensitive-items {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sensitive-items li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.sensitive-items strong {
+  flex-shrink: 0;
+  color: var(--danger);
+  text-transform: capitalize;
+}
+
+.sensitive-items span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sensitive-actions {
+  flex-direction: column;
+}
+
+.sensitive-actions button {
+  min-height: 44px;
+}
+
 .recovery-toast {
   position: absolute;
   left: 18px;

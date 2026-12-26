@@ -160,6 +160,45 @@ test('mobile invalidates stale output across prompt, Pad, and voice handoffs', a
   await expect(page.getByText('Run a prompt to generate a copy-ready provider response here.')).toBeVisible();
 });
 
+test('mobile holds a prompt with sensitive data until the person decides', async ({ page }) => {
+  const requests = await mockHostedProxy(page, {
+    content: [{ type: 'text', text: 'Copy-ready prompt\n\nTask\nReply to the customer.' }],
+    provider: 'anthropic',
+    model: FLAGSHIP_MODELS.anthropic,
+  });
+  const email = 'pat.example@example.com';
+  await page.goto('/mobile/');
+  await page.getByRole('button', { name: '+ Compose' }).click();
+  const composer = page.getByRole('textbox', { name: 'Write or paste a rough prompt' });
+  const run = page.getByRole('button', { name: 'Run', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Sensitive data found' });
+  // The email sits outside the task, so only a check of the final request sees every copy.
+  await composer.fill(`Task: Draft a reply to a customer.\nContext: The customer is ${email}.`);
+
+  await run.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(composer).toHaveValue(new RegExp(email));
+  await run.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(requests, 'cancelling must not reach the network').toHaveLength(0);
+
+  await run.click();
+  await dialog.getByRole('button', { name: 'Redact and send' }).click();
+  await expect(page.getByRole('button', { name: 'Save to Pad' })).toBeEnabled();
+  expect(requests).toHaveLength(1);
+  expect(requests[0].body).not.toContain(email);
+  expect(requests[0].body).toContain('[EMAIL]');
+
+  await run.click();
+  await dialog.getByRole('button', { name: 'Send anyway' }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1].body).toContain(email);
+});
+
 test('mobile Library reuse increments usage and survives reload', async ({ page }) => {
   await page.goto('/mobile/');
   await page.getByPlaceholder('Search prompts, tags, text').fill('bug');

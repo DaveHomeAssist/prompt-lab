@@ -73,6 +73,42 @@ export const SECRET_REDACTION_CASES = [
   ['colon api_key with an ampersand', 'api_key: Zq!8FAKE^4FAKE&0vR2*', 'API_KEY', 'Zq!8FAKE^4FAKE&0vR2*'],
   ['query api_key still stops at the ampersand', 'https://x.example/v1?api_key=FAKEFAKEFAKEFAKE&page=2', 'https://x.example/v1?API_KEY&page=2', 'FAKEFAKEFAKEFAKE'],
   ['access token with dots and slashes', 'access_token: ya29.FAKE-FAKE_FAKE/FAKE+FAKE', 'API_KEY', 'ya29.FAKE-FAKE_FAKE/FAKE+FAKE'],
+  // Label and value formats that went out whole before Q-049.
+  ...[
+    ['JSON password', '{"password": "@"}'],
+    ['JSON client secret', '{"client_secret":"@"}'],
+    ['single-quoted dictionary token', "{'token': '@'}"],
+    ['camel case refresh token', 'refreshToken = "@"'],
+    ['camel case database password', 'dbPassword: @'],
+    ['auth token', 'authToken: "@"'],
+    ['label then value', 'api key @'],
+    ['label is value', 'My API key is @ for testing'],
+    ['label is: value', 'the access token is: @'],
+    ['label dash value', 'API key - @'],
+    ['spaced password', 'password @'],
+    ['tab-separated key', 'api_key\t@'],
+    ['command line flag', 'deploy --token @ --force'],
+    ['command line key flag', 'deploy --api-key @'],
+    ['back-ticked value', 'api key: `@`'],
+    ['bold label', '**API key:** @'],
+    ['labelled environment', 'API key (prod): @'],
+    ['Markdown table', '| api key | @ |'],
+    ['arrow', 'API key -> @'],
+    ['Go assignment', 'apiKey := "@"'],
+    ['value on the next line', 'auth_key:\n  @'],
+    ['XML element', '<api_key>@</api_key>'],
+    ['braces around the value', 'api_key: {@}'],
+    ['passphrase', 'passphrase: @'],
+    ['pwd', 'pwd: @'],
+    ['encryption key', 'encryption key: @'],
+  ].map(([name, template]) => {
+    const value = 'Zq8FAKE4FAKE0vR2xx';
+    return [name, template.replace('@', value), template.replace('@', 'SECRET'), value];
+  }),
+  ['quoted api key with spaces', 'api_key: "correct horse battery staple"', 'api_key: "SECRET"', 'correct horse battery staple'],
+  ['quoted api key with a comma', '"api_key":"Zq8F,AKE4FAKE0vR2"', '"api_key":"SECRET"', 'Zq8F,AKE4FAKE0vR2'],
+  ['basic authorization', 'Authorization: Basic RkFLRTpGQUtFRkFLRQ==', 'Authorization: Basic BASIC_AUTH', 'RkFLRTpGQUtFRkFLRQ=='],
+  key('OpenRouter key', 'sk-or-v1-FAKEFAKEFAKEFAKEFAKE'),
 ];
 
 export const PROSE_KEPT_CASES = [
@@ -96,4 +132,14 @@ export const PROSE_KEPT_CASES = [
   'Find your api key: https://example.com/settings/keys',
   'Order 123456789 shipped on Friday.',
   'Tracking number 987654321 is in transit.',
+  'The access token expires after 3600 seconds.',
+  'Count each token twice, then compare gpt-4o-mini with claude-3-5-haiku.',
+  'Set max_tokens: 128000 and token limit 4096 for this run.',
+  'Pick a password with 12characters or more.',
+  'The secret ingredient is patience2.',
+  'Password reset emails go out on 2026-12-26.',
+  'Your API key authentication failed.',
+  'api key: `{{OPENAI_API_KEY}}`',
+  '"password": "${DB_PASSWORD_V2}"',
+  '"token": "https://example.com/oauth2/token1"',
 ];
