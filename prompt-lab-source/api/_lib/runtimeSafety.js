@@ -1,3 +1,5 @@
+import { readStringEnv } from './env.js';
+
 const ENABLED_VALUES = new Set(['1', 'true', 'yes', 'on']);
 
 export class ExternalFetchTimeoutError extends Error {
@@ -7,11 +9,6 @@ export class ExternalFetchTimeoutError extends Error {
     this.code = 'EXTERNAL_FETCH_TIMEOUT';
     this.status = 504;
   }
-}
-
-function readStringEnv(name, env = process.env) {
-  const value = env[name];
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function isFeatureEnabled(name, {
@@ -115,6 +112,7 @@ export async function fetchWithTimeout(input, init = {}, {
   service = 'External service',
   timeoutMs = 5000,
   maxDurationMs = null,
+  fetchImpl = fetch,
 } = {}) {
   const controller = new AbortController();
   const upstreamSignal = init?.signal;
@@ -170,7 +168,7 @@ export async function fetchWithTimeout(input, init = {}, {
 
   try {
     const response = await Promise.race([
-      fetch(input, {
+      fetchImpl(input, {
         ...init,
         signal: controller.signal,
       }),

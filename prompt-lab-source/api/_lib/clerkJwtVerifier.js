@@ -13,6 +13,7 @@
 // require azp to name an allowed origin. They are not the same profile, and
 // this module does not make the remaining rules the same.
 
+import { readStringEnv } from './env.js';
 import {
   compactVerify,
   createRemoteJWKSet,
@@ -52,14 +53,6 @@ let sdkJwksCache = { fetchedAt: 0, keys: [] };
 let sdkJwksNegativeCooldownUntil = 0;
 const pemKeyCache = new Map();
 let proxySigningKeys = null;
-
-function readStringEnv(...names) {
-  for (const name of names) {
-    const value = process.env[name];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
-}
 
 function getHeader(request, name) {
   if (typeof request?.headers?.get === 'function') {

@@ -1,3 +1,5 @@
+import { readStringEnv } from './env.js';
+import { hasKv, kvCommand, readKvConfig } from './kvStore.js';
 import { fetchWithTimeout, readBoundedIntEnv } from './runtimeSafety.js';
 import { CHROME_EXTENSION_ORIGIN, getAllowedRequestOrigins } from './allowedOrigins.js';
 
@@ -11,7 +13,6 @@ const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due'])
 // Prompt Lab subscriptions in these states are canceled (docs/billing-policy.md).
 const DISPUTE_CANCELABLE_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'incomplete']);
 const STRIPE_TIMEOUT_MS = 5000;
-const REDIS_TIMEOUT_MS = 2000;
 // Waits after an in-flight 409: about 3.75s in total, which covers a slow
 // winning create while staying inside the billing routes' 10s limit.
 const CUSTOMER_CREATE_RETRY_DELAYS_MS = [250, 500, 1000, 2000];
@@ -22,14 +23,6 @@ const DEFAULT_WEBHOOK_RECORD_TTL_DAYS = 180;
 const DEFAULT_WEBHOOK_EVENT_LIST_LIMIT = 1000;
 const DAY_SECONDS = 24 * 60 * 60;
 
-function readStringEnv(...names) {
-  for (const name of names) {
-    const value = process.env[name];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
-}
-
 function readBooleanEnv(name, fallback = false) {
   const value = readStringEnv(name);
   if (!value) return fallback;
@@ -37,7 +30,7 @@ function readBooleanEnv(name, fallback = false) {
 }
 
 export function createCorsHeaders(extraHeaders = {}) {
-  const origin = readStringEnv('PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN') || 'https://promptlab.tools';
+  const origin = readStringEnv(['PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN']) || 'https://promptlab.tools';
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -55,7 +48,7 @@ function requestOrigin(request) {
 export function isAllowedCorsOrigin(origin) {
   const value = String(origin || '').trim();
   if (!value) return true;
-  const productionOrigin = readStringEnv('PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN') || 'https://promptlab.tools';
+  const productionOrigin = readStringEnv(['PROMPTLAB_WEB_ORIGIN', 'VITE_PROMPTLAB_WEB_ORIGIN']) || 'https://promptlab.tools';
   if (value === productionOrigin) return true;
   // INT-07 / SEC-A07: share the exact allow-list used by /api/proxy and
   // /api/telemetry. Any well-formed extension id is still accepted here (a
@@ -120,8 +113,7 @@ export async function parseJsonBody(request) {
 
 function buildStripeStorageConfig() {
   return {
-    redisUrl: readStringEnv('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL').replace(/\/+$/, ''),
-    redisToken: readStringEnv('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN'),
+    ...readKvConfig(),
     storagePrefix: readStringEnv('PROMPTLAB_BILLING_PREFIX') || DEFAULT_STORAGE_PREFIX,
     consoleFallback: readBooleanEnv('PROMPTLAB_BILLING_CONSOLE_FALLBACK', false),
     recordTtlSeconds: readBoundedIntEnv('PROMPTLAB_BILLING_RECORD_TTL_DAYS', DEFAULT_WEBHOOK_RECORD_TTL_DAYS, {
@@ -139,16 +131,16 @@ export function buildStripeConfig() {
   return {
     secretKey: readStringEnv('STRIPE_SECRET_KEY'),
     webhookSecret: readStringEnv('STRIPE_WEBHOOK_SECRET'),
-    monthlyPriceId: readStringEnv('STRIPE_MONTHLY_PRICE_ID', 'STRIPE_PRICE_ID_MONTHLY', 'STRIPE_PRICE_ID'),
-    yearlyPriceId: readStringEnv('STRIPE_YEARLY_PRICE_ID', 'STRIPE_PRICE_ID_YEARLY', 'STRIPE_ANNUAL_PRICE_ID'),
+    monthlyPriceId: readStringEnv(['STRIPE_MONTHLY_PRICE_ID', 'STRIPE_PRICE_ID_MONTHLY', 'STRIPE_PRICE_ID']),
+    yearlyPriceId: readStringEnv(['STRIPE_YEARLY_PRICE_ID', 'STRIPE_PRICE_ID_YEARLY', 'STRIPE_ANNUAL_PRICE_ID']),
     // Earlier annual prices (USD 99 before the 2026-10 change). They still grant
     // Pro to existing subscribers but are never offered at checkout.
     legacyYearlyPriceIds: readStringEnv('STRIPE_LEGACY_YEARLY_PRICE_IDS')
       .split(',')
       .map((priceId) => priceId.trim())
       .filter(Boolean),
-    successUrl: readStringEnv('STRIPE_CHECKOUT_SUCCESS_URL', 'STRIPE_SUCCESS_URL') || DEFAULT_SUCCESS_URL,
-    cancelUrl: readStringEnv('STRIPE_CHECKOUT_CANCEL_URL', 'STRIPE_CANCEL_URL') || DEFAULT_CANCEL_URL,
+    successUrl: readStringEnv(['STRIPE_CHECKOUT_SUCCESS_URL', 'STRIPE_SUCCESS_URL']) || DEFAULT_SUCCESS_URL,
+    cancelUrl: readStringEnv(['STRIPE_CHECKOUT_CANCEL_URL', 'STRIPE_CANCEL_URL']) || DEFAULT_CANCEL_URL,
     portalReturnUrl: readStringEnv('STRIPE_PORTAL_RETURN_URL') || DEFAULT_PORTAL_RETURN_URL,
     ...buildStripeStorageConfig(),
   };
@@ -170,26 +162,9 @@ export function resolveCheckoutPriceId(config, period) {
   return config.monthlyPriceId;
 }
 
-function hasRedis(config) {
-  return Boolean(config.redisUrl && config.redisToken);
-}
-
-async function redisCommand(config, command, args = [], bodyValue = null) {
-  const path = [command.toLowerCase(), ...args.map((value) => encodeURIComponent(String(value)))].join('/');
-  const url = `${config.redisUrl}/${path}`;
-  const response = await fetchWithTimeout(url, {
-    method: bodyValue == null ? 'GET' : 'POST',
-    headers: {
-      Authorization: `Bearer ${config.redisToken}`,
-      ...(bodyValue == null ? {} : { 'Content-Type': 'text/plain;charset=UTF-8' }),
-    },
-    ...(bodyValue == null ? {} : { body: String(bodyValue) }),
-  }, {
-    service: 'Redis',
-    timeoutMs: readBoundedIntEnv('PROMPTLAB_REDIS_TIMEOUT_MS', REDIS_TIMEOUT_MS, { max: 5000 }),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.error) {
+async function redisCommand(config, command, args = [], body = null) {
+  const { ok, payload } = await kvCommand(config, command, args, { body });
+  if (!ok || payload?.error) {
     const error = new Error(payload?.error || `Redis ${command} failed.`);
     error.upstream = 'redis';
     throw error;
@@ -937,7 +912,7 @@ export async function persistStripeWebhookRecord(record, config = buildStripeCon
     rawType: record.rawType,
   });
 
-  if (hasRedis(config)) {
+  if (hasKv(config)) {
     const prefix = config.storagePrefix;
     const ttl = String(config.recordTtlSeconds || DEFAULT_WEBHOOK_RECORD_TTL_DAYS * DAY_SECONDS);
     const eventListLimit = config.eventListLimit || DEFAULT_WEBHOOK_EVENT_LIST_LIMIT;

@@ -7,6 +7,7 @@ import {
   readBoundedIntEnv,
   readListEnv,
 } from './_lib/runtimeSafety.js';
+import { hasKv, kvCommand, kvJsonCommand, readKvConfig } from './_lib/kvStore.js';
 import { corsHeadersForRequest, corsRejectionResponse } from './_lib/allowedOrigins.js';
 import { isHostedOwner } from './_lib/hostedOwner.js';
 import { anthropicRejectsSamplingParams } from '../prompt-lab-extension/extension/lib/providerRegistry.js';
@@ -62,7 +63,6 @@ const PROVIDER_SILENCE_MS = 55_000;
 // first, with room for the auth and budget checks that run before the fetch.
 // https://vercel.com/docs/functions/limitations#edge-runtime
 const PROVIDER_MAX_DURATION_MS = 280_000;
-const REDIS_TIMEOUT_MS = 2000;
 
 // Machine-readable 429 codes. The client keys recovery copy on these so a
 // hosted-service limit is never reported as an Anthropic rate limit.
@@ -164,34 +164,18 @@ function hasAuth(headers) {
 }
 
 function getRedisConfig() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return {
-    url: url.replace(/\/+$/, ''),
-    token,
-  };
+  const config = readKvConfig();
+  return hasKv(config) ? config : null;
 }
 
 async function redisCommand(command, ...parts) {
   const config = getRedisConfig();
   if (!config) return null;
 
-  const path = [command, ...parts].map((part) => encodeURIComponent(String(part))).join('/');
-  const response = await fetchWithTimeout(`${config.url}/${path}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${config.token}` },
-  }, {
-    service: 'Redis',
-    timeoutMs: readBoundedIntEnv('PROMPTLAB_REDIS_TIMEOUT_MS', REDIS_TIMEOUT_MS, { max: 5000 }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Rate limit store returned ${response.status}`);
-  }
-
-  const data = await response.json();
-  return data?.result;
+  const { ok, status, payload, payloadError } = await kvCommand(config, command, parts);
+  if (!ok) throw new Error(`Rate limit store returned ${status}`);
+  if (payloadError) throw payloadError;
+  return payload?.result;
 }
 
 function incrementMemoryWindow(map, key, windowMs) {
@@ -250,22 +234,15 @@ async function transactBudget({ keys, amount, limits }) {
   if (config) {
     // POST keeps the script and counter keys out of URL logs. One EVAL checks
     // limits and writes all counters, with no refund/rollback round trip.
-    const response = await fetchWithTimeout(`${config.url}/`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([
-        'EVAL', BUDGET_TRANSACTION_SCRIPT, keys.length,
-        ...keys.map(({ key }) => `plb:budget:${key}`),
-        amount, limits ? 'reserve' : 'settle', limits?.cycle ?? 0,
-        limits?.days ?? 1, limits?.owner ? 1 : 0, limits?.ip ?? 0,
-        ...keys.map(({ ttlMs }) => ttlMs),
-      ]),
-    }, {
-      service: 'Redis',
-      timeoutMs: readBoundedIntEnv('PROMPTLAB_REDIS_TIMEOUT_MS', REDIS_TIMEOUT_MS, { max: 5000 }),
-    });
-    if (!response.ok) throw new Error(`Budget store returned ${response.status}`);
-    const data = await response.json();
+    const { ok, status, payload: data, payloadError } = await kvJsonCommand(config, [
+      'EVAL', BUDGET_TRANSACTION_SCRIPT, keys.length,
+      ...keys.map(({ key }) => `plb:budget:${key}`),
+      amount, limits ? 'reserve' : 'settle', limits?.cycle ?? 0,
+      limits?.days ?? 1, limits?.owner ? 1 : 0, limits?.ip ?? 0,
+      ...keys.map(({ ttlMs }) => ttlMs),
+    ]);
+    if (!ok) throw new Error(`Budget store returned ${status}`);
+    if (payloadError) throw payloadError;
     if (data.error || !Array.isArray(data.result) || data.result.length !== 1
       || ![0, 1, 2, 3].includes(data.result[0])) {
       throw new Error('Budget store returned an invalid transaction result');

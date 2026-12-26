@@ -1,15 +1,8 @@
+import { readStringEnv } from './env.js';
 import { verifyClerkSession } from './clerkJwtVerifier.js';
 
 const CLERK_PROFILE_CACHE_MS = 5 * 60 * 1000;
 const clerkProfileCache = new Map();
-
-function readStringEnv(...names) {
-  for (const name of names) {
-    const value = process.env[name];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
-}
 
 async function fetchJson(url, { headers = {}, timeoutMs = 5000 } = {}) {
   const controller = new AbortController();

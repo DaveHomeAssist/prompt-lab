@@ -16,6 +16,7 @@
 // state. A token minted for any other OAuth app on the Clerk instance (a
 // different client_id) is refused, so it cannot be traded for a session.
 // CORS: only the Tauri webview origins.
+import { hasKv, kvCommand, readKvConfig, readKvTimeoutMs } from '../_lib/kvStore.js';
 import { createNodeCompatibleHandler } from '../_lib/nodeHandler.js';
 import { fetchWithTimeout, isExternalFetchTimeout } from '../_lib/runtimeSafety.js';
 
@@ -50,18 +51,18 @@ function respond(request, body, status = 200, extra = {}) {
  */
 export function createRateLimiter({ env = process.env, fetchImpl = fetch, now = () => Date.now() } = {}) {
   const memory = new Map();
-  const redisUrl = String(env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
-  const redisToken = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN || '';
+  const kv = readKvConfig(env);
+  const timeoutMs = readKvTimeoutMs(env);
   return async function hit(key, { limit, windowSeconds }) {
     const bucket = Math.floor(now() / 1000 / windowSeconds);
     const name = `promptlab:desktop-token:${key}:${bucket}`;
     let count;
-    if (redisUrl && redisToken) {
+    if (hasKv(kv)) {
       try {
-        const response = await fetchImpl(`${redisUrl}/incr/${encodeURIComponent(name)}`, { headers: { Authorization: `Bearer ${redisToken}` } });
-        if (response.ok === false) throw new Error('KV unavailable');
-        count = Number((await response.json())?.result);
-        if (count === 1) await fetchImpl(`${redisUrl}/expire/${encodeURIComponent(name)}/${windowSeconds * 2}`, { headers: { Authorization: `Bearer ${redisToken}` } });
+        const { ok, payload } = await kvCommand(kv, 'incr', [name], { timeoutMs, fetchImpl });
+        if (!ok) throw new Error('KV unavailable');
+        count = Number(payload?.result);
+        if (count === 1) await kvCommand(kv, 'expire', [name, windowSeconds * 2], { timeoutMs, fetchImpl });
       } catch { count = NaN; }
       if (!Number.isFinite(count)) return { limited: true, retryAfterSeconds: 30, unavailable: true };
     } else {

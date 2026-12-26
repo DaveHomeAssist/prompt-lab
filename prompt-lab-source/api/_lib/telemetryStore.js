@@ -1,3 +1,5 @@
+import { readStringEnv } from './env.js';
+import { hasKv, kvCommand, readKvConfig, readKvTimeoutMs } from './kvStore.js';
 import { fetchWithTimeout, readBoundedIntEnv } from './runtimeSafety.js';
 import { TAURI_SHELL_ORIGINS, corsHeadersForRequest, getRequestOrigin } from './allowedOrigins.js';
 import { hasSupabaseServiceConfig } from './assertProductionConfig.js';
@@ -34,7 +36,6 @@ const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_REQUEST_MAX_BYTES = 16 * 1024;
 const DEFAULT_RATE_LIMIT = 60;
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const REDIS_TIMEOUT_MS = 2000;
 const rateLimitHits = new Map();
 
 export class TelemetryRequestError extends Error {
@@ -43,14 +44,6 @@ export class TelemetryRequestError extends Error {
     this.name = 'TelemetryRequestError';
     this.status = status;
   }
-}
-
-function readStringEnv(...names) {
-  for (const name of names) {
-    const value = process.env[name];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
 }
 
 function readBooleanEnv(name, fallback = false) {
@@ -123,7 +116,7 @@ export async function enforceTelemetryRateLimit(request, config = buildTelemetry
       || 'unknown',
   );
 
-  if (hasRedis(config)) {
+  if (hasKv(config)) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
     const clientHash = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0'))
       .join('')
@@ -173,15 +166,14 @@ export function assertTelemetryConsent(payload) {
 
 export function buildTelemetryConfig() {
   return {
-    redisUrl: readStringEnv('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL').replace(/\/+$/, ''),
-    redisToken: readStringEnv('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN'),
+    ...readKvConfig(),
     prefix: readStringEnv('PROMPTLAB_TELEMETRY_PREFIX') || defaultTelemetryPrefix(),
     consoleFallback: readBooleanEnv('PROMPTLAB_TELEMETRY_CONSOLE_FALLBACK', process.env.NODE_ENV !== 'production'),
     eventListLimit: readBoundedIntEnv('PROMPTLAB_TELEMETRY_EVENT_LIST_LIMIT', DEFAULT_EVENT_LIST_LIMIT, {
       min: 100,
       max: 10_000,
     }),
-    redisTimeoutMs: readBoundedIntEnv('PROMPTLAB_REDIS_TIMEOUT_MS', REDIS_TIMEOUT_MS, { max: 5000 }),
+    redisTimeoutMs: readKvTimeoutMs(),
     recordTtlSeconds: readBoundedIntEnv('PROMPTLAB_TELEMETRY_RECORD_TTL_DAYS', DEFAULT_RECORD_TTL_DAYS, {
       min: 1,
       max: 730,
@@ -284,16 +276,16 @@ export function telemetryUsageRow(event, { country, environment, now = new Date(
 
 export async function persistTelemetryEvent(event, config = buildTelemetryConfig(), meta = {}) {
   const supabase = supabaseConfig(config);
-  if (process.env.NODE_ENV === 'production' && !hasRedis(config) && !supabase) {
+  if (process.env.NODE_ENV === 'production' && !hasKv(config) && !supabase) {
     return { ok: true, mode: 'disabled' };
   }
 
-  let mode = hasRedis(config) ? 'redis' : (config.consoleFallback ? 'console' : 'noop');
+  let mode = hasKv(config) ? 'redis' : (config.consoleFallback ? 'console' : 'noop');
   // The shared event list never holds the contact email (AN-07).
   const { contactEmail: _omitContactEmail, ...listedEvent } = event;
   const payload = JSON.stringify(listedEvent);
 
-  if (hasRedis(config)) {
+  if (hasKv(config)) {
     const prefix = `${config.prefix}:telemetry`;
     const profile = JSON.stringify({
       deviceId: event.deviceId,
@@ -342,7 +334,7 @@ export async function persistTelemetryEvent(event, config = buildTelemetryConfig
       now: event?.occurredAt ? new Date(event.occurredAt) : new Date(),
     }), config);
     await purgeExpiredUsageRows(supabase, config).catch(() => {});
-    mode = hasRedis(config) ? 'redis+supabase' : 'supabase';
+    mode = hasKv(config) ? 'redis+supabase' : 'supabase';
   }
 
   return { ok: true, mode };
@@ -359,10 +351,10 @@ export async function deleteTelemetryRecords({ deviceId, contactEmail } = {}, co
     throw new TelemetryRequestError('A device id is required to delete telemetry records.', 400);
   }
   const supabase = supabaseConfig(config);
-  if (!hasRedis(config) && !supabase) {
+  if (!hasKv(config) && !supabase) {
     return { ok: true, mode: 'noop', deleted: { profile: false, contact: false, events: 0 } };
   }
-  if (!hasRedis(config)) {
+  if (!hasKv(config)) {
     const events = await deleteUsageRows(supabase, normalizedDeviceId, config);
     return { ok: true, mode: 'supabase', deleted: { profile: false, contact: false, events } };
   }
@@ -432,7 +424,7 @@ async function insertUsageRow(supabase, row, config) {
     body: JSON.stringify(row),
   }, {
     service: 'Supabase',
-    timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS,
+    timeoutMs: config.redisTimeoutMs,
   });
   if (!response.ok) {
     throw new TelemetryRequestError('Telemetry storage write failed.', 503);
@@ -450,7 +442,7 @@ async function purgeExpiredUsageRows(supabase, config) {
       method: 'DELETE',
       headers: supabaseHeaders(supabase, { Prefer: 'return=minimal' }),
     },
-    { service: 'Supabase', timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS },
+    { service: 'Supabase', timeoutMs: config.redisTimeoutMs },
   );
   if (!response.ok) throw new Error('Telemetry retention purge failed.');
 }
@@ -464,7 +456,7 @@ async function deleteUsageRows(supabase, installId, config) {
       method: 'DELETE',
       headers: supabaseHeaders(supabase, { Prefer: 'count=exact' }),
     },
-    { service: 'Supabase', timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS },
+    { service: 'Supabase', timeoutMs: config.redisTimeoutMs },
   );
   if (!response.ok) {
     throw new TelemetryRequestError('Telemetry storage delete failed.', 503);
@@ -482,26 +474,9 @@ function parseJsonOrNull(value) {
   }
 }
 
-function hasRedis(config) {
-  return Boolean(config.redisUrl && config.redisToken);
-}
-
-async function redisCommand(config, command, args = [], bodyValue = null) {
-  const path = [command.toLowerCase(), ...args.map((value) => encodeURIComponent(String(value)))].join('/');
-  const url = `${config.redisUrl}/${path}`;
-  const response = await fetchWithTimeout(url, {
-    method: bodyValue == null ? 'GET' : 'POST',
-    headers: {
-      Authorization: `Bearer ${config.redisToken}`,
-      ...(bodyValue == null ? {} : { 'Content-Type': 'text/plain;charset=UTF-8' }),
-    },
-    ...(bodyValue == null ? {} : { body: String(bodyValue) }),
-  }, {
-    service: 'Redis',
-    timeoutMs: config.redisTimeoutMs || REDIS_TIMEOUT_MS,
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.error) {
+async function redisCommand(config, command, args = [], body = null) {
+  const { ok, payload } = await kvCommand(config, command, args, { body, timeoutMs: config.redisTimeoutMs });
+  if (!ok || payload?.error) {
     throw new Error(payload?.error || `Redis ${command} failed.`);
   }
   return payload?.result;

@@ -1,7 +1,4 @@
-function readStringEnv(name, env = process.env) {
-  const value = env[name];
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { readStringEnv } from './env.js';
 
 const SUPABASE_PROJECT_URL = /^https:\/\/[a-z0-9-]+\.supabase\.co$/;
 
