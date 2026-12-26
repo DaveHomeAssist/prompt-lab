@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-24T12:41:21.000Z",
+  "snapshotAt": "2026-12-26T11:11:15.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,28 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "04a6a903cf2868104c22653441a3039c5b1615b2",
+  "mainSha": "bb448ef573efee3cc75209b7fdd8f4f36b2cb541",
   "overall": "Acceptance incomplete",
-  "nextAction": "Reconcile the Canonical Hub and proven-fixed rows (Q-007). Q-005 and Q-006 remain blocked on Dave.",
+  "nextAction": "Dave: finish the account deletion webhook (Q-046), then answer the open choices and drafts. Q-047, Q-050, Q-051 and Q-057 to Q-059 are with another agent.",
   "evidence": [
+    {
+      "label": "Desktop password fields and provider keys (Q-060, Q-061)",
+      "state": "Verified",
+      "detail": "December 26, 2026: PR 414. macOS, Windows and Linux desktop builds and the package checks passed. Highlight refuses Windows password fields and waits for a click when a field cannot be checked. Provider keys move to the system keychain, and the old copy goes only after a matching readback. Not checked: a real password field on Windows, or keychain prompts in an installed app. Installed apps need a new release.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/414"
+    },
+    {
+      "label": "Shared limits on anonymous and costly requests (Q-053, Q-055, Q-062 to Q-067)",
+      "state": "Verified",
+      "detail": "December 26, 2026: bdbe646b passed 384 API tests, 108 landing tests and Production Gate, and the live site and model list answered afterward. The limits were not triggered in production; the live bug report check was stopped by the host bot check.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/commit/bdbe646b5e82a704f597ba1c37807a377d925b55"
+    },
+    {
+      "label": "Account switch during sync and oversized imports (Q-056, Q-052)",
+      "state": "Verified",
+      "detail": "December 26, 2026: a test reproduced one account uploading to another during a switch, and 5be136a6 stops it. PR 413 finished the import limits after iPhone and iPad builds and tests passed. No real accounts were used.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/413"
+    },
     {
       "label": "Desktop workspaces scroll to their last control (Q-025)",
       "state": "Verified",
@@ -948,7 +966,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/405255fc8f4481f5b8eecd4511bfa50e",
       "inPlan": false,
-      "nextAction": "Open the Prompts tab beside Write and drag the Library inspector wide in the signed-in production app; confirm the lists match the Library and the drawer width persists.",
+      "nextAction": null,
       "verification": "2026-10-26: PR #228 merged as c36862c after all 15 checks passed on 1eb50aa (main merged in once to meet the up-to-date rule; Codex review found nothing). The panel beside Write gets Scratch and Prompts tabs and a Prompts toggle; Prompts lists All, Recent and Favorites with the Library smart-view rules, now shared. The Library folder drawer uses the shared PanelResizer (160 to 384 px), and the inspector cap rises to 960 px or 70 percent while the results list keeps 416 px. Vitest parity test against the real Library under three sort orders; new hosted gate write-side-panel.spec.js; extension suite 118 files/1,354 tests; Windows, macOS and Linux desktop builds pass. Production deployment succeeded; the live /app bundle carries revision c36862c with the Prompts panel, drawer resizer and inspector cap. No signed-in production check."
     },
     {
@@ -972,13 +990,13 @@
       "type": "Feature",
       "url": "https://app.notion.com/2cb0cb70403440e3bc223c225408b4e9",
       "inPlan": false,
-      "nextAction": "Merge the scratch toolbar acceptance PR when CI is green. Underline, H1, toggle lists, text color, and double-click rename stay separate.",
+      "nextAction": null,
       "verification": "2026-11-30 local Playwright: toolbar selection and caret, shortcuts, rename, preview, reload, and extension shell passed. Strikethrough preview fixed. Not merged."
     },
     {
       "id": "43c255fc8f448125824ecae3f5d7a5d1",
       "title": "Add script-src and connect-src to the site Content Security Policy",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Medium",
       "area": "Background",
       "type": "Security",
@@ -1020,7 +1038,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f4481668168f6da751a37bb",
       "inPlan": false,
-      "nextAction": "Scope the requested slice using the November intake brief.",
+      "nextAction": null,
       "verification": "Notion row read back; implementation acceptance pending."
     },
     {
@@ -1074,7 +1092,7 @@
     {
       "id": "424255fc8f4481a4a364d010f8627c90",
       "title": "Billing CORS policy drifts from the shared origin helper",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Medium",
       "area": "Unknown",
       "type": "Tech Debt",
@@ -1104,7 +1122,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/408255fc8f4481a78adcf3b63de7de3f",
       "inPlan": false,
-      "nextAction": "Retain the scoped regression gates. Broader signing, human and prior-version upgrade acceptance remain with their existing parent records.",
+      "nextAction": null,
       "verification": "2026-10-29 scoped acceptance passed: PR260/262/265/268 are merged; final application35bfb9e35903e2f0edbb98746d8879c9a580549c. All15 candidate checks and all seven exact-main workflows passed, including all six Desktop40865736629 jobs. Exact-main MSI,NSIS,DEB andAppImage receipts individually verify strict aborted-write failure/retained draft/retry, no premature Saved, three full restarts, legacy import/history restart and package retention. MSI retains all38 imported rows. Installer and installed-binary digests and OS identities retained per package. Main1518 shared/231 legacy/13 offline eval tests,25 landing and95 hosted browser cases pass with one existing credential-dependent skip; Dominic72 targeted tests, real-IDB partial-mirror restart and two native script guards pass. Production dpl_Cc9XDkn5gBV2dhEmYeKz7U62PU5Q READY at exact35bfb9e. Signed-in final save/Undo/details/reload removes both stale saved acknowledgements, restores exact1130-character source/2135-character result and a new-prompt Library target.19 saved; existing QA version4 retained; no inference or purchase. Original equal-revision main failure and first candidate injector collision remain preserved; both have failing-before/passing-after regressions. Windows unsigned; macOS packaging only; signing, physical/human and prior-version upgrade stay with parent gates. Registered board file absent; no board synchronization claimed. Next: retain these scoped regression gates. Earlier verification retained as superseded history: Notion disposition is Done in the complete live snapshot. Separate repair PR260 merged7bf8c4d and is preserved by PR261; all six native candidate jobs pass, including MSI, NSIS, DEB and AppImage restart/retention acceptance. Broader signing, upgrade and human acceptance remain separate. Historical evidence retained: Two NSIS runs lost synthetic Scratch content after restart. Identical artifact passed one diagnostic rerun40826281777 attempt2. Library survived; cause unknown. Scratch and native-test sources unchanged by model choice."
     },
     {
@@ -1128,7 +1146,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f4481aeb3c9e2dce700ed1c",
       "inPlan": false,
-      "nextAction": "Define the existing-field patch allowlist, mixed-value preview and acknowledged apply with fresh-version validation; then implement the smallest N03 operation.",
+      "nextAction": null,
       "verification": "Source preparation recorded/read back. Existing bulk selection and Add tag confirmed. Icon assignment, tag removal and metadata preview/apply remain unimplemented; status Not started."
     },
     {
@@ -1140,7 +1158,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/3d2255fc8f448134b193d06a4bc73bf0",
       "inPlan": false,
-      "nextAction": "None for this issue; the Library template fill (buildResolvedEntry) keeps the same pattern and needs its own fix.",
+      "nextAction": null,
       "verification": "2026-10-26: PR215 merged f27bd17 (one-pass replacement callback in fillTemplate). Four new chainRunner tests cover $$, $&, dollar-backtick and $' in input, previous output and all three varMap sources plus no rescanning; all four fail on base 80a1070 and pass. All 15 PR checks pass on tree-identical c9f94e0; all 7 exact-main workflows succeed. Vercel dpl_Dr7UaVavfboRB1FxWLV7QJ8ZcmMZ READY at the exact merge; live /app bundle carries the fix. No live provider chain run."
     },
     {
@@ -1152,7 +1170,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f44816e8a27e0a1b10c6ee6",
       "inPlan": false,
-      "nextAction": "Retain the contextual chat regressions; continue N03 bulk editing.",
+      "nextAction": null,
       "verification": "PR310 merged b4349f1 after16 passing checks. Exact production deployment READY; signed-in two-turn Sonnet4.6 chat, excluded original context, clipboard copy, close/reopen, handoff/Undo and original draft after reload passed. Library unchanged. Three live viewport checks pass. Earlier clipboard backup lost on interruption; resumed empty clipboard restored. Broader installed/human acceptance separate."
     },
     {
@@ -1176,7 +1194,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f44814d9862ca0464767a77",
       "inPlan": false,
-      "nextAction": "Scope the requested slice using the November intake brief.",
+      "nextAction": null,
       "verification": "Notion row read back; implementation acceptance pending."
     },
     {
@@ -1188,7 +1206,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/408255fc8f4481938b1fcbf5091a5382",
       "inPlan": false,
-      "nextAction": "Choose a model in Provider Settings and retain the regression coverage.",
+      "nextAction": null,
       "verification": "PR256 merged2b495bd after all15 candidate checks. Exact deployed revision READY; real Haiku5.5/Sonnet5.5 routing, selection/history reload, two saved versions and exact original-state restoration passed. Cost controls retained."
     },
     {
@@ -1236,7 +1254,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/bb55eb8e71734aaf9b9f43c4dbec2bec",
       "inPlan": true,
-      "nextAction": "Continue remaining cross-shell and human acceptance; the bounded signed-in source/save/reload scenario now passes. Next independent accepted work is plan J signed-in Library navigation/import acceptance.",
+      "nextAction": null,
       "verification": "2026-10-07: Accepted plan K signed-in production follow-up slice verified by Production Smoke 37650271051 at test head 35b68f23b33b3c4b5cbd02c9d3d38fb4baa8fe22 against production deployment dpl_4918XfC1n8npLEYwd7zvaaobqQfx (main 25a3b87). All three smoke scenarios passed on GitHub Ubuntu/Chromium. The new case creates a parent through the actual signed-in UI, seeds only synthetic upstream editor/run data, intercepts one provider response without inference, verifies selected source output, visible source, rejected Library write with no mutation, successful retry without regeneration, independent child identity, unchanged parent and provenance after reload. The disposable Clerk session was revoked; no inference, purchase, or telemetry requests occurred. The first run 37649255988 timed out because the fixture omitted the enhanced editor result needed to expose the panel; corrected fixture passed without changing product code. This snapshot records runtime acceptance; PR134 owns the delivery state. Keep this umbrella In progress: this bounded path does not prove all supported shells, human acceptance, or the complete Library matrix. Next: verify the separately accepted signed-in Library navigation/import matrix (plan J) using existing fixture and QA controls. https://github.com/DaveHomeAssist/prompt-lab/pull/134 ; https://github.com/DaveHomeAssist/prompt-lab/actions/runs/37650271051"
     },
     {
@@ -1284,7 +1302,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/48d82c475b0448649ff2372a00bb6e33",
       "inPlan": true,
-      "nextAction": "Retain the Library regression matrix; continue independent release gates.",
+      "nextAction": null,
       "verification": "PR141 merged as 83d6ac5. Desktop37928010828 passed all six jobs at10a4aa26; merged and tested trees match. Actual extension editor save/update/reload/process restart/export, starter loading, tag/status filters and expanded negative controls pass. MSI/NSIS/DEB/AppImage exercise and retention artifacts inspected. Production37911746704 and iOS37911002859 provide authenticated web and native JSON/migration evidence. All bounded Phase8 criteria complete; separate release gates remain open."
     },
     {
@@ -1308,19 +1326,19 @@
       "type": "Bug",
       "url": "https://app.notion.com/3d2255fc8f4481e1bceffa1db1ee67cb",
       "inPlan": true,
-      "nextAction": "Preserve deletion markers; reload old tabs to adopt atomic batch handling.",
+      "nextAction": null,
       "verification": "PR190 merged5ab64c5; exact64fb1dc all9 CI workflows pass; production39653937501 Library/restart4/4 pass; atomic batch marker verified live."
     },
     {
       "id": "43c255fc8f4481a38d67ec1a9beaa19b",
       "title": "Cut a release: nothing shipped since v1.9.0 on Oct 28",
-      "status": "Not started",
+      "status": "In progress",
       "severity": "Medium",
       "area": "Background",
       "type": "Tech Debt",
       "url": "https://app.notion.com/43c255fc8f4481a38d67ec1a9beaa19b",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Approve the prepared 1.10.0 release (Dave).",
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
@@ -1332,7 +1350,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/41a255fc8f44819b8feed35029d0694b",
       "inPlan": false,
-      "nextAction": "Resolve Mac Undo automation observation and verify recoverable cleanup of QA Verified November 23.",
+      "nextAction": null,
       "verification": "November 23 signed-in production 6f09471: Cut copied exact text, empty editor retained focus, Save disabled while empty, Paste and version 2 save survived reload. Mac Cmd+Z automation did not restore text. Original draft and result restored after browser reconnect. QA cleanup and clipboard restoration unverified. Keep recommendation; no status change."
     },
     {
@@ -1404,7 +1422,7 @@
       "type": "Tech Debt",
       "url": "https://app.notion.com/3f0255fc8f4481629234d824e518447d",
       "inPlan": false,
-      "nextAction": "Retain strict high/critical audit enforcement; no remaining braces exception deadline.",
+      "nextAction": null,
       "verification": "2026-10-26: PR214 merged80a1070 after Dave approved retiring the withdrawn advisory exception. Dominic tooling25/25 and audit4/4 pass; main Dependency Health40271834607 confirms zero high/critical,13moderate,3low with no accepted exception. Candidate and main Landing pass; all7 returned main workflows succeed. undici7.30.1 preserved. Vercel dpl_CoTXgj3Fcbnku6SKfYoR8MiiEDj6 READY exactmerge. Auto-merge completed before CI finished; final checks verified afterward. November1 reminder retained; its November5 deadline is obsolete."
     },
     {
@@ -1476,7 +1494,7 @@
       "type": "UX",
       "url": "https://app.notion.com/407255fc8f44819cad76dec62b424b0a",
       "inPlan": false,
-      "nextAction": "Verify hosted cross-device restore when the Supabase connector has access to the restored project.",
+      "nextAction": null,
       "verification": "December 3: all 15 checks passed at 5cfd3859 and PR #382 merged as 955df530. Linux DEB/AppImage and Windows MSI/NSIS verified retry and reinstall. The production app serves the autosave bundle from deployment 8253554976. All four signed-in Create tests passed in run 47089833518, including automatic save after a successful synthetic retry. Earlier evidence: 2026-10-29 PR247 review follow-up: shared acknowledged result snapshots now reconcile keyboard and Library-details saves with the result bar. A failed button save followed by keyboard retry clears the error, and later keyboard saves advance the displayed version without falsely marking newer edits saved. Dominic Node22: 76 targeted tests pass; all 5 viewport browser cases pass with keyboard update and retry checks. The stale receipt regression fails before the fix. Exact follow-up CI, merge and deployed acceptance remain open. Next action: complete PR247 checks, resolve the addressed review thread, merge and verify the deployed Save flow."
     },
     {
@@ -1500,7 +1518,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f44818b844ece5f2cd6336c",
       "inPlan": false,
-      "nextAction": "Scope the requested slice using the November intake brief.",
+      "nextAction": null,
       "verification": "Notion row read back; implementation acceptance pending."
     },
     {
@@ -1512,7 +1530,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/3e4255fc8f448140afc3d3c261af7b29",
       "inPlan": false,
-      "nextAction": "Force an Enhance failure in the signed-in production app and confirm the Create breadcrumb keeps the draft title and no golden verdict is shown.",
+      "nextAction": null,
       "verification": "2026-10-26: PR #217 merged as f2a33d9. App.jsx now falls back only to the newest successful run (or a legacy row with no status) for the golden comparison and suggested draft title. App.failedRunComparison.test.jsx mounts the real App and Create breadcrumb: 4/4 fail on f27bd17 and pass with the fix (Dominic, Node 22; full extension suite 111 files and 1,278 tests pass). CI at 07:37 UTC: PR checks passed except landing-gates, which hit its 10-minute limit while installing Playwright Chromium after every earlier gate passed (rerun queued), and the Ubuntu desktop build, still running. Post-merge main: Extension CI, API Safety, Version Consistency and Landing CI passed; the Desktop Build Windows MSI job timed out launching the app in native acceptance while the PR's Windows job passed on the identical tree (rerun pending). The live production bundle contains the fix. Signed-in production check not done."
     },
     {
@@ -1548,13 +1566,13 @@
       "type": "Bug",
       "url": "https://app.notion.com/438255fc8f448183b862e4282a602b24",
       "inPlan": false,
-      "nextAction": "Keep new consent tests on the pinned time zone helpers.",
+      "nextAction": null,
       "verification": "Fixed in main d769c075 (2026-12-16, test-only). 67/67 related tests under UTC, America/New_York, Asia/Tokyo and Europe/Berlin; full Vitest 2163/2163 under America/New_York; Extension CI passed."
     },
     {
       "id": "424255fc8f448151a9d7ccd4e58355f1",
       "title": "Four separate KV REST clients with different error handling",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Medium",
       "area": "Unknown",
       "type": "Tech Debt",
@@ -1572,7 +1590,7 @@
       "type": "UX",
       "url": "https://app.notion.com/402255fc8f448140b0b8f0bfcee2b929",
       "inPlan": false,
-      "nextAction": "Retain scoped Scratch release; await selection of another backlog item.",
+      "nextAction": null,
       "verification": "PR205/209 merged and deployed; all final release workflows and production2/2 passed. See Scratch release evidence."
     },
     {
@@ -1584,7 +1602,7 @@
       "type": "Security",
       "url": "https://app.notion.com/402255fc8f44813faf3ae58a8b002426",
       "inPlan": false,
-      "nextAction": "Retain regressions; review intentional customer ownership transfers through support.",
+      "nextAction": null,
       "verification": "Scoped account/billing acceptance verified: PR200/202, API144, shared1255, native matrix6jobs, test-mode lifecycle13, live Free9 and billing/negative checks; all owned quotes and sessions cleaned."
     },
     {
@@ -1602,7 +1620,7 @@
     {
       "id": "424255fc8f4481a58905de3094ff3440",
       "title": "Highlight accept and capture block the desktop main thread",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Medium",
       "area": "Unknown",
       "type": "Tech Debt",
@@ -1710,13 +1728,13 @@
     {
       "id": "43f255fc8f448173a77dd62d69f2e572",
       "title": "Imported collections can be briefly overwritten by the startup save",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Low",
       "area": "Import",
       "type": "Bug",
       "url": "https://app.notion.com/43f255fc8f448173a77dd62d69f2e572",
       "inPlan": false,
-      "nextAction": "Work Q-012 in QUEUE.md.",
+      "nextAction": null,
       "verification": "See the linked issue for its recorded status and acceptance evidence."
     },
     {
@@ -1800,7 +1818,7 @@
       "type": "UX",
       "url": "https://app.notion.com/3fc255fc8f44810594d3d3ee3ab722fe",
       "inPlan": false,
-      "nextAction": "Import a library with a pending conflict beyond page 1 in the signed-in production app and confirm Jump to unresolved reaches and focuses it.",
+      "nextAction": null,
       "verification": "2026-10-17: PR #154 merged as d2dc37a after all 13 checks passed; the Vercel deployment succeeded and the production bundle contains the Jump to unresolved control. New WorkspaceImportModal test passes; CI's full extension suite passes workspaceImportRecovery 9/9 under Node 22. Signed-in production import not checked."
     },
     {
@@ -1812,7 +1830,7 @@
       "type": "UX",
       "url": "https://app.notion.com/3fa255fc8f44811d9c59f511c58ef9a0",
       "inPlan": false,
-      "nextAction": "Open a prompt in the signed-in production Library at about 900 px and confirm the inspector is solid in both themes.",
+      "nextAction": null,
       "verification": "2026-10-15: PR #151 merged as 8eceda5 and READY in production (dpl_4EVmtiYCjKrWrsrhG9Bxet2vVw7o); the live CSS gives the floating inspector var(--pl-brand-ink). The spec measured alpha 5/255 before the fix and 255 after in dark and light mode. Signed-in production view not checked."
     },
     {
@@ -1836,7 +1854,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/405255fc8f4481f7aa25cc44232d94df",
       "inPlan": false,
-      "nextAction": "None for this issue.",
+      "nextAction": null,
       "verification": "2026-10-26: PR220 merged e9e6fa3 (fillTemplateVars: one-pass replacement callback for Library template values). Three hook tests (typed value, value containing a placeholder, clipboard paste) fail on base 5572cf3 and pass; six helper unit tests. All 15 PR checks pass on tree-identical 267b8a5 after one Landing rerun for the known Chromium timeout; all 7 exact-main workflows succeed. Vercel dpl_CsSXFzW8QPhmTsDpGXKrei9h7cDF READY; live /app bundle carries the fix. No manual browser run of the variable form."
     },
     {
@@ -1848,7 +1866,7 @@
       "type": "UX",
       "url": "https://app.notion.com/3fa255fc8f4481b38f48d336ef3d4a89",
       "inPlan": false,
-      "nextAction": "Hard-refresh the signed-in production Library in tile view and confirm card details no longer sit under Editor/Copy/Favorite.",
+      "nextAction": null,
       "verification": "2026-10-15: PR #151 merged as 8eceda5 and READY in production (dpl_4EVmtiYCjKrWrsrhG9Bxet2vVw7o); the live CSS keeps tile actions in their own grid column. e2e/library-layout-overlap.spec.js fails before the fix at 400/768/1180/1440 px and passes after, including 2000 px with the inspector open. Signed-in production view not checked."
     },
     {
@@ -1860,7 +1878,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/3fd255fc8f4481b9bdbecd92b99fd64b",
       "inPlan": false,
-      "nextAction": "Obtain the remaining human/physical-touch and macOS interaction acceptance; keep In progress until the full contract passes.",
+      "nextAction": null,
       "verification": "Pricing PR183 f9e6f60: Free JSON downloads/content and association checks passed at375/1440px in production39235873168; Pro collection gate retained. Parent stays In progress for existing human/physical/macOS acceptance. Earlier evidence retained: 2026-10-19: PR185/160176f fixture aligns with current Free gates. Four Library39212882244 cases and full Production39213547604 (9pass/5skip) passed; sessions revoked/read back. Current Free export/collection gates verified without fake entitlement; gated file export and folder removal not exercised. Search/reorder/import/restart associations pass. Independent pricing PR183 unchanged; later free-export policy reactivates file assertions. 2026-10-18: PR170 merged eda7142 and PR171 merged 4b9319b after all 16 checks passed on 934ad07. Candidate/merge source tree 42d5672a458e9b32a0e71df25635ab8cfb24c53d matches. All 10 returned exact-main runs passed, including Desktop 39182308915: MSI/NSIS/DEB/AppImage installed retention and macOS universal packaging. Extension 39182309041 passed 1195 shared, 223 legacy and 13 evaluator tests; six version regressions cover Windows CRLF. Scoped Production 39182361884 passed all four Library cases at 375/1440px with synthetic profiles and session cleanup. Vercel dpl_44KhvNRpp9Cj3qr5JGTxUisvstc1 READY exact 4b9319b; signed-in Library visibly reports 1.8.0-dev (4b9319b) and retains 15 personal prompts. All 32 Library browser, nine hosted and four desktop-shell checks passed on Dominic. Earlier failed runs 39178388110, 39178388142 and 39179694257 remain retained. Human/physical/macOS interaction and tagged-release acceptance remain open. No delegated subagents, real model calls, purchases or personal prompt edits."
     },
     {
@@ -1896,7 +1914,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/405255fc8f4481d1bc61f4f8984c5840",
       "inPlan": false,
-      "nextAction": "Retain delivered artwork; older builds may drop emoji when re-saving.",
+      "nextAction": null,
       "verification": "2026-10-29: PR258 merged1f61cb2 after16/16 checks on3ca0377; identical source tree. Production dpl_5NLSGC5FiDd93QaDndyJppGvdCik READY exactmerge and promptlab.tools alias verified. Signed-in production40833036526 passes4/4 at375/1440px, including artwork picker, emoji, Apply and Escape/focus in all four views; four disposable sessions revoked. CI shared1483/130 files, legacy231, landing25 and hosted78 pass with1existing authenticated skip. Candidate Desktop40830951052 passes all six jobs including MSI/NSIS/DEB/AppImage and macOS universal. Dominic final focused30 and browser18 pass; extension build, docs and progress render/check pass. No inference/purchase; image formats and64KB limit unchanged. Notion issue Done and acceptance read back. Exact-merge main CI still running at this snapshot. Existing Scratch, Undo receipt, signing/physical/human gates remain separate. Registered local Next Steps Board file absent; no board synchronization."
     },
     {
@@ -1956,7 +1974,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f4481ad982ed9c6ca30edf6",
       "inPlan": false,
-      "nextAction": "Scope the requested slice using the November intake brief.",
+      "nextAction": null,
       "verification": "Notion row read back; implementation acceptance pending."
     },
     {
@@ -1968,7 +1986,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/405255fc8f44811484f8ee5609015405",
       "inPlan": false,
-      "nextAction": "Enhance two different prompts in a row in the signed-in production app and confirm the second keeps its own title.",
+      "nextAction": null,
       "verification": "2026-10-26: PR #222 merged as 6ea5f6f after all 15 checks passed. A saved prompt uses only runs tagged with its id and an unsaved draft only its own resultMeta.runId. Two new App tests fail on e6a880f and pass; full extension suite 111 files/1,280 tests on Dominic (Node 22). Production deployment succeeded; the live /app bundle carries revision 6ea5f6f and the fix. No signed-in production run."
     },
     {
@@ -1980,7 +1998,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/426255fc8f44819b9bc5d29d5a62fef6",
       "inPlan": false,
-      "nextAction": "Confirm in the signed-in app that Cmd-K, New Prompt, Start new prompt leaves the cursor in the prompt box.",
+      "nextAction": null,
       "verification": "PR352 merged 265f4b2 and deployed; Dominic browser test passes and fails on the old code; signed-in acceptance pending."
     },
     {
@@ -2040,7 +2058,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/405255fc8f4481d4824bfa1e91474ef0",
       "inPlan": false,
-      "nextAction": "Slice 5: opt-in hosted web notification for long runs plus a title marker on every shell.",
+      "nextAction": null,
       "verification": "Backlog row created 2026-10-26 from the October intake brief; not started."
     },
     {
@@ -2076,7 +2094,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/3e1255fc8f4481e58754eaf713aa11e9",
       "inPlan": false,
-      "nextAction": "Verify the existing hosted-generation-after-quota contract separately; preserve shared service budget and provider ceilings.",
+      "nextAction": null,
       "verification": "2026-10-14: Owner Pro, reload, collection/export/batch/Diff/Model Arena and session cleanup passed run38622431418 on main2cc57a8. Hosted generation after exhausted quota and other intended owners remain separate."
     },
     {
@@ -2100,7 +2118,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/406255fc8f44814eb98bc974fd7863b5",
       "inPlan": false,
-      "nextAction": "Complete Vivaldi update with its existing extension identity/data preserved, then verify its report flow.",
+      "nextAction": null,
       "verification": "2026-10-27: PR236 merged236f839 after all14 checks. CI40594193816 passed Windows MSI/NSIS and Linux DEB/AppImage stall, recovery, private-canary, reviewed-export and reinstall retention acceptance; macOS universal and five native release tests passed. Shared1371, legacy231, landing25 and hosted65 passed (one existing authenticated skip). Installed tested da67196 on Duncan;15-file private backup;14 saved prompts/draft/three candidates restored. Local JSONL events and heap sampling active. Production236f839 READY; pre-sign-in report preview and social controls verified. Vivaldi installation/direct acceptance remains open; CPU/RSS and old-freeze root cause unknown. Notion delivery notes read back. Exact production236f839 web asset reproduced and SHA256 matched; private web maps retained. Native/extension maps also exact. Notion map receipt read back."
     },
     {
@@ -2118,25 +2136,25 @@
     {
       "id": "40b255fc8f4481c3a4eaddbc51035604",
       "title": "Prevent accidental enhancement cancellation and preserve prompt versions",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Editor",
       "type": "Bug",
       "url": "https://app.notion.com/40b255fc8f4481c3a4eaddbc51035604",
       "inPlan": false,
-      "nextAction": "Close under Q-007: both parts are on main.",
+      "nextAction": null,
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
       "id": "43c255fc8f4481e6a07bc04b3bb5098e",
       "title": "Privacy policy and landing copy contradict default-on telemetry",
-      "status": "Not started",
+      "status": "In progress",
       "severity": "Medium",
       "area": "Layout",
       "type": "Bug",
       "url": "https://app.notion.com/43c255fc8f4481e6a07bc04b3bb5098e",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Approve the drafted wording (Dave), then publish it.",
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
@@ -2160,7 +2178,7 @@
       "type": "UX",
       "url": "https://app.notion.com/402255fc8f44812cabebf92f0e4f9104",
       "inPlan": false,
-      "nextAction": "Retain the scoped regression gates. Broader signing, human and prior-version upgrade acceptance remain with their existing parent records.",
+      "nextAction": null,
       "verification": "2026-10-29 scoped acceptance passed: PR260/262/265/268 are merged; final application35bfb9e35903e2f0edbb98746d8879c9a580549c. All15 candidate checks and all seven exact-main workflows passed, including all six Desktop40865736629 jobs. Exact-main MSI,NSIS,DEB andAppImage receipts individually verify strict aborted-write failure/retained draft/retry, no premature Saved, three full restarts, legacy import/history restart and package retention. MSI retains all38 imported rows. Installer and installed-binary digests and OS identities retained per package. Main1518 shared/231 legacy/13 offline eval tests,25 landing and95 hosted browser cases pass with one existing credential-dependent skip; Dominic72 targeted tests, real-IDB partial-mirror restart and two native script guards pass. Production dpl_Cc9XDkn5gBV2dhEmYeKz7U62PU5Q READY at exact35bfb9e. Signed-in final save/Undo/details/reload removes both stale saved acknowledgements, restores exact1130-character source/2135-character result and a new-prompt Library target.19 saved; existing QA version4 retained; no inference or purchase. Original equal-revision main failure and first candidate injector collision remain preserved; both have failing-before/passing-after regressions. Windows unsigned; macOS packaging only; signing, physical/human and prior-version upgrade stay with parent gates. Registered board file absent; no board synchronization claimed. Next: retain these scoped regression gates. Earlier verification retained as superseded history: 2026-10-29 signed-in live browser acceptance on f5b6c48 (Dave Mac, existing in-app browser session), using one synthetic disposable prompt and one actual Anthropic claude-sonnet-4-6 request. Real refinement completed in29395ms with580 input/1476 output tokens. Visible new save createdv1; Cmd+S saved current Dual Pane draft asv2 and survived reload; visible version button createdv3 under the same identity. Second tab's stalev2 save rejected with explicit newer-version guidance, retained its draft, and leftv3 unchanged. Own run-history entry persisted across reload. List-price estimate USD0.02388 versus USD20 ceiling; actual billed amount unavailable. One named QA prompt with three versions and one run retained for review, original16 saved prompts untouched, original draft/result restored using Undo, second temporary tab closed.\n\nConfirmed remaining P2: Undo restored an unrelated unsaved draft while retaining the previous QA version3 save receipt and its claim that the editor remained linked. Reproduction: keep a recoverable draft, save another prompt, then Undo reset. Data restored correctly, but the receipt is stale. Dismissed manually. Source undoDraftReset restores editing identity without dismissSaveReceipt. Testing scope authorizes recording, not an application fix. Next: authorize a narrow receipt-dismissal repair and regression test. Earlier delivered shortcut/concurrency evidence stays valid."
     },
     {
@@ -2196,7 +2214,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/439255fc8f44819b9627d81be75ce816",
       "inPlan": false,
-      "nextAction": "Keep the smoke specs device-local and the phone Filters sheet handling when the Library smoke changes.",
+      "nextAction": null,
       "verification": "Done in the Issue Backlog. Scheduled Production Smoke 49988303136 on main 911521d1 passed 11, skipped 9, failed 0. The owner Pro-access check was skipped. Fixes are smoke sync isolation 49881497 and the test-only phone Filters sheet handling in 911521d1."
     },
     {
@@ -2244,7 +2262,7 @@
       "type": "Tech Debt",
       "url": "https://app.notion.com/405255fc8f44814e998fdf193173cfe8",
       "inPlan": false,
-      "nextAction": "None for the scoped recovery. Optional signed-in and physical acceptance remains in broader QA.",
+      "nextAction": null,
       "verification": "2026-10-26 release: PR227 merged as 6a1a2c43e09b5368a0e0bf067682dbe88f9d5957 after all 17 checks passed on 54318d1; merge tree exactly matches the candidate. GitHub Node 22: API157, frontend1337/116 files plus231 Node tests, tooling25, landing44, four package audits, landing browser25 and hosted browser56 passed/1 existing authenticated case skipped. Desktop builds and MSI/NSIS/DEB/AppImage automated acceptance pass. Production dpl_5rwhFpULVZL4Xvf17PSQ5cHUtBCw READY at the merge; live guide links and both JSON bodies verified against source (34 image prompts, 12 engineering templates). Browser recovery cases verify required multiline inputs, Apply, Skip, original text preservation and explicit image import. Scoped acceptance complete; no automatic migration or archive changes. Retained earlier metadata transfer, link contrast, dependency-install timeout and incorrect original-field test failures, each diagnosed. No signed-in production form run, paid provider call or human/physical acceptance. These broader gates remain separate. Next: optional manual acceptance in the existing broader QA record."
     },
     {
@@ -2268,7 +2286,7 @@
       "type": "Tech Debt",
       "url": "https://app.notion.com/3d2255fc8f448162849ad8dbe5c12595",
       "inPlan": false,
-      "nextAction": "Validate a future authorized tagged release against distributed artifact versions before Done.",
+      "nextAction": null,
       "verification": "Delivered in 4b9319b: all 14 distributed files agree on 1.8.0; six regression tests, Windows CRLF parsing/bump, cross-platform packages and exact-main workflows pass. Live development identity verified. No tagged release published."
     },
     {
@@ -2280,7 +2298,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/406255fc8f448132b0a6c622ee4c1753",
       "inPlan": false,
-      "nextAction": "Retain the Create editor regression guard; finish the separate Vivaldi installation.",
+      "nextAction": null,
       "verification": "2026-10-27: PR233 removed legacy Quick/Recent strips; PR236 passed all14 checks and shipped the combined desktop build. Installed native da67196 readback confirms no legacy suggestion strips and restores14 saved prompts, draft and three result candidates. Scoped desktop correction Done, Notion read back. Original freeze cause unknown; Vivaldi installation separate."
     },
     {
@@ -2292,13 +2310,13 @@
       "type": "Feature",
       "url": "https://app.notion.com/41a255fc8f44814e909ccd9df60ca800",
       "inPlan": false,
-      "nextAction": "Obtain approval for the proposed Close disposition; keep recorded status until approved.",
+      "nextAction": null,
       "verification": "November 23 signed-in production 6f09471: both entry points, Enter, blur, Escape, blank rejection, trimming, F2, synchronized title, unrelated unsaved Purpose and reload passed. Prior PR318 failure and no-op regressions remain the evidence for fault injection. Close recommendation is pending approval; status unchanged."
     },
     {
       "id": "43c255fc8f4481b2b2f4f1f99cdff54d",
       "title": "Repo docs and the Canonical Hub describe September state (1.7.1, Health Red)",
-      "status": "In progress",
+      "status": "Done",
       "severity": "Medium",
       "area": "Background",
       "type": "Tech Debt",
@@ -2328,7 +2346,7 @@
       "type": "UX",
       "url": "https://app.notion.com/40b255fc8f44812a973ec2f055d07b36",
       "inPlan": false,
-      "nextAction": "Verify signed-in model selection and usage with provider accounts.",
+      "nextAction": null,
       "verification": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified. Earlier evidence: PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open."
     },
     {
@@ -2340,7 +2358,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/406255fc8f4481ee8b3afcc77c0938d7",
       "inPlan": false,
-      "nextAction": "Retain explicit provider-button contrast when changing Clerk appearance.",
+      "nextAction": null,
       "verification": "2026-10-27: Dave explicitly approved merge and deployment. PR231 merged as 9548501 after all six checks passed, including 1359 shared tests, 231 legacy tests, 25 landing browser tests and 65 hosted browser tests with one existing authenticated skip. Vercel dpl_CA61j5y5tpkSeZR5modyWXRSKTFM READY at exact merge and aliases promptlab.tools. Visually verified the actual signed-out /app/ page: GitHub and Google icons and labels are readable; both images loaded; dark rgb(24,24,27) text on light rgb(240,237,230) buttons. Local screenshot evidence saved. Prior approval hold superseded. Scoped issue Done, Notion read back. Rechecked after diagnostics production236f839: actual GitHub/Google icons and labels remain readable, report launcher available before sign-in, screenshot saved; Notion read back."
     },
     {
@@ -2370,13 +2388,13 @@
     {
       "id": "405255fc8f4481e0998dcf99824e8bd2",
       "title": "Retire Dual Pane as a destination after Scratch beside Write ships",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Low",
       "area": "Layout",
       "type": "UX",
       "url": "https://app.notion.com/405255fc8f4481e0998dcf99824e8bd2",
       "inPlan": false,
-      "nextAction": "Start after Scratch beside Write is accepted; send Dual Pane routes to Write (D-INT-2 B).",
+      "nextAction": null,
       "verification": "Backlog row created 2026-10-26 from the October intake brief; not started."
     },
     {
@@ -2388,7 +2406,7 @@
       "type": "UX",
       "url": "https://app.notion.com/402255fc8f4481249cb0e9dd7aa1b4ac",
       "inPlan": false,
-      "nextAction": "Retain local naming; await Dave selection before further upgrades.",
+      "nextAction": null,
       "verification": "PR212 merged/deployed. All11 exact-main workflows and production2/2 pass; local task suggestions and custom title preservation verified."
     },
     {
@@ -2478,13 +2496,13 @@
     {
       "id": "3f0255fc8f4481ed9dacfe608a61e14e",
       "title": "Send-time PII redaction leaks secret tails, misses bare Bearer tokens, and splits parenthesized phones",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Editor",
       "type": "Security",
       "url": "https://app.notion.com/3f0255fc8f4481ed9dacfe608a61e14e",
       "inPlan": false,
-      "nextAction": "Close under Q-007: the recorded api_key forms redact on main.",
+      "nextAction": null,
       "verification": "2026-10-05 integration correction: PR #126 merged as 3a3d723; its code and regression tests are preserved in this merge. December 21, 2026: #393 merged as a3305997 and #404 merged as a9f4a674 for remaining colon/ampersand api_key leaks. The Notion row remains In progress. This refresh did not re-run PII acceptance."
     },
     {
@@ -2562,13 +2580,13 @@
     {
       "id": "405255fc8f4481aeb2bce32e01f19771",
       "title": "Show build date and revision in the version label",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Low",
       "area": "Background",
       "type": "UX",
       "url": "https://app.notion.com/405255fc8f4481aeb2bce32e01f19771",
       "inPlan": false,
-      "nextAction": "Slice 6: show build date and revision in the header and Settings (D-INT-6 A).",
+      "nextAction": null,
       "verification": "Backlog row created 2026-10-26 from the October intake brief; not started."
     },
     {
@@ -2592,7 +2610,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/405255fc8f4481c78d80ce2e49b6fab8",
       "inPlan": false,
-      "nextAction": "Open the Scratch panel beside Write in the signed-in production app at desktop and phone widths and confirm notes save and insert.",
+      "nextAction": null,
       "verification": "2026-10-26: PR #223 merged as ee9916c after all 15 checks passed on e8e76b7 (main merged in twice to meet the up-to-date rule). It adds a Scratch panel beside Write (context bar toggle or Cmd/Ctrl+backslash), a shared PanelResizer for it and the Scratch note index, and compact one-line Scratch rows with a Detailed option. Fixed before merge: the panel keeps its own note when another tab changes the selection and keeps text that fails to save on close (Codex P1 and P2, ff3b433; three tests fail before and pass after); the toggle hides below 720x500 px after Landing CI found the editor squeezed to 70 px at 320x256 (fdc80f4; reproduced locally in Chrome, then 21 browser tests pass). CI: extension suite 115 files/1,332 tests, hosted browser gates 53 passed/1 skipped, Windows, macOS and Linux desktop builds and package acceptance pass. Production deployment succeeded; the live /app bundle carries revision ee9916c with the panel, both review fixes and the short-window toggle rule. No signed-in production check."
     },
     {
@@ -2622,7 +2640,7 @@
     {
       "id": "424255fc8f4481799440c6e995601e09",
       "title": "Six incompatible copies of readStringEnv",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Medium",
       "area": "Unknown",
       "type": "Tech Debt",
@@ -2664,7 +2682,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/428255fc8f448105a337e50db2b2b631",
       "inPlan": false,
-      "nextAction": "Read usage through the SQL editor export and the report formatter, or run npm run usage:report with the key from Supabase.",
+      "nextAction": null,
       "verification": "Verified 2026-12-16 in production: migration applied and checked, Vercel redeployed with SUPABASE_URL and SUPABASE_SECRET_KEY, a marked test event landed in telemetry_events and a withdraw for the same install id removed it."
     },
     {
@@ -2688,7 +2706,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/40c255fc8f448192b4eefbd9c9d11b31",
       "inPlan": false,
-      "nextAction": "Scope the requested slice using the November intake brief.",
+      "nextAction": null,
       "verification": "Notion row read back; implementation acceptance pending."
     },
     {
@@ -2784,7 +2802,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/f1711de6c89d4a9faf68b9ce6c919a06",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Remove mobile.promptlab.tools from the Vercel project domains if it is listed (Dave).",
       "verification": "Notion disposition only; not independently re-audited in this refresh."
     },
     {
@@ -2832,7 +2850,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/438255fc8f448128b768cfab9d6e12f7",
       "inPlan": false,
-      "nextAction": "Keep the Filters sheet handling when the native Library acceptance changes.",
+      "nextAction": null,
       "verification": "Fixed in main 33d30203 (2026-12-16). Desktop Build run 49764915536 passed, including windows-latest and both alternate-package-acceptance jobs."
     },
     {
@@ -2844,7 +2862,7 @@
       "type": "Feature",
       "url": "https://app.notion.com/408255fc8f44816cabccedbb6b06e7f5",
       "inPlan": false,
-      "nextAction": "Reload PromptLab and use artwork pins, removal and Write search recovery.",
+      "nextAction": null,
       "verification": "October30 PR272 merged 6582ca603fe69dfa8c531667c55dccde626775e7 after all15 candidate checks passed on839b90d; source tree identical. Production dpl_5bzrouVWYFd6x83VSdEU5n6gwQtj READY at exact merge and alias verified. Signed-in production41018127500 passed4/4 at375/1440px, including pin/remove without changing assigned artwork, Write thumbnails and empty-search recovery. Dominic45 focused,14 artwork,16 Write and one additional uploaded-image pin/reuse/removal case passed; the image was uploaded once and saved artwork survived cache removal/reload. CI1525 shared/134files,231 legacy,102 hosted with one existing skip,25 landing and all six desktop jobs passed. Existing12-choice/256KiB cache remains local; pins survive Clear. No model inference or purchases. Next: reload PromptLab and use the new artwork controls."
     },
     {
@@ -2856,7 +2874,7 @@
       "type": "Bug",
       "url": "https://app.notion.com/410255fc8f4481b6a622e52ec2419f86",
       "inPlan": false,
-      "nextAction": "Optional: restore a workspace backup that holds a same-title pair in the signed-in production app and confirm Apply import is enabled without a choice.",
+      "nextAction": null,
       "verification": "2026-11-17: PR #317 merged as abc89d4. Main was merged into the branch (17c2dca) and all 17 checks passed; Codex review found nothing; the production deployment succeeded and the live /app bundle carries revision abc89d4 with the new default. New workspaceImportPreview test fails on 9255f8b and passes; Library title or ID matches still require a choice. Read-only preview of the owner's 2026-10-28 and 2026-10-31 exports into an empty Library: 0 unresolved (main: 1). Local dev-server dialog check passed. No signed-in production import checked."
     },
     {
@@ -2886,13 +2904,13 @@
     {
       "id": "405255fc8f44815689b6d0ade1bda5eb",
       "title": "Write the current menu manifest and a reorganization proposal",
-      "status": "Not started",
+      "status": "Done",
       "severity": "Low",
       "area": "Layout",
       "type": "UX",
       "url": "https://app.notion.com/405255fc8f44815689b6d0ade1bda5eb",
       "inPlan": false,
-      "nextAction": "Slice 7: write the code-grounded menu manifest, then a reorganization proposal for approval.",
+      "nextAction": null,
       "verification": "Backlog row created 2026-10-26 from the October intake brief; not started."
     },
     {
@@ -2915,6 +2933,294 @@
       "area": "Library",
       "type": "UX",
       "url": "https://app.notion.com/440255fc8f44816581d7c7b25a9f8691",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481058ab6e3a9e822a79c",
+      "title": "Anonymous telemetry can allocate long-lived Redis keys without a global identity budget",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481058ab6e3a9e822a79c",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f448115b4c8f5e34f61e54f",
+      "title": "Anonymous telemetry can forge contact identities and obstruct device-scoped withdrawal",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f448115b4c8f5e34f61e54f",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f448139a7ace1da51d67709",
+      "title": "Six browser tests outside CI fail on main",
+      "status": "Not started",
+      "severity": "Low",
+      "area": "Layout",
+      "type": "Tech Debt",
+      "url": "https://app.notion.com/442255fc8f448139a7ace1da51d67709",
+      "inPlan": false,
+      "nextAction": "Decide per test whether the app or the test is out of date, fix it, then add both files to CI.",
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44813cbd50f99d6e464504",
+      "title": "Preset-pack preview performs unbounded quadratic duplicate analysis on the UI thread",
+      "status": "In progress",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44813cbd50f99d6e464504",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481539a79fbcefb432c4c",
+      "title": "Verified email fallback can transfer an unbound Stripe customer to another Clerk account",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481539a79fbcefb432c4c",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f448156ad4bd5f258f9d00d",
+      "title": "Account-sync limits omit attacker-controlled identifier and request bytes",
+      "status": "In progress",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f448156ad4bd5f258f9d00d",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f448156b7fdec198f25b54e",
+      "title": "Unauthenticated callers can create persistent GitHub issues under the service credential",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f448156b7fdec198f25b54e",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44816b93ace179f9cc4732",
+      "title": "Desktop token verification falls back to per-instance rate limits in production",
+      "status": "Done",
+      "severity": "Low",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44816b93ace179f9cc4732",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44817488f6feaa5fd77a7b",
+      "title": "Production smoke can run repository-controlled code from a non-main ref with production secrets",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44817488f6feaa5fd77a7b",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481849008c672bb421345",
+      "title": "Account-sync deletion is not durable against stale tokens or other devices",
+      "status": "In progress",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481849008c672bb421345",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44818e8126e659feaea244",
+      "title": "Release jobs give a contents-write token and official artifacts to mutable third-party actions",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44818e8126e659feaea244",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f448192a860d575ba53e0ce",
+      "title": "Telemetry withdrawal loses historical email links after a contact change or clear",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f448192a860d575ba53e0ce",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44819984bbc3bc8ca35eb5",
+      "title": "Credential-label syntax gaps leak secrets to AI providers and public bug reports",
+      "status": "Done",
+      "severity": "High",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44819984bbc3bc8ca35eb5",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f44819d876ed86a3d16f357",
+      "title": "Mobile provider requests bypass the mandatory sensitive-data preflight",
+      "status": "Done",
+      "severity": "High",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f44819d876ed86a3d16f357",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481a089dfd38305f9c592",
+      "title": "The sensitive-data gate misses supported OpenRouter API keys",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481a089dfd38305f9c592",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481b0bc0dd6391923e84e",
+      "title": "A first-sync account switch can upload one account's prompts into another account",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481b0bc0dd6391923e84e",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481b69303ec41d679402a",
+      "title": "Deleting a Prompt Lab account leaves its synced Library in the database",
+      "status": "Not started",
+      "severity": "High",
+      "area": "Background",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481b69303ec41d679402a",
+      "inPlan": false,
+      "nextAction": "Dave adds the Clerk webhook and its Vercel secret (Q-046), then test the erase with an invented account.",
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481c99a81f78c350b9059",
+      "title": "Supabase-only telemetry accepts anonymous abuse behind a per-instance limiter",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481c99a81f78c350b9059",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481cbb724d988ddca0c40",
+      "title": "Desktop provider API keys are persisted in WebView localStorage",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481cbb724d988ddca0c40",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481cf8154eae569e1fc16",
+      "title": "One free account can create unbounded Stripe Checkout sessions",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481cf8154eae569e1fc16",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481d1a7bbe3003a70e86a",
+      "title": "Landing, privacy and terms wording says the Library is only stored in the browser while account sync is on",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Layout",
+      "type": "Bug",
+      "url": "https://app.notion.com/442255fc8f4481d1a7bbe3003a70e86a",
+      "inPlan": false,
+      "nextAction": "Approve the drafted wording (Dave), then publish it.",
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481de8690d586c82a00c3",
+      "title": "Specialized JSON import paths fully materialize unbounded files",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481de8690d586c82a00c3",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481f88ff3da1789ba5634",
+      "title": "Distributed anonymous callers can exhaust the shared hosted-model quota",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481f88ff3da1789ba5634",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "442255fc8f4481fc820be87f422a9b8f",
+      "title": "Windows and Linux Highlight Enhance cannot fail closed on secure fields",
+      "status": "Done",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/442255fc8f4481fc820be87f422a9b8f",
       "inPlan": false,
       "nextAction": null,
       "verification": "See the linked issue for its recorded status and acceptance evidence."

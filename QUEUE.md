@@ -563,23 +563,23 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Stale sessions and secondary devices cannot restore deleted data. Coordinate with Q-046.
   - `notes:` Priority P2. See Notion prompt-lab/Q-059 for Daybreak details. Check existing work before claiming.
 
-- [ ] **Q-060** — Protect secure fields in Windows and Linux Highlight
-  - `status:` `claimed`
+- [x] **Q-060** — Protect secure fields in Windows and Linux Highlight
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T05:18:54-05:00`
   - `lease_until:` `2026-12-26T07:18:54-05:00`
-  - `branch_or_pr:` `main`
+  - `branch_or_pr:` [PR 414](https://github.com/DaveHomeAssist/prompt-lab/pull/414)
   - `done_when:` Secure or unverifiable fields cannot send sensitive selections to providers.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-060 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-060 for Daybreak details. Done Dec 26: Windows refuses password fields before copying. Linux, and Windows fields that cannot be checked, wait for Send to enhance. Not checked on a real Windows or Linux desktop.
 
-- [ ] **Q-061** — Move desktop provider keys out of WebView storage
-  - `status:` `claimed`
+- [x] **Q-061** — Move desktop provider keys out of WebView storage
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T05:23:36-05:00`
   - `lease_until:` `2026-12-26T07:23:36-05:00`
-  - `branch_or_pr:` `main`
+  - `branch_or_pr:` [PR 414](https://github.com/DaveHomeAssist/prompt-lab/pull/414)
   - `done_when:` Keys migrate to protected storage and plaintext copies are removed after successful migration.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-061 for Daybreak details.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-061 for Daybreak details. Done Dec 26: keys move to the system keychain and the old copy is removed once the keychain reads back the same values. Not checked on a real installed app. Ships with the next desktop release.
 
 - [x] **Q-062** — Protect shared hosted-model capacity
   - `status:` `done`
