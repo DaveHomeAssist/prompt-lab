@@ -181,21 +181,21 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `isAllowedCorsOrigin` is gone from `stripeBilling.js`, billing uses `allowedOrigins.js` with explicit options, the same origins are accepted and refused as before, and `test:api` passes.
   - `notes:` Priority P3. Backlog row `424255fc8f4481a4a364d010f8627c90`. Checked Dec 24: both policies still exist. Do this after Q-016 because both edit `stripeBilling.js`. Dec 26: billing uses `allowedOrigins.js` with named rules (allowMissingOrigin, allowAnyExtension). A 15 case origin table passed on the old code and the new code. One harmless difference: an Origin written with a trailing slash, which browsers do not send, is now read without it, as on the other routes.
 
-- [ ] **Q-018** — Show the build date beside the version and revision
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-018** — Show the build date beside the version and revision
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:06:20-05:00`
+  - `lease_until:` `2026-12-26T05:06:20-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` The header and Settings show version, build date and short revision, two builds from different commits show different labels, a release build shows no `-dev`, and screenshots cover desktop, 390 px and side-panel width.
-  - `notes:` Priority P3. Backlog row `405255fc8f4481aeb2bce32e01f19771`. Approved by Dave in D-017 (D-INT-6), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 6. Checked Dec 24: Settings shows the revision, but `buildIdentity.js` has no date and the header has no version label.
+  - `notes:` Priority P3. Backlog row `405255fc8f4481aeb2bce32e01f19771`. Approved by Dave in D-017 (D-INT-6), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 6. Checked Dec 24: Settings shows the revision, but `buildIdentity.js` has no date and the header has no version label. Dec 26: `1.9.0-dev · Dec 26 · 5572cf3` shows in Settings and in the header's More menu at every size, and inline in the header from 1600 px. Narrower headers have no spare width, and a Nov 23 change had removed the version to keep them on one row. A release build shows no `-dev`. Checked at 320, 390, 480 (side panel), 1280, 1440, 1600 and 1920 px.
 
 - [ ] **Q-019** — Retire Dual Pane and send its routes to Write
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T03:08:21-05:00`
+  - `lease_until:` `2026-12-26T05:08:21-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Dual Pane is gone from navigation and the command palette, old Dual Pane routes and saved view state open Write with the draft intact, the Enhance split pane is unchanged, and extension and hosted app tests pass.
   - `notes:` Priority P3. Backlog row `405255fc8f4481e0998dcf99824e8bd2`. Approved by Dave in D-017 (D-INT-2) once Scratch beside Write shipped, and `ScratchSidePanel.jsx` is now mounted in `App.jsx`. `navigationRegistry.js` L26 and L192 still list Dual Pane.
 

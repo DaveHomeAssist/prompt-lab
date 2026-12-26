@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESKTOP_PLAN_LINK_TEXT, DESKTOP_PLAN_URL } from '../lib/billing.js';
-import { APP_VERSION } from '../constants.js';
-import { BUILD_IDENTITY } from '../buildIdentity.js';
+import { BUILD_LABEL } from '../buildIdentity.js';
 import Ic from '../icons';
 import useDialogA11y from '../hooks/useDialogA11y.js';
 
@@ -60,7 +59,7 @@ export default function SettingsModal({
         <div className="flex justify-between items-center">
           <div className="flex min-w-0 items-baseline gap-2">
             <h2 id="modal-settings" className={`font-bold text-base ${m.text}`}>Settings</h2>
-            <p data-testid="app-build" className={`truncate font-mono text-[11px] ${m.textMuted}`}>Prompt Lab v{APP_VERSION}{BUILD_IDENTITY}</p>
+            <p data-testid="app-build" className={`min-w-0 font-mono text-[11px] ${m.textMuted}`}>Prompt Lab v{BUILD_LABEL}</p>
           </div>
           <button type="button" onClick={closeDialog} aria-label="Close settings" className={`${m.textSub} min-h-11 min-w-11 rounded-lg p-2 hover:text-white`}><Ic n="X" size={15} /></button>
         </div>

@@ -105,17 +105,19 @@ application metadata packaged into its artifacts.
 
 ## Development build identity
 
-Development builds must show both the planned product version and the exact
-source revision. The shared UI format is:
+Development builds must show the planned product version, the build date and the
+exact source revision. Settings and the header's More menu show it at every
+size, and the header itself does from 1600 px. The shared UI format is:
 
 ```text
-1.8.0-dev (c7e6974)
+1.9.0-dev · Dec 26 · c7e6974
 ```
 
 Requirements:
 
 - `APP_VERSION` continues to hold the stable numeric product version.
 - A separate build-time value holds the short Git commit identifier.
+- Another holds the UTC day of the build. `SOURCE_DATE_EPOCH` pins it.
 - Local builds derive the identifier from `git rev-parse --short HEAD`.
 - CI builds derive it from `GITHUB_SHA` and shorten it consistently.
 - Non-release builds append `-dev`; tagged release builds omit that suffix but
@@ -136,7 +138,7 @@ number alone does not.
 | One allowlisted version-bump script | Verified by six regression tests, including Windows CRLF check/bump |
 | CI rejects mismatched versions | Version Consistency and all three shell builds passed; mismatch fixtures fail as required |
 | Release tag must match the internal version | Guard and rejection tests pass; a real tagged release has not been published |
-| Development UI shows version plus commit | Signed-in production reports `1.8.0-dev (4b9319b)` on exact PR171 deployment |
+| Development UI shows version, build date and commit | Date added 2026-12-26 (Q-018). Before that, signed-in production reports `1.8.0-dev (4b9319b)` on exact PR171 deployment |
 
 The guard implementation and the tagged release are separate gates. `1.8.0`
 release promotion still requires successful workflow execution, matching artifacts
@@ -150,6 +152,6 @@ and distribution acceptance. The implemented guards are verified separately from
 - Changing any one allowlisted field makes `npm run version:check` fail.
 - Release input `v1.8.0` passes the version comparison; `v1.8.1` fails before
   artifact creation.
-- A development build visibly reports `1.8.0-dev (<short-sha>)`.
+- A development build visibly reports `1.8.0-dev · <build date> · <short-sha>`.
 - A release artifact reports internal version `1.8.0` and is attached to tag
   `v1.8.0` built from the same commit.

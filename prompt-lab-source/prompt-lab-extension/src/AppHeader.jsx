@@ -6,6 +6,7 @@ import { SUBVIEWS } from './lib/navigationRegistry.js';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import MobileNavigation from './MobileNavigation.jsx';
 import { openProblemReport } from './lib/diagnostics.js';
+import { BUILD_LABEL } from './buildIdentity.js';
 import ProjectProfileBar from './ProjectProfileBar.jsx';
 
 export default function AppHeader({
@@ -105,6 +106,7 @@ export default function AppHeader({
               {utilityCopy}
             </span>
           <span data-testid="library-count" className={`pl-header-count text-[11px] whitespace-nowrap ${m.textMuted}`}>{libraryCount} saved</span>
+          <span data-testid="header-build" title="Version, build date and revision" className={`pl-header-build font-mono text-[10px] whitespace-nowrap ${m.textMuted}`}>v{BUILD_LABEL}</span>
           {billingUiEnabled && <span data-testid="billing-plan-chip" className={`pl-header-plan rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${billingPlan === 'pro' ? 'pl-brand-chip' : `${m.btn} ${m.textAlt}`}`}>
             {billingLabel}
           </span>}
@@ -161,6 +163,7 @@ export default function AppHeader({
                 <button type="button" aria-label="Report a problem" className={moreItemClass} onClick={runMore(openProblemReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
                 {accountActions?.manageAccount && <button type="button" className={moreItemClass} onClick={runMore(accountActions.manageAccount)}><Ic n="User" size={13} /> Manage account</button>}
                 {accountActions?.signOut && <button type="button" className={moreItemClass} onClick={runMore(accountActions.signOut)}><Ic n="LogOut" size={13} /> Sign out</button>}
+                <p data-testid="more-build" className={`border-t px-3 pb-1 pt-2 font-mono text-[11px] ${m.border} ${m.textMuted}`}>v{BUILD_LABEL}</p>
               </div>
             )}
           </div>

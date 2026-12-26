@@ -66,7 +66,6 @@ describe('AppHeader', () => {
     expect(header).toContainElement(screen.getByRole('button', { name: 'Upgrade' }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'New Prompt', exact: true }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'Command palette ⌘K' }));
-    expect(screen.queryByText(/1\.7\.0-test/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Switch to light mode' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Report a problem' })).not.toBeInTheDocument();
 
@@ -158,4 +157,11 @@ it('marks the active workspace with aria-current inside a labelled navigation la
   expect(active).toHaveAttribute('aria-current', 'page');
   expect(active).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByRole('tab', { name: 'Write' })).not.toHaveAttribute('aria-current');
+});
+
+it('shows the build in the header, and in More where the header has no room', () => {
+  renderHeader();
+  expect(screen.getByTestId('header-build')).toHaveTextContent(/^v1\.7\.0-test-dev · /);
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(screen.getByTestId('more-build')).toHaveTextContent(screen.getByTestId('header-build').textContent);
 });

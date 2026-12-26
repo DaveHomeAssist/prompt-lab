@@ -1353,6 +1353,12 @@ textarea:disabled {
 .pl-header-bar { display: flex; align-items: center; gap: 0.45rem 0.65rem; min-width: 0; flex-wrap: wrap; }
 .pl-header-identity { flex: 0 1 auto; }
 .pl-header-actions { flex: 0 0 auto; }
+/* The build label needs spare width. Narrower headers keep one row and show it
+   in More. */
+.pl-header-build { display: none; }
+@media (min-width: 1600px) {
+  .pl-header-build { display: inline; }
+}
 .pl-unified-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
 .pl-header-bar > .pl-unified-navigation { margin-top: 0; flex: 1 1 auto; justify-content: center; min-width: 0; }
 .pl-workspace-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
