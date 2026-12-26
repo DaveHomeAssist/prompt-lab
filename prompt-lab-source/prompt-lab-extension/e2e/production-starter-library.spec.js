@@ -7,23 +7,21 @@ if (AUTH_STATE_PATH) {
   test.use({ storageState: AUTH_STATE_PATH });
 }
 
-const PACK_ID = 'lib_project_prompt_instruments';
-const PACK_NAME = "Project Prompt Instruments — Dave's Suite";
+const PACK_ID = 'lib_prompt_engineering';
+const PACK_NAME = "Prompt Engineering Meta-Toolkit";
 const EXPECTED_TITLES = [
-  'GOS-P1 · Coupling Map for the gardens[] Refactor',
-  'GOS-P2 · Persistence Audit for IndexedDB Migration',
-  'GOS-P3 · Determinism Audit for Scoring',
-  'GOS-G1 · Trust Boundary for the Authority Slice',
-  'GOS-G2 · Reward Derivation — Branches Under Doctrine',
-  'GOS-G3 · World-Gen & Scatter Determinism',
-  'GOS-G4 · Ship Gate vs. Definition of Done',
-  'RB-1 · Seam Analysis for Normalization Ownership',
-  'RB-2 · Contract Inventory for the Snapshot Schema',
-  'PLB-1 · Trust & Surface of the Extension',
-  'TK-1 · Trust Boundary for Open Fetch + Normalization',
-  'A2-1 · Offline Reliability',
-  'DF-1 · Client-Site Delivery Gate',
-  'ST-1 · Checkout Path Audit',
+  'Prompt Intent Extractor',
+  'Seed Prompt Diagnostic',
+  'Prompt Decomposition',
+  'Enhancement Risk Review',
+  'Original vs Enhanced Comparison',
+  'Medium Detection',
+  'Ambiguity Extraction',
+  'Constraint Recovery',
+  'Prompt Hardening',
+  'PromptLab Evaluator',
+  'Fast One-Shot Prompt Audit',
+  'Codex / Claude Code Feedback',
 ];
 
 function forbiddenRequestCategory(rawUrl) {
@@ -74,7 +72,7 @@ async function assertInstrumentTitles(page) {
   }
 }
 
-test('@production Project Prompt Instruments starter library loads and persists', async ({ page }) => {
+test('@production Prompt Engineering Meta-Toolkit starter library loads and persists', async ({ page }) => {
   test.setTimeout(SAVE_AUTH_STATE_PATH ? 6 * 60_000 : 60_000);
   const requestedUrl = new URL(PRODUCTION_URL);
   const productionOrigin = new URL(PRODUCTION_URL).origin;
@@ -180,7 +178,7 @@ test('@production Project Prompt Instruments starter library loads and persists'
   const packTitle = page.getByText(PACK_NAME, { exact: true });
   await expect(packTitle).toBeVisible();
   const packCard = packTitle.locator('xpath=ancestor::div[.//button][1]');
-  await expect(packCard.getByText('14 prompts', { exact: true })).toBeVisible();
+  await expect(packCard.getByText('12 prompts', { exact: true })).toBeVisible();
   await packCard.getByRole('button', { name: 'Load', exact: true }).click();
   await expect(packCard.getByRole('button', { name: /^Loaded/ })).toBeVisible();
 
@@ -195,7 +193,7 @@ test('@production Project Prompt Instruments starter library loads and persists'
   await openLibrary(page);
   const loadedPackCard = page.getByRole('button', { name: /^Loaded/ }).locator('..');
   await expect(loadedPackCard.getByText(PACK_NAME, { exact: true })).toBeVisible();
-  await expect(loadedPackCard.getByText('14 prompts', { exact: true })).toBeVisible();
+  await expect(loadedPackCard.getByText('12 prompts', { exact: true })).toBeVisible();
   await assertInstrumentTitles(page);
   await expect.poll(() => persistedPackState(page)).toEqual({
     loaded: true,

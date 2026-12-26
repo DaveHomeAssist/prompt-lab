@@ -76,9 +76,9 @@ export async function exerciseLibrary(api) {
   await click('[data-testid="nav-library"]');
   await fill('[data-testid="library-search"]', '');
   await click('//summary[normalize-space(.)="Starter Libraries"]', 'xpath');
-  await click(`//p[normalize-space(.)="Project Prompt Instruments — Dave's Suite"]/ancestor::div[.//button][1]//button[normalize-space(.)="Load"]`, 'xpath');
-  await waitFor(async () => (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments').length === 14, 'actual native starter pack persisted');
-  const loaded = (await readLibrary()).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments');
+  await click(`//p[normalize-space(.)="Prompt Engineering Meta-Toolkit"]/ancestor::div[.//button][1]//button[normalize-space(.)="Load"]`, 'xpath');
+  await waitFor(async () => (await readLibrary()).filter(row => row.metadata?.packId === 'lib_prompt_engineering').length === 12, 'actual native starter pack persisted');
+  const loaded = (await readLibrary()).filter(row => row.metadata?.packId === 'lib_prompt_engineering');
   assert.ok(loaded.every(row => row.metadata.packLoadedAt && row.title && (row.original || row.enhanced)));
   await ensureLibrarySelects({ execute, click });
   await click('[aria-label="Sort prompts"]');

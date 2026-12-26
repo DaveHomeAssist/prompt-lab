@@ -98,6 +98,26 @@ Produce exactly 2 useful variants named Tighter and Strict JSON. In "change_summ
 export { INTENT_POLICY };
 
 export const DEFAULT_LIBRARY_SEEDS = [
+  // The first five are the shortcuts a new user sees, so they cover five different jobs (Q-035).
+  {
+    title: 'Email Drafter',
+    original: `Draft a professional email.
+
+Context: {{context}}
+Recipient: {{recipient}}
+Goal: {{goal}}
+
+Requirements:
+- Subject line: clear and specific, under 60 characters
+- Opening: one sentence, no pleasantries
+- Body: concise, action-oriented, bulleted if multiple points
+- Closing: explicit next step with timeline if applicable
+- Tone: professional but not stiff
+
+Return the email with Subject: header followed by the body.`,
+    tags: ['Writing'],
+    collection: 'Writing',
+  },
   {
     title: 'Transcript Summary - Markdown',
     original: `You are a conversation analyst specializing in context extraction and knowledge transfer.
@@ -125,6 +145,82 @@ Sections:
 
 For "Key Decisions Made" and "Open Items & Next Steps," use single-level bullet points.`,
   },
+  {
+    title: 'Code Review',
+    original: `You are a senior software engineer performing a thorough code review.
+
+Review the code between <code> tags and provide feedback in these categories:
+
+## Bugs & Correctness
+Identify logic errors, off-by-one issues, null/undefined risks, race conditions.
+
+## Security
+Flag injection risks, unsafe inputs, missing validation, exposed secrets.
+
+## Performance
+Note unnecessary allocations, O(n²) where O(n) is possible, missing caching opportunities.
+
+## Readability
+Suggest naming improvements, structural simplifications, or clearer patterns.
+
+## Summary
+One paragraph: overall quality assessment and the single highest-priority fix.
+
+Rules:
+- Be specific. Reference line numbers or function names.
+- Distinguish critical issues from suggestions.
+- Do not rewrite the code unless asked.`,
+    tags: ['Code', 'Analysis'],
+    collection: 'Code',
+  },
+  {
+    title: 'Decision Matrix',
+    original: `You are a strategic analyst helping evaluate options.
+
+Compare the following options: {{options}}
+
+For each option, evaluate against these criteria:
+- Cost / effort
+- Risk
+- Time to implement
+- Impact / value
+- Reversibility
+
+Output format:
+1. Criteria × Options matrix (markdown table, score 1-5)
+2. Weighted recommendation (state your assumed weights)
+3. Key tradeoff: the single most important tension in this decision
+4. Recommendation: one clear sentence
+
+Be specific. Do not hedge unless genuinely uncertain.`,
+    tags: ['Analysis', 'Research'],
+    collection: 'Analysis',
+  },
+  {
+    title: 'Brainstorm Facilitator',
+    original: `You are a creative strategist facilitating a brainstorm session.
+
+Topic: {{topic}}
+Constraint: {{constraint}}
+
+Generate ideas in three rounds:
+
+## Round 1 — Obvious (5 ideas)
+The straightforward approaches anyone would consider.
+
+## Round 2 — Lateral (5 ideas)
+Borrow from adjacent domains. What would [another industry] do?
+
+## Round 3 — Contrarian (3 ideas)
+Invert assumptions. What if the opposite of the obvious answer is correct?
+
+For each idea: one sentence description + one sentence on why it might work.
+
+End with: "Strongest signal" — which single idea has the most unexplored potential and why.`,
+    tags: ['Creative'],
+    collection: 'Creative',
+  },
+  // The rest of the starter Library.
   {
     title: 'Transcript Summary - Strict JSON',
     original: `You are a conversation analyst specializing in context extraction and knowledge transfer.
@@ -229,35 +325,6 @@ Constraints:
     tags: ['Writing', 'System'],
     collection: 'Handoff Templates',
   },
-  // ── Code Generation ───────────────────────────────────────────────────────
-  {
-    title: 'Code Review',
-    original: `You are a senior software engineer performing a thorough code review.
-
-Review the code between <code> tags and provide feedback in these categories:
-
-## Bugs & Correctness
-Identify logic errors, off-by-one issues, null/undefined risks, race conditions.
-
-## Security
-Flag injection risks, unsafe inputs, missing validation, exposed secrets.
-
-## Performance
-Note unnecessary allocations, O(n²) where O(n) is possible, missing caching opportunities.
-
-## Readability
-Suggest naming improvements, structural simplifications, or clearer patterns.
-
-## Summary
-One paragraph: overall quality assessment and the single highest-priority fix.
-
-Rules:
-- Be specific. Reference line numbers or function names.
-- Distinguish critical issues from suggestions.
-- Do not rewrite the code unless asked.`,
-    tags: ['Code', 'Analysis'],
-    collection: 'Code',
-  },
   {
     title: 'Function Generator',
     original: `Write a function that meets this specification:
@@ -276,7 +343,6 @@ Return only the function. No explanation unless the logic is non-obvious.`,
     tags: ['Code'],
     collection: 'Code',
   },
-  // ── Writing & Content ─────────────────────────────────────────────────────
   {
     title: 'Technical Blog Post',
     original: `You are a technical writer creating content for a developer audience.
@@ -295,49 +361,6 @@ Length: 800-1200 words.
 Format: Markdown with code blocks.`,
     tags: ['Writing', 'Creative'],
     collection: 'Writing',
-  },
-  {
-    title: 'Email Drafter',
-    original: `Draft a professional email.
-
-Context: {{context}}
-Recipient: {{recipient}}
-Goal: {{goal}}
-
-Requirements:
-- Subject line: clear and specific, under 60 characters
-- Opening: one sentence, no pleasantries
-- Body: concise, action-oriented, bulleted if multiple points
-- Closing: explicit next step with timeline if applicable
-- Tone: professional but not stiff
-
-Return the email with Subject: header followed by the body.`,
-    tags: ['Writing'],
-    collection: 'Writing',
-  },
-  // ── Analysis & Research ───────────────────────────────────────────────────
-  {
-    title: 'Decision Matrix',
-    original: `You are a strategic analyst helping evaluate options.
-
-Compare the following options: {{options}}
-
-For each option, evaluate against these criteria:
-- Cost / effort
-- Risk
-- Time to implement
-- Impact / value
-- Reversibility
-
-Output format:
-1. Criteria × Options matrix (markdown table, score 1-5)
-2. Weighted recommendation (state your assumed weights)
-3. Key tradeoff: the single most important tension in this decision
-4. Recommendation: one clear sentence
-
-Be specific. Do not hedge unless genuinely uncertain.`,
-    tags: ['Analysis', 'Research'],
-    collection: 'Analysis',
   },
   {
     title: 'Root Cause Analysis',
@@ -371,7 +394,6 @@ Rules:
     tags: ['Analysis', 'System'],
     collection: 'Analysis',
   },
-  // ── Creative & Ideation ───────────────────────────────────────────────────
   {
     title: 'Product Feature Spec',
     original: `You are a product manager writing a feature specification.
@@ -403,31 +425,6 @@ Keep it concise. One page max. Optimize for alignment, not completeness.`,
     tags: ['Creative', 'Analysis'],
     collection: 'Product',
   },
-  {
-    title: 'Brainstorm Facilitator',
-    original: `You are a creative strategist facilitating a brainstorm session.
-
-Topic: {{topic}}
-Constraint: {{constraint}}
-
-Generate ideas in three rounds:
-
-## Round 1 — Obvious (5 ideas)
-The straightforward approaches anyone would consider.
-
-## Round 2 — Lateral (5 ideas)
-Borrow from adjacent domains. What would [another industry] do?
-
-## Round 3 — Contrarian (3 ideas)
-Invert assumptions. What if the opposite of the obvious answer is correct?
-
-For each idea: one sentence description + one sentence on why it might work.
-
-End with: "Strongest signal" — which single idea has the most unexplored potential and why.`,
-    tags: ['Creative'],
-    collection: 'Creative',
-  },
-  // ── Prompt Engineering ────────────────────────────────────────────────────
   {
     title: 'System Prompt Builder',
     original: `You are an expert prompt engineer designing a system prompt.

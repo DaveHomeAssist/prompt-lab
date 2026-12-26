@@ -109,10 +109,10 @@ for (const artifact of artifacts) for (const surface of surfaces) for (const wid
       await openLibrary(page);
       expect((await readLibrary(page)).find(row => row.id === saved.id)).toEqual(saved);
       await page.getByText('Starter Libraries', { exact: true }).click();
-      const pack = page.getByText("Project Prompt Instruments — Dave's Suite", { exact: true }).locator('xpath=ancestor::div[.//button][1]');
+      const pack = page.getByText("Prompt Engineering Meta-Toolkit", { exact: true }).locator('xpath=ancestor::div[.//button][1]');
       await pack.getByRole('button', { name: 'Load', exact: true }).click();
-      await expect.poll(async () => (await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments').length).toBe(14);
-      const loaded = (await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments');
+      await expect.poll(async () => (await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_prompt_engineering').length).toBe(12);
+      const loaded = (await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_prompt_engineering');
       expect(loaded.every(row => row.metadata.packLoadedAt && row.title && (row.original || row.enhanced))).toBe(true);
       await showLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Sort prompts', exact: true }).selectOption('newest');
@@ -133,7 +133,7 @@ for (const artifact of artifacts) for (const surface of surfaces) for (const wid
       page = await launch();
       await expectRestartSentinel(page, token);
       expect((await readLibrary(page)).find(row => row.id === saved.id)).toEqual(saved);
-      expect((await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_project_prompt_instruments')).toEqual(loaded);
+      expect((await readLibrary(page)).filter(row => row.metadata?.packId === 'lib_prompt_engineering')).toEqual(loaded);
       checkRecords(await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library'))), artifact);
       await showLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Sort prompts', exact: true }).selectOption('manual');

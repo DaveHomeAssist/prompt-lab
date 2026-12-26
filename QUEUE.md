@@ -58,14 +58,14 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
 
 ### Phase 2 — Parked / Blocked on Dave or External Holds
 
-- [ ] **Q-005** — Validate Skydive Custom Authoring Mode (zero-code first) across 3 acceptance cases
-  - `status:` `claimed`
+- [x] **Q-005** — Validate Skydive Custom Authoring Mode (zero-code first) across 3 acceptance cases
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T04:22:27-05:00`
   - `lease_until:` `2026-12-26T06:22:27-05:00`
-  - `branch_or_pr:` `main`
+  - `branch_or_pr:` no code change
   - `done_when:` Draft `Skydive` custom authoring mode passes all 3 acceptance cases across `Refined`/`Expanded`/`Rebuilt` and decision is recorded on built-in promotion.
-  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in. Tested in the project thread on Claude Opus 5.6, Dec 26: nine of nine results met the criteria. Not yet run in hosted Prompt Lab. The built in decision is with Dave.
+  - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in. Tested in the project thread on Claude Opus 5.6, Dec 26: nine of nine results met the criteria. Dave decided Dec 26: keep Skydive as his own custom mode, not built in. Not run in hosted Prompt Lab, because that needs his sign in.
 
 - [ ] **Q-006** — Verify Duncan installed-app sync status (`C:\Users\Public\PromptLabSmoke\prompt-lab-desktop.exe`)
   - `status:` `blocked`
@@ -336,14 +336,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Template count, account requirement and model claims on `/templates/` match the product, in wording Dave approved, and `test:landing` passes.
   - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: correct the text: 12 templates, sign in with a free account, comparing models needs Pro. Done Dec 26: the approved text is in, and the unproven "50+ models" and "0 backend" figures are gone.
 
-- [ ] **Q-035** — Replace the default shortcuts and hide personal starter libraries
-  - `status:` `claimed`
+- [x] **Q-035** — Replace the default shortcuts and hide personal starter libraries
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T04:20:39-05:00`
   - `lease_until:` `2026-12-26T06:20:39-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` A new user sees shortcuts for varied jobs, libraries written for Dave's own projects are not offered to everyone, and existing saved prompts are untouched.
-  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: varied shortcuts, and hide the personal suite. He sees the proposed list before anything changes, and saved prompts stay untouched. The list went to him on Dec 26; waiting for his answer.
+  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: varied shortcuts, and hide the personal suite. He sees the proposed list before anything changes, and saved prompts stay untouched. Done Dec 26, 2026: Dave approved the list. New users see Email Drafter, Transcript Summary - Markdown, Code Review, Decision Matrix and Brainstorm Facilitator first. The personal suite is listed only for someone who already loaded it. All 14 starter prompts still ship with unchanged text, and saved Libraries are not touched. Stream Deck Buttons stays.
 
 - [x] **Q-036** — Remove personal machine names from the Ollama address list
   - `status:` `done`

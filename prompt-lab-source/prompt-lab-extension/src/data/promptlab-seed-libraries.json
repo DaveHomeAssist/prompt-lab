@@ -166,6 +166,7 @@
     },
     {
       "id": "lib_project_prompt_instruments",
+      "personal": true,
       "name": "Project Prompt Instruments — Dave's Suite",
       "description": "14 paste-and-run, verify-only instruments preloaded with real project targets and the invariants they defend.",
       "icon": "🎛️",

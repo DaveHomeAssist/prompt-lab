@@ -47,12 +47,15 @@ export function getLoadedPacks() {
 }
 
 /**
- * Get all available starter libraries with their loaded status.
+ * Get the starter libraries to offer, with their loaded status. A pack marked
+ * `personal` was written for one person's projects, so it is listed only for
+ * someone who already loaded it.
  */
 export function getStarterLibraries() {
   const loaded = new Set(getLoadedPacks());
   return (seedData.libraries || [])
     .filter(lib => Array.isArray(lib.prompts) && lib.prompts.length > 0)
+    .filter(lib => !lib.personal || loaded.has(lib.id))
     .map(lib => ({
       id: lib.id,
       name: lib.name,

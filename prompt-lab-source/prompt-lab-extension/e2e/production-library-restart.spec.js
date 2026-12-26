@@ -62,12 +62,12 @@ for (const width of [375, 1440]) {
       sessionId = await page.evaluate(() => window.Clerk?.session?.id || '');
       expect(sessionId).toMatch(/^sess_/);
       await page.getByText('Starter Libraries', { exact: true }).click();
-      const pack = page.getByText("Project Prompt Instruments — Dave's Suite", { exact: true }).locator('xpath=ancestor::div[.//button][1]');
+      const pack = page.getByText("Prompt Engineering Meta-Toolkit", { exact: true }).locator('xpath=ancestor::div[.//button][1]');
       await pack.getByRole('button', { name: 'Load', exact: true }).click();
       await expect(pack.getByRole('button', { name: /^Loaded/ })).toBeDisabled();
-      await expect.poll(async () => (await snapshot(page)).library.filter(row => row.metadata?.packId === 'lib_project_prompt_instruments').length).toBe(14);
+      await expect.poll(async () => (await snapshot(page)).library.filter(row => row.metadata?.packId === 'lib_prompt_engineering').length).toBe(12);
       const loaded = (await snapshot(page)).library;
-      expect(new Set(loaded.map(row => row.id)).size).toBe(14);
+      expect(new Set(loaded.map(row => row.id)).size).toBe(12);
       expect(loaded.every(row => row.metadata?.packLoadedAt && row.title && (row.original || row.enhanced))).toBe(true);
 
       const second = await context.newPage();

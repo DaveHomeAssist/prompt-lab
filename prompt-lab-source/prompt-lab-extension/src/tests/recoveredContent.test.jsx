@@ -43,7 +43,7 @@ describe('starter content integrity and template inputs', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(seedData.libraries.map((pack) => pack.id)).size).toBe(seedData.libraries.length);
     seedData.libraries.forEach((pack) => expect(pack.prompt_count).toBe(pack.prompts.length));
-    expect(getStarterLibraries()).toHaveLength(seedData.libraries.filter((pack) => pack.prompts.length).length);
+    expect(getStarterLibraries()).toHaveLength(seedData.libraries.filter((pack) => pack.prompts.length && !pack.personal).length);
   });
 
   it('loads all 12 existing engineering prompts with required multiline inputs and unchanged identities', () => {
