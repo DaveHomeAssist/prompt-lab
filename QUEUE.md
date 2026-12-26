@@ -337,13 +337,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Needs Dave: approve the wording. The page says 40+ templates and shows 12, says no account is required while the app asks for sign in, and implies instant comparison across models. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: correct the text: 12 templates, sign in with a free account, comparing models needs Pro. Done Dec 26: the approved text is in, and the unproven "50+ models" and "0 backend" figures are gone.
 
 - [ ] **Q-035** — Replace the default shortcuts and hide personal starter libraries
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T04:20:39-05:00`
+  - `lease_until:` `2026-12-26T06:20:39-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` A new user sees shortcuts for varied jobs, libraries written for Dave's own projects are not offered to everyone, and existing saved prompts are untouched.
-  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: varied shortcuts, and hide the personal suite. He sees the proposed list before anything changes, and saved prompts stay untouched.
+  - `notes:` Priority P2. Needs Dave: approve the starter content. The first five shortcuts are all versions of Transcript Summary, and the starter list includes a 14 prompt personal suite. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: varied shortcuts, and hide the personal suite. He sees the proposed list before anything changes, and saved prompts stay untouched. The list went to him on Dec 26; waiting for his answer.
 
 - [x] **Q-036** — Remove personal machine names from the Ollama address list
   - `status:` `done`
