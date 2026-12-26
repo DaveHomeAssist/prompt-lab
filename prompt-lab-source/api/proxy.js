@@ -9,10 +9,11 @@ import {
 } from './_lib/runtimeSafety.js';
 import { hasKv, kvCommand, kvJsonCommand, readKvConfig } from './_lib/kvStore.js';
 import { corsHeadersForRequest, corsRejectionResponse } from './_lib/allowedOrigins.js';
-import { isHostedOwner } from './_lib/hostedOwner.js';
+import { readHostedAccount } from './_lib/hostedOwner.js';
 import { anthropicRejectsSamplingParams } from '../prompt-lab-extension/extension/lib/providerRegistry.js';
 import { HOSTED_MODELS, HOSTED_DEFAULT_MODEL, hostedProviderById } from '../prompt-lab-extension/src/lib/hostedModels.js';
 import { hostedOutputCap, maxOutputTokens } from '../shared/outputLimits.js';
+import { FREE_DAILY_RUNS } from '../shared/pricing.js';
 import {
   BUDGET_TRANSACTION_SCRIPT,
   budgetRefusalScope,
@@ -52,7 +53,7 @@ const ALLOWED_UPSTREAM_HEADERS = new Set([
 export const DEFAULT_ALLOWED_MODELS = [HOSTED_DEFAULT_MODEL, ...HOSTED_MODELS.map(model => model.id).filter(id => id !== HOSTED_DEFAULT_MODEL)];
 const DEFAULT_BURST_LIMIT = 30;
 const BURST_WINDOW_MS = 60_000;
-const DEFAULT_DEMO_DAILY_LIMIT = 3;
+const DEFAULT_DEMO_DAILY_LIMIT = FREE_DAILY_RUNS;
 const DEFAULT_GLOBAL_DAILY_LIMIT = 100;
 const DEMO_WINDOW_MS = 24 * 60 * 60_000;
 const DEFAULT_MAX_INPUT_CHARS = 50_000;
@@ -281,13 +282,13 @@ async function getBurstState(ip) {
   };
 }
 
-async function getDemoState(ip) {
+async function getDemoState(callerKey) {
   const limit = getDemoDailyLimit();
   if (limit <= 0) {
     return { limited: false, remaining: null, resetAt: null, store: getRedisConfig() ? 'kv' : 'memory' };
   }
 
-  const state = await incrementWindow('demo', ip, DEMO_WINDOW_MS, demoHits, {
+  const state = await incrementWindow('demo', callerKey, DEMO_WINDOW_MS, demoHits, {
     requirePersistent: process.env.NODE_ENV === 'production',
   });
   return {
@@ -540,7 +541,7 @@ function injectServerKey(target, headers, usingSharedKey) {
 function budgetRefusalResponse(refusal, request) {
   const resetAt = new Date(refusal.resetAt).toISOString();
   if (refusal.scope === 'ip') {
-    // The caller's own share of today's budget: reported as the per-IP demo window.
+    // The caller's own share of today's budget: reported as their daily demo window.
     return jsonResponse(
       {
         error: 'Daily hosted demo limit reached. Add your own Anthropic key to keep going.',
@@ -627,6 +628,7 @@ export default async function handler(request) {
     return jsonResponse({
       models,
       providers: buildProviderCapabilities({ anthropicModels: models }),
+      freeDailyRuns: getDemoDailyLimit(),
     }, 200, { 'Cache-Control': 'no-store' }, request);
   }
 
@@ -639,7 +641,12 @@ export default async function handler(request) {
     || request.headers.get('x-real-ip')
     || 'unknown';
 
-  const owner = await isHostedOwner(request);
+  const account = await readHostedAccount(request);
+  const owner = Boolean(account?.owner);
+  // Daily limits follow the signed-in account, so people sharing an office
+  // address do not share one allowance. Without a verified session, the address
+  // is all there is. The burst guard below always counts by address.
+  const callerKey = account ? `user:${account.userId}` : clientIp;
   const burstState = owner
     ? { limited: false, remaining: null, resetAt: null, store: 'owner' }
     : await getBurstState(clientIp);
@@ -734,7 +741,7 @@ export default async function handler(request) {
             bodyBytes: sanitizedBody.bodyBytes,
             maxTokens: sanitizedBody.reserveTokens ?? sanitizedBody.maxTokens,
           }),
-          ip: clientIp,
+          caller: callerKey,
           owner,
           transact: transactBudget,
         });
@@ -758,7 +765,7 @@ export default async function handler(request) {
   let globalDemoState = null;
   if (auth.usingSharedKey && !owner) {
     try {
-      demoState = await getDemoState(clientIp);
+      demoState = await getDemoState(callerKey);
     } catch {
       if (budgetHold) await settleQuietly(budgetHold, 0);
       return jsonResponse({

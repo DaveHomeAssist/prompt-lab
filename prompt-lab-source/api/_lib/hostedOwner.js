@@ -1,1 +1,1 @@
-export { isHostedOwner } from './clerkJwtVerifier.js';
+export { readHostedAccount } from './clerkJwtVerifier.js';

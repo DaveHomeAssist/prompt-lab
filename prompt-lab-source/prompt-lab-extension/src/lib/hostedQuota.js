@@ -2,7 +2,7 @@
  * Hosted quota snapshot.
  *
  * The hosted proxy reports the caller's daily windows on every response it
- * serves (X-Demo-* for the per-IP demo cap, X-Global-* for the shared budget,
+ * serves (X-Demo-* for the per-account demo cap, X-Global-* for the shared budget,
  * X-Hosted-Access for owner/standard). proxyFetch records them here so the UI
  * can show "2 of 3 left today" before a run instead of only after a 429.
  *

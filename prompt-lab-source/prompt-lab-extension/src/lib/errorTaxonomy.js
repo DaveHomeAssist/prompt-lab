@@ -48,7 +48,7 @@ export const ErrorCategory = Object.freeze({
 // These are Prompt Lab service limits, not provider rate limits.
 export const HostedLimitCode = Object.freeze({
   BURST:  'hosted_burst_limit',   // per-IP requests per minute
-  DEMO:   'hosted_demo_limit',    // per-IP shared-key requests per day
+  DEMO:   'hosted_demo_limit',    // shared-key requests per day, per account
   GLOBAL: 'hosted_global_limit',  // service-wide shared-key requests per day
   BUDGET: 'hosted_budget_limit',  // service-wide shared-key dollars, paced per day and capped per billing cycle
 });

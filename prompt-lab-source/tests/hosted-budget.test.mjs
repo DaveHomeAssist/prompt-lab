@@ -70,7 +70,7 @@ test('the cycle follows the billing day across months and years', () => {
 test('daily pace spreads the remaining cycle budget and refunds a refusal', async () => {
   const store = memoryStore();
   const config = { cycleBudgetMicros: 23_000_000, cycleDay: 14, ipDailyMicros: null };
-  const reserve = (amount, extra = {}) => reserveBudget({ config, reserve: amount, ip: '1', owner: false, now: OCT_22, transact: store.transact, ...extra });
+  const reserve = (amount, extra = {}) => reserveBudget({ config, reserve: amount, caller: '1', owner: false, now: OCT_22, transact: store.transact, ...extra });
   // 23 days left: $1.00 a day.
   const ok = await reserve(600_000);
   assert.equal(ok.refused, false);
@@ -92,19 +92,19 @@ test('unspent days roll forward and past spend shrinks today\'s pace', async () 
   // Two days left with nothing spent: half the cycle is available today.
   const quiet = memoryStore();
   const nov12 = Date.UTC(2026, 10, 12, 9);
-  assert.equal((await reserveBudget({ config, reserve: 11_000_000, ip: '1', owner: false, now: nov12, transact: quiet.transact })).refused, false);
+  assert.equal((await reserveBudget({ config, reserve: 11_000_000, caller: '1', owner: false, now: nov12, transact: quiet.transact })).refused, false);
   // $20 already spent before today: $3 over 23 days is about 13 cents.
   const busy = memoryStore();
   busy.totals.set('cycle:2026-10-14', 20_000_000);
-  const late = await reserveBudget({ config, reserve: 200_000, ip: '1', owner: false, now: OCT_22, transact: busy.transact });
+  const late = await reserveBudget({ config, reserve: 200_000, caller: '1', owner: false, now: OCT_22, transact: busy.transact });
   assert.equal(late.scope, 'day');
   assert.equal(busy.totals.get('cycle:2026-10-14'), 20_000_000);
 });
 
-test('the per-IP cap applies to visitors only', async () => {
+test('the per-caller cap applies to visitors only', async () => {
   const store = memoryStore();
   const config = { cycleBudgetMicros: 180_000_000, cycleDay: 14, ipDailyMicros: 500_000 };
-  const call = (ip, owner = false) => reserveBudget({ config, reserve: 300_000, ip, owner, now: OCT_22, transact: store.transact });
+  const call = (caller, owner = false) => reserveBudget({ config, reserve: 300_000, caller, owner, now: OCT_22, transact: store.transact });
   assert.equal((await call('a')).refused, false);
   assert.equal((await call('a')).scope, 'ip');
   assert.equal((await call('b')).refused, false);
@@ -143,7 +143,7 @@ test('a failed transaction leaves all counters untouched', async () => {
   const config = { cycleBudgetMicros: 180_000_000, cycleDay: 14, ipDailyMicros: 500_000 };
   const flaky = async () => { throw new Error('store timeout'); };
   await assert.rejects(
-    reserveBudget({ config, reserve: 300_000, ip: 'a', owner: false, now: OCT_22, transact: flaky }),
+    reserveBudget({ config, reserve: 300_000, caller: 'a', owner: false, now: OCT_22, transact: flaky }),
     /store timeout/,
   );
   assert.equal(store.totals.has('cycle:2026-10-14'), false);

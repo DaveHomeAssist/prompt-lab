@@ -318,14 +318,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `AGENTS.md` section 3 and `prompt-lab-source/docs/ACCOUNT_SYNC_DESIGN.md` separate the code default from production, state that production sync is on with the date and evidence, and `docs:check` passes.
   - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: both files now separate the code default (off) from production (on since Dec 16), with the live CSP as evidence, and name the two endpoints that still answer 503. `docs:check` passed.
 
-- [ ] **Q-033** — State the daily free limit and decide how it is counted
-  - `status:` `claimed`
+- [x] **Q-033** — State the daily free limit and decide how it is counted
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T04:15:13-05:00`
   - `lease_until:` `2026-12-26T06:15:13-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` The approved limit is stated on the public pricing text before sign up, hosted runs are counted as Dave chose, and API tests cover two accounts behind one address and one account on two addresses.
-  - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: publish 3 a day, counted per account. No higher Pro allowance was set.
+  - `notes:` Priority P2. Needs Dave: approve the published limit, counting per account and any Pro allowance. Checked on `35d8bc7`: `api/proxy.js` defaults to 3 runs a day per client address. Production values were not read. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: publish 3 a day, counted per account. No higher Pro allowance was set. Done Dec 26: the daily limit follows the verified account, with the address as the fallback for requests without a session. The Free plan states it, and the public catalogue reports the limit in force as `freeDailyRuns`.
 
 - [x] **Q-034** — Correct the claims on the templates page
   - `status:` `done`

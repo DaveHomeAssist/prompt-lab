@@ -14,6 +14,7 @@ import {
   PRICE_COPY,
   PRO_FEATURE_LIST,
   PRO_PRICES,
+  FREE_DAILY_RUNS_LANDING_LABEL,
   FREE_DIFF_LANDING_LABEL,
   formatUsd,
 } from '../shared/pricing.js';
@@ -73,6 +74,7 @@ for (const page of LANDING_PAGES) {
     // AUD-008: diff is free, so it is on the Free card and nowhere in Pro.
     const freeCard = html.match(/<div class="pricing-tier">Free<\/div>[\s\S]*?<\/ul>/)?.[0] || '';
     assert.ok(freeCard.includes(`<li>${FREE_DIFF_LANDING_LABEL}</li>`), 'Free card must list the diff viewer');
+    assert.ok(freeCard.includes(`<li>${FREE_DAILY_RUNS_LANDING_LABEL}</li>`), 'Free card must state the daily limit');
     assert.doesNotMatch(card[1], /diff/i);
     assert.doesNotMatch(html, /diff available in Pro/i);
   });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { FREE_DAILY_RUNS } from '../shared/pricing.js';
 
 import {
   ErrorCategory,
@@ -1106,6 +1107,62 @@ test('invalid, non-owner and spoofed identities cannot escape the daily demo lim
     assert.equal(blocked.status, 429);
     assert.match(await blocked.text(), /daily hosted demo limit/i);
   }
+});
+
+const signedIn = (sub, ip = '203.0.113.10') => ({
+  cookie: `__session=${ownerToken({ sub, sid: `sess_${sub}` })}`,
+  'x-forwarded-for': ip,
+});
+
+test('two accounts behind one address each get their own daily runs', async () => {
+  setupOwnerProxy();
+  process.env.HOSTED_BURST_LIMIT = '0';
+  const handler = await loadHandler();
+  for (const sub of ['user_office_a', 'user_office_b']) {
+    assert.equal((await handler(makeRequest({ outerHeaders: signedIn(sub) }))).status, 200, sub);
+    const blocked = await handler(makeRequest({ outerHeaders: signedIn(sub) }));
+    assert.equal(blocked.status, 429, sub);
+    assert.equal((await blocked.json()).code, 'hosted_demo_limit');
+  }
+});
+
+test('one account on two addresses shares one daily limit', async () => {
+  const calls = setupOwnerProxy();
+  process.env.HOSTED_BURST_LIMIT = '0';
+  const handler = await loadHandler();
+  assert.equal((await handler(makeRequest({ outerHeaders: signedIn('user_roamer') }))).status, 200);
+  assert.equal((await handler(makeRequest({ outerHeaders: signedIn('user_roamer', '198.51.100.7') }))).status, 429);
+  assert.equal(calls(), 1);
+});
+
+test('the burst guard still counts by address across accounts', async () => {
+  setupOwnerProxy();
+  const handler = await loadHandler();
+  assert.equal((await handler(makeRequest({ outerHeaders: signedIn('user_burst_a') }))).status, 200);
+  const blocked = await handler(makeRequest({ outerHeaders: signedIn('user_burst_b') }));
+  assert.equal(blocked.status, 429);
+  assert.equal((await blocked.json()).code, 'hosted_burst_limit');
+});
+
+test('the optional daily spend cap follows the account too', async () => {
+  setupOwnerProxy();
+  budgetEnv({ ipDaily: '0.05' });
+  process.env.ANTHROPIC_API_KEY = 'fixture-shared-key';
+  const handler = await loadHandler();
+  const run = async (sub) => (await handler(makeRequest({ outerHeaders: signedIn(sub) }))).status;
+  const statuses = [];
+  for (let i = 0; i < 40 && statuses.at(-1) !== 429; i += 1) statuses.push(await run('user_spender'));
+  assert.equal(statuses.at(-1), 429, 'the cap should stop one account');
+  assert.equal(await run('user_neighbour'), 200, 'and leave the next account alone');
+});
+
+test('the public catalogue reports the daily limit in force', async () => {
+  setupOwnerProxy();
+  const handler = await loadHandler();
+  const get = async () => (await handler(new Request('https://promptlab.tools/api/proxy'))).json();
+  assert.equal((await get()).freeDailyRuns, 1);
+  delete process.env.HOSTED_DEMO_DAILY_LIMIT;
+  assert.equal((await get()).freeDailyRuns, FREE_DAILY_RUNS);
 });
 
 test('Clerk key lookup failure preserves visitor limits without an upstream call', async () => {

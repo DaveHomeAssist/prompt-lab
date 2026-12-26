@@ -353,26 +353,34 @@ export async function verifyClerkSession(request, profile) {
   return verifyBillingSessionToken(token, request);
 }
 
-export async function isHostedOwner(request) {
+// The verified account behind a proxy request, or null. Quotas follow the
+// account, so every session is verified here, not only the owners'.
+export async function readHostedAccount(request) {
   try {
     const token = readProxySessionToken(request);
-    if (!token || token.length > 16_384) return false;
+    if (!token || token.length > 16_384) return null;
     const candidate = decodeJwt(token);
     const issuer = proxyIssuer();
-    // Unverified claims only reject candidates; privilege requires verification below.
-    if (candidate.iss !== issuer || !candidate.sid
-      || !lookupOwnerEntitlement({ clerkUserId: candidate.sub })) return false;
+    // Unverified claims only reject candidates; trust requires verification below.
+    if (candidate.iss !== issuer || !candidate.sid || !candidate.sub) return null;
 
     const payload = await verifyProxySessionToken(token, issuer);
     const authorizedParties = [
       DEFAULT_WEB_ORIGIN,
       ...readListEnv('CLERK_AUTHORIZED_PARTIES', []),
     ];
-    return (payload.sts === undefined || payload.sts === 'active')
-      && authorizedParties.includes(payload.azp)
-      && Boolean(lookupOwnerEntitlement({ clerkUserId: payload.sub }));
+    if (payload.sts !== undefined && payload.sts !== 'active') return null;
+    if (!authorizedParties.includes(payload.azp)) return null;
+    return {
+      userId: payload.sub,
+      owner: Boolean(lookupOwnerEntitlement({ clerkUserId: payload.sub })),
+    };
   } catch {
-    // Missing, expired or unverifiable sessions retain ordinary usage protection.
-    return false;
+    // Missing, expired or unverifiable sessions are counted by address.
+    return null;
   }
+}
+
+export async function isHostedOwner(request) {
+  return Boolean((await readHostedAccount(request))?.owner);
 }

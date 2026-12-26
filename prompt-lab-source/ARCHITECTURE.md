@@ -152,7 +152,8 @@ never includes those values.
 
 The proxy enforces three of its own limits before any request reaches a
 provider: a per-IP burst window (`HOSTED_BURST_LIMIT` per minute, all
-requests), a per-IP daily shared-key cap (`HOSTED_DEMO_DAILY_LIMIT`), and a
+requests), a daily shared-key cap per signed-in account
+(`HOSTED_DEMO_DAILY_LIMIT`, or per address without a verified session), and a
 service-wide daily shared-key budget (`HOSTED_GLOBAL_DAILY_LIMIT`). Each 429
 body carries a machine-readable `code` (`hosted_burst_limit`,
 `hosted_demo_limit`, `hosted_global_limit`) with `limit` and an ISO `reset_at`.
@@ -197,7 +198,7 @@ Prices live in
 are rebuilt from the fields the client sends with text content only, so cache
 writes, server tools and media cannot ride on the shared key. A cycle or pace
 refusal returns `hosted_budget_limit` with `scope` (`cycle` or `day`) and
-`reset_at`; a pace refusal also sets `X-Global-Remaining: 0`. A per-IP spend
+`reset_at`; a pace refusal also sets `X-Global-Remaining: 0`. A per-caller spend
 refusal returns `hosted_demo_limit` with `X-Demo-Remaining: 0`. In production
 the shared key is refused when no cycle budget is configured or the store is
 unavailable.
@@ -208,7 +209,7 @@ header) against the configured Clerk issuer's signing keys and then checks the
 existing server-side owner user-ID allowlist. Email, client settings, and Pro
 billing state cannot grant this exemption. It works while billing is disabled.
 The service-wide shared-key daily budget, the cycle dollar ceiling (owner spend
-is metered but skips the daily pace and per-IP spend cap), persistent usage
+is metered but skips the daily pace and per-caller spend cap), persistent usage
 store, input/output ceilings, provider limits, and feature flags still apply to
 owners. The shared-key output ceiling defaults to 8,192 tokens when
 `HOSTED_MAX_TOKENS` is unset, stays inside the model ceiling, and yields to an

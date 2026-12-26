@@ -76,3 +76,8 @@ export const RETIRED_PRO_FEATURE_IDS = Object.freeze(['diffView']);
 
 // Free-card line for the landing page (checked by tests/pricing-copy.test.mjs).
 export const FREE_DIFF_LANDING_LABEL = 'Diff of every improvement';
+
+// Hosted runs one account may make per day. api/proxy.js uses it as the default
+// for HOSTED_DEMO_DAILY_LIMIT, so changing it means changing that setting too.
+export const FREE_DAILY_RUNS = 3;
+export const FREE_DAILY_RUNS_LANDING_LABEL = `${FREE_DAILY_RUNS} free hosted runs a day, counted per account`;
