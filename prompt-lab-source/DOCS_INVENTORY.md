@@ -85,6 +85,7 @@ Updated: 2026-09-05
 | Path | Scope | Status | Notes |
 |---|---|---|---|
 | `docs/CURRENT_MENU_SYSTEM.md` | Current menu/navigation model | Active | Code-grounded reference for header layers, state mapping, and command palette/menu behavior. |
+| `docs/USER_JOURNEYS.md` | Users and journey status | Active | Source for who the product serves and which of the 21 journeys work, with proof and last checked date. |
 | `docs/feature-health-dashboard.md` | Canonical feature health dashboard | Active | Current-main feature inventory, shared scoring rubric, evidence ledger, health grades, and highest-priority executable prompt. |
 | `docs/enhancement-council-spec.md` | Enhancement Council specification | Active | Product and technical contract for independent multi-model or multi-lens enhancement, blind judgment, quality gates, persistence, cost controls, and rollout. |
 | `docs/create-evaluate-restructure-plan.md` | Create/Evaluate implementation brief | Active | Phase 0 implementation brief for Create compression and Evaluate unification, including acceptance criteria and initial refactor boundaries. |

@@ -77,11 +77,11 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation.
 
 - [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:23:55-05:00`
+  - `lease_until:` `2026-12-26T04:23:55-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
   - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here.
 
@@ -127,14 +127,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Every open High row has a verdict of fixed, still true or needs Dave, each with a file line, test or live check as proof. Rows proven fixed are handed to Q-007 to close. No product code changes.
   - `notes:` Priority P1. Feeds Q-007. Known lead: row `3f0255fc8f4481ed9dacfe608a61e14e` says `api_key=` values with `!` or `#` can leak, but a fake-key run of `redactText` on `8617265c` redacted them. `AGENTS.md` section 3 repeats that old claim. Row `42e255fc8f44804c8f76cf27dc180862` (desktop scroll) needs a reproduction attempt on each surface. Done Dec 24, checked on `34fe874e`; proof is at the top of each Notion row. Fixed, handed to Q-007 to close: `3f0255fc8f4481ed9dacfe608a61e14e`, `40b255fc8f4481c3a4eaddbc51035604`. Closed by Q-009 and Q-010: `43c255fc8f4481909ae8e5e28b259ce5`, `424255fc8f44818ab1f2f17cb8eb2ff6`. Still true: `42e255fc8f44804c8f76cf27dc180862` (queued as Q-025), `d39b7b5b076041de8718e4c2f1134422`. Needs Dave: `3f0255fc8f44811d8794c092ba1bb88f` (choose TC-A, B or C), `402255fc8f448180ba6aebfcf47cabdb` (login security on his own accounts), `be7baaee46ea4f01a3b69a78cb164225` (Terms review, Stripe renewal emails), `428255fc8f44813daf1adfeea8cb8d69` (TestFlight upload).
 
-- [ ] **Q-012** — Stop the startup save from overwriting freshly imported collections
-  - `status:` `claimed`
+- [x] **Q-012** — Stop the startup save from overwriting freshly imported collections
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-queue`
   - `claimed_at:` `2026-12-26T02:04:30-05:00`
   - `lease_until:` `2026-12-26T04:04:30-05:00`
-  - `branch_or_pr:` `claude/project-thread-a76xfx`
+  - `branch_or_pr:` `claude/project-thread-a76xfx` (`2d007bcc`)
   - `done_when:` The delayed collections save writes the current list, a regression test fails on the old code and passes on the new, and the extension suite plus `library-contract.spec.js` pass.
-  - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small.
+  - `notes:` Priority P2. Backlog row `43f255fc8f448173a77dd62d69f2e572`. Checked Dec 24: the timer in `usePromptLibrary.js` still saves the captured `collections`, while the trash timer above it uses `trashRef.current`. Draft PR 248 edits the same file, so keep the change small. Done Dec 26 in `2d007bcc`. The delayed startup save now writes the current collections. The new test failed on the old code. 2,283 unit and 237 node tests passed, Extension CI and Landing CI passed on the commit, and Production Gate passed on `639c609`, which contains it. Not done: a signed-in production import.
 
 - [ ] **Q-013** — Add a content security policy to the hosted pages that have none
   - `status:` `open`
@@ -291,32 +291,32 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Either a public page takes a new visitor from no extension to an installed one, or public pages no longer send visitors to extension setup. The path matches Dave's choice.
   - `notes:` Priority P1. Needs Dave: choose an install path or no longer promoting it. Store submission is his step. Checked Dec 24: `setup.html` starts at clicking the icon, and no public page has a store link, file or load steps. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-030** — Create `USER_JOURNEYS.md` with users, journeys and proof
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-030** — Create `USER_JOURNEYS.md` with users, journeys and proof
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:14:43-05:00`
+  - `lease_until:` `2026-12-26T04:14:43-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` `prompt-lab-source/docs/USER_JOURNEYS.md` lists the five invented users, labelled as invented, and all 21 journeys with action, expected outcome, result, proof and date last checked. Results are rechecked on the commit that adds it, and `docs:check` passes.
-  - `notes:` Priority P1. Documentation. No current repository document states who the users are or which journeys pass. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P1. Documentation. No current repository document states who the users are or which journeys pass. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. All 21 journeys rechecked: 10 complete, 7 complete with a catch, 3 break, 1 not tested. Found: 4 older tests in `tests/desktop/responsive-shell.spec.js` fail because they expect the saved count that the header hides at 1280 px and below; CI does not run that file.
 
 - [ ] **Q-031** — Make `USER_JOURNEYS.md` the source for journey status
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-26T02:14:44-05:00`
+  - `lease_until:` `2026-12-26T04:14:44-05:00`
+  - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` The project record points to `USER_JOURNEYS.md` for journey status, the older navigation map is marked as history with its content kept, and both changes are read back.
   - `notes:` Priority P1. Documentation. Depends on Q-030. The map lists 56 flows, was last updated Nov 17 and has no current pass or fail. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-032** — Correct account sync status in `AGENTS.md` and the sync design
-  - `status:` `claimed`
+- [x] **Q-032** — Correct account sync status in `AGENTS.md` and the sync design
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:12:21-05:00`
   - `lease_until:` `2026-12-26T04:12:21-05:00`
   - `branch_or_pr:` `claude/project-thread-a76xfx`
   - `done_when:` `AGENTS.md` section 3 and `prompt-lab-source/docs/ACCOUNT_SYNC_DESIGN.md` separate the code default from production, state that production sync is on with the date and evidence, and `docs:check` passes.
-  - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P1. Documentation. `project-progress/status.json` records sync enabled Dec 16. `AGENTS.md` says off by default and the design says production was disabled at the Nov 27 checkpoint. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: both files now separate the code default (off) from production (on since Dec 16), with the live CSP as evidence, and name the two endpoints that still answer 503. `docs:check` passed.
 
 - [ ] **Q-033** — State the daily free limit and decide how it is counted
   - `status:` `blocked`
@@ -436,13 +436,13 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P3. Documentation. The sprint plan still says its status is active. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-046** — Erase synced data when a Prompt Lab account is deleted
-  - `status:` `claimed`
-  - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2026-12-26T02:12:35-05:00`
-  - `lease_until:` `2026-12-26T04:12:35-05:00`
-  - `branch_or_pr:` `settings only`
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
   - `done_when:` A Clerk webhook for `user.deleted` points at `/api/sync/clerk-webhook`, `CLERK_WEBHOOK_SIGNING_SECRET` is set in Vercel Production, the live endpoint no longer answers 503, and deleting a disposable test account removes its synced rows. Old and new settings are recorded without the secret.
-  - `notes:` Priority P1. Backlog row `442255fc8f4481b69303ec41d679402a`. Checked Dec 26: account sync is live and the endpoint answers 503 "Account sync webhook is not configured." Settings only (rollout step R7 in `ACCOUNT_SYNC_DESIGN.md`). Needs the Clerk and Vercel dashboards in a signed-in browser. Users can erase their copy from the sync panel meanwhile.
+  - `notes:` Priority P1. Backlog row `442255fc8f4481b69303ec41d679402a`. Checked Dec 26: account sync is live and the endpoint answers 503 "Account sync webhook is not configured." Settings only (rollout step R7 in `ACCOUNT_SYNC_DESIGN.md`). Needs the Clerk and Vercel dashboards in a signed-in browser. Users can erase their copy from the sync panel meanwhile. Needs Dave: create the Clerk endpoint and paste its signing secret into Vercel Production, because agents do not handle secrets. Tried Dec 26: the Clerk connector's dashboard session is refused on the Webhooks page (403) and Chrome was not connected. After it is saved, an agent redeploys, checks that the endpoint answers 401 to an unsigned call, and tests erasure with a disposable account.
 
 ## Scope and deferred items
 

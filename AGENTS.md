@@ -150,15 +150,27 @@ parallel checkouts can create duplicate subscriptions (`stripeBilling.js`).
 and `clerkJwtVerifier.js`. The extension uses `src/extensionAccountAuth.js`.
 The desktop keychain is in `src-tauri/src/account_auth.rs`.
 
-**Account sync.** Supabase Free + Clerk third-party auth, behind
-`VITE_PL_ACCOUNT_SYNC` (**off by default**). Code is in `src/lib/sync/*`,
-`hooks/useAccountSync.js`, `api/sync/*` and `supabase/migrations/`. The design is
-`docs/ACCOUNT_SYNC_DESIGN.md`. PRs #347–#349 added the read-only rollout check
-`npm run sync:preflight` (`scripts/sync-preflight.mjs`, steps R2–R7) and its
-test, which `npm run test:sync` also runs. The script prints no env values and
-does not turn the flag on. Rollout still needs Dave's Clerk and Vercel
-dashboards, so agents don't enable sync and don't run the preflight against
-production unless Dave asks. Keep `check-app-bundle-no-supabase.mjs` passing.
+**Account sync.** Supabase Free + Clerk third-party auth. Code default and
+production differ:
+
+- **In code** the flag `VITE_PL_ACCOUNT_SYNC` is **off by default**, so a plain
+  build of the web app, extension or desktop app has no sync.
+- **In production** the hosted web app has had sync **on** since 5:50 AM ET on
+  Dec 16, 2026 (recorded in commit `49881497`). Rechecked Dec 26: the live
+  `/app/` policy allows the sync project's Supabase host in `connect-src`, which
+  the build adds only when the flag is on. Released extension and desktop
+  builds do not sync, and `/api/sync/desktop-token` answers 503 (not enabled).
+- **Still missing** on Dec 26: `/api/sync/clerk-webhook` answers 503 because its
+  signing secret is not set, so deleting an account does not erase its synced
+  rows yet (Q-046).
+
+Code is in `src/lib/sync/*`, `hooks/useAccountSync.js`, `api/sync/*` and
+`supabase/migrations/`. The design is `docs/ACCOUNT_SYNC_DESIGN.md`.
+`npm run sync:preflight` (`scripts/sync-preflight.mjs`, steps R2–R7) is a
+read-only rollout check whose test `npm run test:sync` also runs. It prints no
+env values and does not change the flag. Don't run it against production unless
+Dave asks, and don't turn sync on for the extension or desktop app without his
+go. Keep `check-app-bundle-no-supabase.mjs` passing.
 
 **Highlight Enhance.** The extension adds a context-menu Enhance
 (`extension/highlight-menus.js`, `highlight-worker.js`). The desktop adds a

@@ -1,6 +1,16 @@
 # Account sync design (hosted, Supabase + Clerk)
 
-Status: staged on `main` behind `VITE_PL_ACCOUNT_SYNC`. Production account sync was disabled at the November 27, 2026 checkpoint. The [rollout](#14-rollout) distinguishes merged work, the original database setup, and the remaining hosted acceptance checks.
+Status, checked December 26, 2026:
+
+| Where | Account sync |
+| --- | --- |
+| Code default (`VITE_PL_ACCOUNT_SYNC` unset) | Off |
+| Hosted web app, production | On since December 16, 2026, 5:50 AM ET |
+| Released extension and desktop builds | Off |
+
+Evidence for production: commit [`49881497`](https://github.com/DaveHomeAssist/prompt-lab/commit/49881497) records the activation, and on December 26 the live `/app/` policy listed the sync project's Supabase host in `connect-src`, which the build adds only when the flag is on. Two server pieces are not configured there: `/api/sync/clerk-webhook` and `/api/sync/desktop-token` both answer 503, so account deletion does not erase synced rows yet (rollout step R7).
+
+The November 27 checkpoint below, when production sync was still off, is history. "Flag off" in the tables below describes the code default when that work was built. The [rollout](#14-rollout) distinguishes merged work, the original database setup, and the remaining hosted acceptance checks.
 
 Request: Dave, relayed 6:09 AM ET: real sync for every user. That is, every promptlab.tools user signs in on web, the extension and desktop, their Library follows them across devices automatically, and clearing site data loses nothing.
 
@@ -248,7 +258,11 @@ Worth reusing from #248:
 
 ## 14. Rollout
 
-### November 27, 2026 checkpoint
+### December 16, 2026 production activation
+
+Sync was turned on for the hosted web app at 5:50 AM ET ([`49881497`](https://github.com/DaveHomeAssist/prompt-lab/commit/49881497)). Scheduled Production Smoke passed the next day with its specs kept local to the browser. Steps R7 (account deletion webhook), R8 (desktop), R9 (extension) and R10 (privacy and terms wording) were still open on December 26.
+
+### November 27, 2026 checkpoint (before activation)
 
 Production ran [`7d558b28`](https://github.com/DaveHomeAssist/prompt-lab/commit/7d558b289984fb21499e6c71f4389dbfcc71fa47), which contains the sync engine and database migrations, the [safe pull cursor](https://github.com/DaveHomeAssist/prompt-lab/commit/777cec92), the preflight and Library controls from [#334](https://github.com/DaveHomeAssist/prompt-lab/pull/334), and the outbox recovery changes from [#342](https://github.com/DaveHomeAssist/prompt-lab/pull/342). The Vercel production environment has Clerk sign-in settings. The Supabase sync settings and build flag are absent. The original project's API hostname did not resolve, and the connected Supabase account could not inspect the project. Its provider state, migration inventory, and contents need live verification.
 
