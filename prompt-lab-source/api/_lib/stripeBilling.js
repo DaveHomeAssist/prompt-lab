@@ -365,21 +365,6 @@ export async function findCustomerByClerkUserId(config, clerkUserId) {
   return customer;
 }
 
-async function updateCustomerClerkMetadata(config, customer, clerkUserId) {
-  if (!customer?.id || !clerkUserId || customerMatchesClerkUser(customer, clerkUserId)) return customer;
-  // Email is a legacy discovery path, never permission to transfer ownership.
-  if (customer.metadata?.clerkUserId || customer.metadata?.clerk_user_id) {
-    throw new Error('This Stripe customer is bound to another account. Contact support to resolve billing access.');
-  }
-  const params = new URLSearchParams();
-  params.set('metadata[clerkUserId]', clerkUserId);
-  params.set('metadata[clerk_user_id]', clerkUserId);
-  return stripeRequest(config, `customers/${encodeURIComponent(customer.id)}`, {
-    method: 'POST',
-    body: params,
-  });
-}
-
 async function createStripeCustomer(config, { clerkUserId = '', clerkEmail = '' } = {}) {
   const email = normalizeEmail(clerkEmail);
   const id = String(clerkUserId || '').trim();
@@ -412,9 +397,8 @@ async function createStripeCustomer(config, { clerkUserId = '', clerkEmail = '' 
   }
 }
 
-// INT-06: a license check only looks the customer up (binding an existing
-// email customer to the Clerk id as before). Free users who never start
-// checkout are no longer created as Stripe customers.
+// Stripe Search can lag. Email may locate an existing binding, but cannot
+// establish one. Legacy customers require independent ownership review.
 export async function findStripeCustomerForClerk(config, { clerkUserId = '', clerkEmail = '' } = {}) {
   const id = String(clerkUserId || '').trim();
   const email = normalizeEmail(clerkEmail);
@@ -425,31 +409,22 @@ export async function findStripeCustomerForClerk(config, { clerkUserId = '', cle
   if (metadataCustomer) return metadataCustomer;
   if (!email) return null;
   const emailCustomer = await findCustomerByEmail(config, email);
-  return emailCustomer ? updateCustomerClerkMetadata(config, emailCustomer, id) : null;
+  if (emailCustomer && !customerMatchesClerkUser(emailCustomer, id)) {
+    throw new Error('No Stripe customer is bound to this signed-in account. Contact support to resolve billing access.');
+  }
+  return emailCustomer;
 }
 
 export async function getOrCreateStripeCustomer(config, { clerkUserId = '', clerkEmail = '' } = {}) {
-  const id = String(clerkUserId || '').trim();
+  const customer = await findStripeCustomerForClerk(config, { clerkUserId, clerkEmail });
+  if (customer) return customer;
+
   const email = normalizeEmail(clerkEmail);
-  if (!id) {
-    throw new Error('A verified Clerk identity is required for billing.');
-  }
-
-  // Social logins (e.g. GitHub) can withhold the account email, so resolve by
-  // Clerk user-id metadata before requiring an email at all.
-  const metadataCustomer = await findCustomerByClerkUserId(config, id);
-  if (metadataCustomer) return metadataCustomer;
-
   if (!email) {
     throw new Error('This sign-in method does not share an email address, so billing could not be linked. Add a verified email to your account and retry.');
   }
 
-  const emailCustomer = await findCustomerByEmail(config, email);
-  if (emailCustomer) {
-    return updateCustomerClerkMetadata(config, emailCustomer, id);
-  }
-
-  return createStripeCustomer(config, { clerkUserId: id, clerkEmail: email });
+  return createStripeCustomer(config, { clerkUserId, clerkEmail: email });
 }
 
 export async function getCustomerById(config, customerId) {
@@ -556,11 +531,8 @@ export async function lookupBillingForClerk(config, { clerkUserId = '', clerkEma
 }
 
 export async function createPortalSessionForClerk(config, { clerkUserId = '', clerkEmail = '' } = {}) {
-  // Stripe Search can lag a newly created customer. The email list is a
-  // fallback only when its customer is already bound to this Clerk identity.
-  const customer = await findCustomerByClerkUserId(config, clerkUserId)
-    || (clerkEmail ? await findCustomerByEmail(config, clerkEmail) : null);
-  if (!customer?.id || !customerMatchesClerkUser(customer, clerkUserId)) {
+  const customer = await findStripeCustomerForClerk(config, { clerkUserId, clerkEmail });
+  if (!customer?.id) {
     throw new Error('No Stripe customer is bound to this signed-in account.');
   }
 
