@@ -446,14 +446,14 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 
 ## Daybreak follow-up (Dec 26, 2026)
 
-- [ ] **Q-047** — Require explicit Stripe customer ownership
-  - `status:` `claimed`
+- [x] **Q-047** — Require explicit Stripe customer ownership
+  - `status:` `done`
   - `claimed_by:` `codex:cloud`
   - `claimed_at:` `2026-12-26T08:20:00Z`
-  - `lease_until:` `2026-12-26T10:20:00Z`
-  - `branch_or_pr:` `codex/q047-stripe-ownership`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `23d12d2b`
   - `done_when:` Reused email alone cannot grant billing access. Test legitimate and mismatched accounts.
-  - `notes:` Priority P1. See Notion prompt-lab/Q-047 for Daybreak details.
+  - `notes:` Priority P1. Done 2026-12-27. [Merged 23d12d2b](https://github.com/DaveHomeAssist/prompt-lab/commit/23d12d2b2477bdd3f303b690c102eedb8a6f8a60). License, checkout and portal require matching Clerk ownership. All 386 API tests and five GitHub workflows passed. Full Daybreak rescan 009f57df did not report this issue. See Notion prompt-lab/Q-047 for Daybreak details.
 
 - [x] **Q-048** — Check mobile prompts before provider requests
   - `status:` `done`
