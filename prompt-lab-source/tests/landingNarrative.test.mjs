@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patterns as piiPatterns } from '../prompt-lab-extension/src/lib/piiEngine.js';
+import { readLocalItems } from '../prompt-lab-extension/src/lib/sync/syncModel.js';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const sourceDir = resolve(testDir, '..');
@@ -192,4 +193,28 @@ test('Free plan names the strategies, not retired modes', () => {
   const freeCard = landingHtml.match(/<div class="pricing-tier">Free<\/div>[\s\S]*?<\/ul>/)?.[0] || '';
   assert.match(freeCard, /<li>Expanded, Refined and Rebuilt strategies<\/li>/);
   assert.match(freeCard, /<li>Sensitive data check before send<\/li>/);
+});
+
+test('FAQ says what stays in the browser and what syncs to a signed-in account', () => {
+  const answer = landingHtml
+    .match(/<summary>Where are my prompts stored\?<\/summary>\s*<p>([\s\S]*?)<\/p>/)?.[1];
+  assert.ok(answer, 'Expected the "Where are my prompts stored?" answer');
+  assert.match(answer, /local browser storage/);
+  const synced = answer.match(/While you are signed in[^:]*syncs to your Prompt Lab account: ([^.]+)\./)?.[1];
+  const local = answer.match(/([^.]+) do not sync\./)?.[1];
+  assert.ok(synced, 'Expected the list of what syncs');
+  assert.ok(local, 'Expected the list of what does not sync');
+
+  // The records sync really sends. A new one here needs a word in the FAQ.
+  const storage = { getItem: () => null };
+  const structure = readLocalItems(storage).get('structure:main').payload;
+  const names = { collections: 'collections', folders: 'folders', loadedPacks: 'loaded packs', projectProfiles: 'project profiles' };
+  assert.deepEqual(Object.keys(structure).sort(), Object.keys(names).sort());
+  for (const name of ['prompts', 'trash', ...Object.values(names)]) {
+    assert.ok(synced.includes(name), `Expected the synced list to name ${name}`);
+  }
+  for (const name of ['drafts', 'runs', 'evaluations', 'Scratch', 'provider keys', 'settings']) {
+    assert.ok(local.includes(name), `Expected the not synced list to name ${name}`);
+    assert.equal(synced.includes(name), false, `${name} must not be listed as synced`);
+  }
 });

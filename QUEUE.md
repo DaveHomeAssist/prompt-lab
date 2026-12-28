@@ -644,6 +644,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Every menu, button and palette entry uses the tab names Write, Library, Compose, Evaluate and Scratch, repeated entries are gone, and controls stay where they are.
   - `notes:` Priority P3. Dave chose option A of `docs/MENU_REORGANIZATION_PROPOSAL.md` on Dec 26. The palette still finds the old names. More on a 320 pixel phone was past the screen edge and is reachable now. Checks: 2,419 unit tests, 237 node tests, 171 hosted browser tests, extension browser suite. Four extension browser tests also fail on `main` without this change (five-features at 400 and 768, library-routes R25 and R31): they expect older screens and are not part of this task.
 
+- [x] **Q-069** — Say in the landing FAQ what syncs to a signed-in account
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
+  - `done_when:` The answer to "Where are my prompts stored?" separates browser storage from signed-in Library sync, matches what the sync code sends, and a test checks it.
+  - `notes:` Asked for by Dave on Dec 28, FAQ only. The live web build has sync on. The code also syncs project profiles, which the in-app sync details do not list. The other passages of the Q-028 draft still wait for Dave's approval.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
