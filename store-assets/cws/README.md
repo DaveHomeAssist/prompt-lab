@@ -25,6 +25,8 @@ at the zip root) for upload.
 | `screenshot-4-notebook.png` | 1280×800 | Screenshot 4 — Notebook |
 | `screenshot-5-providers.png` | 1280×800 | Screenshot 5 — provider settings |
 | `promo-tile-440x280.png` | 440×280 | Small promo tile |
+| `marquee-1400x560.png` | 1400×560 | Marquee promo tile (optional) |
+| `icon-128.png` | 128×128 | Store icon (copy of the packaged `icons/128.png`) |
 
 The store icon is the packaged `icons/128.png` (128×128 PNG) and is read from
 the uploaded zip. Each screenshot composites the real extension side panel onto
@@ -33,8 +35,9 @@ a branded canvas with a caption. Captions describe exactly what the panel shows.
 Screenshot 5 is the options page exactly as a fresh install opens it: the
 default provider (Anthropic) with no key and no local provider configured. The
 page probes Ollama only when Ollama is selected, so no connection error shows;
-nothing is mocked. The `1400×560` marquee is optional and not generated here.
-The promo tile was not regenerated (a re-render differs only in fonts).
+nothing is mocked. The promo tile, marquee and store icon use the rust "PL" mark (2026-12-28).
+They are composed from the real Write-tab panel in `screenshot-1-workbench.png`,
+not generated UI.
 
 Still required in the Chrome Web Store console (owner-only): upload these,
 select category `Developer Tools`, paste the listing copy from
