@@ -51,7 +51,7 @@ API keys are not included. If you enter a contact email in Settings, that
 address is sent on a separate identify record.
 
 The server records an event only when `PROMPTLAB_TELEMETRY_ENABLED` is set to
-on, true, yes, or 1. In production that flag is off until it is set. Where
+on, true, yes, or 1. In production that flag is on. Where
 analytics are off by default, the extension still sends nothing until you allow
 them. Accepted event names
 are an allowlist: `app.opened`, `daily_active` (once per install per UTC day),

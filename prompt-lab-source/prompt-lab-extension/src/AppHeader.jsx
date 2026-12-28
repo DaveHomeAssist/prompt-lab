@@ -7,6 +7,7 @@ import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import MobileNavigation from './MobileNavigation.jsx';
 import { openProblemReport } from './lib/diagnostics.js';
 import { BUILD_LABEL } from './buildIdentity.js';
+import { helpGuideHref } from './lib/helpGuide.js';
 import ProjectProfileBar from './ProjectProfileBar.jsx';
 
 export default function AppHeader({
@@ -163,6 +164,16 @@ export default function AppHeader({
                 <button type="button" className={moreItemClass} onClick={runMore(() => setColorMode(p => p === 'dark' ? 'light' : 'dark'))}>{colorMode === 'dark' ? <Ic n="Sun" size={13} /> : <Ic n="Moon" size={13} />} {colorMode === 'dark' ? 'Light mode' : 'Dark mode'}</button>
                 <label className={`pl-palette-control flex items-center justify-between gap-2 px-3 py-1 text-sm ${m.textAlt}`}><span>Color palette</span><select aria-label="Color palette" value={palette} onChange={event => setPalette(event.target.value)}>{PALETTES.map(name => <option key={name} value={name}>{name === 'ember' ? 'Violet' : name[0].toUpperCase() + name.slice(1)}</option>)}</select></label>
                 <button type="button" aria-label="Keyboard shortcuts" className={moreItemClass} onClick={runMore(() => setShowShortcuts(true))}><Ic n="Keyboard" size={13} /> Keyboard shortcuts</button>
+                <a
+                  data-testid="help-guide-link"
+                  href={helpGuideHref()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={moreItemClass}
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <Ic n="FileText" size={13} /> Help / User Guide
+                </a>
                 <button type="button" aria-label="Report a problem" className={moreItemClass} onClick={runMore(openProblemReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
                 {menuAccountActions?.manageAccount && <button type="button" className={moreItemClass} onClick={runMore(accountActions.manageAccount)}><Ic n="User" size={13} /> Manage account</button>}
                 {menuAccountActions?.signOut && <button type="button" className={moreItemClass} onClick={runMore(accountActions.signOut)}><Ic n="LogOut" size={13} /> Sign out</button>}

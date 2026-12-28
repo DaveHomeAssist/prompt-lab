@@ -400,7 +400,9 @@ section > p.section-intro {
   margin-top: 0.5rem;
 }
 .card li { margin-bottom: 0.35rem; }
-.card a[download] {
+.card a[download],
+.section-intro a,
+.card p a {
   color: var(--lab-violet-light);
   text-underline-offset: 0.2em;
 }
@@ -565,6 +567,7 @@ code {
       <a href="#compose">Compose</a>
       <a href="#scratchpad">Scratch</a>
       <a href="#variables">Variables</a>
+      <a href="#profiles-sync">Profiles</a>
       <a href="#settings">Settings</a>
       <a href="#shortcuts">Shortcuts</a>
     </nav>
@@ -617,7 +620,7 @@ code {
 <!-- ═══════════════════════════════════════ -->
 <section id="editor">
   <h2>Write <span class="badge">Core</span></h2>
-  <p class="section-intro">The main workspace, under <strong>Create &rarr; Write</strong>. Write or paste a prompt, refine it with AI, and save it to your library.</p>
+  <p class="section-intro">The main workspace. Write or paste a prompt, refine it with AI, and save it to your library. On the hosted web app, sign in first at <a href="/app/">promptlab.tools/app</a>.</p>
 
   <div class="card">
     <h3 id="quick-start">Quick start</h3>
@@ -627,16 +630,16 @@ code {
         <p>Type in the input area or paste from your clipboard. A word/character/token counter updates live in the top-right corner.</p>
       </div>
       <div class="step">
-        <h4>Choose an enhancement mode</h4>
-        <p>Use the dropdown to the left of the Enhance button. Options: <strong>Balanced</strong>, <strong>Claude</strong> (XML-optimized), <strong>ChatGPT</strong> (system/user cues), <strong>Image Gen</strong>, <strong>Code Gen</strong>, <strong>Concise</strong>, or <strong>Detailed</strong>.</p>
+        <h4>Choose a strategy</h4>
+        <p>Under Default results, pick <strong>Expanded</strong> (fuller instructions and relevant detail), <strong>Refined</strong> (clearer wording, same approach), or <strong>Rebuilt</strong> (different structure, same goal). Enhance can show all three together. The highlighted result is primary.</p>
       </div>
       <div class="step">
         <h4>Click Enhance or press <kbd>&#8984;&#9166;</kbd></h4>
-        <p>Your active provider rewrites the prompt. The enhanced version appears below with a quality score (Role / Task / Format / Constraints / Context).</p>
+        <p>Your active provider rewrites the prompt. The enhanced version appears beside the draft. A sensitive-data check runs first and offers to redact what it finds.</p>
       </div>
       <div class="step">
         <h4>Review and iterate</h4>
-        <p>Click <strong>Show Diff</strong> to see word-level additions and removals. If the lint panel flags issues, use the <strong>Fix</strong> buttons for auto-correction.</p>
+        <p>Open the Diff viewer to see word-level additions and removals. The Diff viewer is free on every plan.</p>
       </div>
       <div class="step">
         <h4>Save to your library</h4>
@@ -663,16 +666,15 @@ code {
     <p>When you get an output you're happy with, click <strong>Pin Golden</strong>. This saves it as a benchmark. Future iterations will show a side-by-side comparison against your golden reference, so you can tell if quality is drifting.</p>
   </div>
 
-  <div class="tip"><strong>Tip:</strong> The editor also shows <strong>Variants</strong> — alternative phrasings generated alongside the main enhancement. Click <strong>Use</strong> on any variant to promote it.</div>
+  <div class="tip"><strong>Tip:</strong> Scratch sits beside Write, so notes stay visible while you edit. A project profile in the header can add standing instructions to Enhance and Run without pasting them into the prompt.</div>
 
   <div class="card">
     <h3>Workspaces</h3>
-    <p>The header tabs switch between the Create views and the other workspaces:</p>
+    <p>The header tabs switch between the workspaces:</p>
     <ul>
-      <li><strong>Write</strong> — full-width prompt editing</li>
+      <li><strong>Write</strong> — prompt editing, with Scratch beside it on wide screens</li>
       <li><strong>Library</strong> — browse, inspect, and organize saved prompts</li>
       <li><strong>Compose</strong> — build a prompt from saved blocks</li>
-      <li><strong>Dual Pane</strong> — Write and Library side by side (wide screens)</li>
       <li><strong>Evaluate</strong> — run history and, with Pro, Compare</li>
       <li><strong>Scratch</strong> — freeform notes</li>
     </ul>
@@ -692,11 +694,11 @@ code {
     <h3>Browsing &amp; filtering</h3>
     <ul>
       <li><strong>Search</strong> — matches title, text, tags, and metadata in real time</li>
-      <li><strong>Views</strong> — All prompts, Recent, Frequently used, Favorites, Templates, Incomplete, and Recently Deleted (kept for 30 days)</li>
+      <li><strong>Views</strong> — All prompts, Favorites, Templates, Incomplete, and Recently Deleted (kept for 30 days)</li>
       <li><strong>Status</strong> — filter by Draft, Active, Deprecated, or Not set</li>
       <li><strong>Tags</strong> — click a tag chip to filter (Writing, Code, Research, Analysis, Creative, System, Role-play, Other)</li>
       <li><strong>Collections</strong> <span class="badge">Pro</span> — custom folders you create; click a collection name to filter</li>
-      <li><strong>Sort</strong> — Newest, Oldest, Most used, A–Z, Z–A, Collection, or Manual (move up / move down buttons)</li>
+      <li><strong>Sort</strong> — Newest, Oldest, Recent, Frequently used, Most used, A–Z, Z–A, Collection, or Manual (move up / move down buttons). Recent and Frequently used are sorts, not filters.</li>
     </ul>
   </div>
 
@@ -705,7 +707,7 @@ code {
     <ul>
       <li><strong>Select a card</strong> — opens the inspector with Details, Content, Variables, Variants, Notes, Tests, and Version history tabs</li>
       <li><strong>Editor / Open in Editor</strong> — sends the prompt back into Write</li>
-      <li><strong>Copy</strong>, <strong>Favorite</strong>, <strong>Duplicate</strong> — quick actions on each card and in the inspector footer</li>
+      <li><strong>Copy</strong> and <strong>Favorite</strong> — quick actions on each card. Duplicate stays in the inspector and in bulk actions, not on Library cards.</li>
       <li><strong>Composer</strong> — inserts the prompt as a block in Compose</li>
       <li><strong>Checkboxes</strong> — select several prompts for bulk tag, favorite, duplicate, copy, export, or move to Recently Deleted</li>
     </ul>
@@ -727,7 +729,7 @@ code {
     <p>In the Library toolbar (free on every plan):</p>
     <ul>
       <li><strong>Export</strong> — downloads your entire library as a <code>.json</code> file; <strong>Export selected</strong> in the bulk bar exports just the checked prompts</li>
-      <li><strong>Import</strong> — loads prompts from a JSON file. Supports both Prompt Lab's native format and external schemas (fields like <code>prompt</code>, <code>description</code>, <code>category</code> are auto-mapped)</li>
+      <li><strong>Import</strong> — loads prompts from JSON, CSV, TSV, text, or Markdown. Prompt Lab shows a preview before anything is saved. JSON supports both Prompt Lab's native format and external schemas (fields like <code>prompt</code>, <code>description</code>, <code>category</code> are auto-mapped)</li>
     </ul>
   </div>
 
@@ -768,7 +770,28 @@ code {
     <p><strong>Evaluate &rarr; History</strong> is free and lists every run with filters for model, provider, status, date, and verdict.</p>
   </div>
 
-  <div class="tip"><strong>Tip:</strong> To test the same prompt across two different models (e.g., Claude vs. GPT-4), change your provider in Settings between runs, or use the <strong>Run A</strong> / <strong>Run B</strong> buttons individually after switching providers.</div>
+  <div class="tip"><strong>Tip:</strong> To test the same prompt across two different models, change the provider or model on each Compare variant. The Diff viewer that compares completed outputs is free on every plan.</div>
+</section>
+
+
+<!-- ═══════════════════════════════════════ -->
+<!-- PROJECT PROFILES AND SYNC -->
+<!-- ═══════════════════════════════════════ -->
+<section id="profiles-sync">
+  <h2>Project profiles and account sync</h2>
+  <p class="section-intro">A project profile adds standing instructions to Enhance and Run. On the hosted web app, a signed-in Library can follow you to another browser.</p>
+
+  <div class="card">
+    <h3>Project profiles</h3>
+    <p>Open the project profile control in the header, or press <kbd>Alt</kbd>+<kbd>P</kbd>. A profile is a short block of instructions sent with the request. It is not written into the prompt you are editing. Profiles can carry a name, optional emoji or color, default tags, and an output format.</p>
+  </div>
+
+  <div class="card">
+    <h3>Account sync</h3>
+    <p>Account sync is on in the hosted web app. While you are signed in, your saved Library is copied to your account so it is available in your other browsers. The current extension and desktop releases do not sync.</p>
+    <p>Synced: prompts, trash, collections, folders, loaded packs and project profiles. Not synced: provider API keys, settings, Scratch notes, run and evaluation history, and billing details.</p>
+    <p>Open the sync panel in the app to export the synced Library or choose <strong>Delete my synced data</strong>.</p>
+  </div>
 </section>
 
 
@@ -882,17 +905,18 @@ code {
     <h3 id="provider-setup">Providers</h3>
     <p>Select your active provider from the dropdown. Each provider has its own fields:</p>
     <ul>
-      <li><strong>Anthropic</strong> — API key (<code>sk-ant-...</code>), model (default: <code>claude-3-5-sonnet-20241022</code>)</li>
-      <li><strong>OpenAI</strong> — API key, model (default: <code>gpt-4o</code>)</li>
-      <li><strong>Google Gemini</strong> — API key, model (default: <code>gemini-2.0-flash</code>)</li>
-      <li><strong>OpenRouter</strong> — API key, model (default: <code>anthropic/claude-sonnet-4.6</code>)</li>
-      <li><strong>Ollama</strong> — base URL (default: <code>localhost:11434</code>), model. Click <strong>Refresh Models</strong> to auto-detect loaded models</li>
+      <li><strong>Anthropic</strong> — API key, model (default: <code>claude-fable-5-2</code>)</li>
+      <li><strong>OpenAI</strong> — API key, model (default: <code>gpt-6.2-astra</code>)</li>
+      <li><strong>Google Gemini</strong> — API key, model (default: <code>gemini-4-carbon</code>)</li>
+      <li><strong>OpenRouter</strong> — API key, model (default: <code>anthropic/claude-fable-5.2</code>)</li>
+      <li><strong>Ollama</strong> — base URL (This computer, or a custom URL), model. Click <strong>Refresh Models</strong> to auto-detect loaded models</li>
     </ul>
+    <p>On the hosted web app you can also use Prompt Lab's hosted models. Free accounts get 10 hosted runs a day, counted per account. Adding your own provider key uses that provider instead. See <a href="./setup.html">Setup</a>.</p>
   </div>
 
   <div class="card">
     <h3>Testing your connection</h3>
-    <p>Click <strong>Test Connection</strong> to validate your API key and model. A success or error message confirms the result. Keys are stored in <code>localStorage</code> and never leave your browser.</p>
+    <p>Click <strong>Test Connection</strong> to validate your API key and model. A success or error message confirms the result. Keys stay in this browser or in extension storage. They are not copied to your Prompt Lab account.</p>
   </div>
 
   <div class="card">
@@ -962,7 +986,7 @@ code {
 <div style="text-align:center; margin-top:4rem;">
   <a href="#top" class="back-top">&uarr; Back to top</a>
   <p class="guide-footer">
-    Prompt Lab v1.8.0 &mdash; <a href="./">Home</a> &middot; <a href="#quick-start">Quick start</a> &middot; <a href="./setup.html#provider-setup">Provider setup</a> &middot; <a href="#import-export">Import / export</a> &middot; <a href="#variables">Variables</a> &middot; <a href="#keyboard-shortcuts">Shortcuts</a> &middot; <a href="./privacy.html">Privacy</a> &middot; <a href="https://github.com/DaveHomeAssist/prompt-lab">Source</a>
+    Prompt Lab v1.9.0 &mdash; <a href="./">Home</a> &middot; <a href="#quick-start">Quick start</a> &middot; <a href="./setup.html#provider-setup">Provider setup</a> &middot; <a href="#import-export">Import / export</a> &middot; <a href="#variables">Variables</a> &middot; <a href="#keyboard-shortcuts">Shortcuts</a> &middot; <a href="./privacy.html">Privacy</a> &middot; <a href="https://github.com/DaveHomeAssist/prompt-lab">Source</a>
   </p>
 </div>
 
@@ -987,8 +1011,8 @@ code {
     {
       title: 'Import and export',
       href: '#import-export',
-      description: 'Move your prompt library with a JSON file.',
-      keywords: 'library json backup restore migrate download upload'
+      description: 'Move your prompt library with JSON, CSV, TSV, text, or Markdown.',
+      keywords: 'library json csv markdown backup restore migrate download upload'
     },
     {
       title: 'Template variables',

@@ -61,7 +61,7 @@ test('privacy export claim matches the shipped workspace export', () => {
 test('privacy discloses Free account billing validation and separates local and server records', () => {
   assert.match(privacy, /create a Stripe customer even on the Free plan, before you start a Pro upgrade/);
   assert.match(privacy, /account email and Clerk user ID to Stripe/);
-  assert.match(privacy, /Removing local workspace data does not by itself delete/);
+  assert.match(privacy, /Clearing your browser's data does not delete your hosted account, your synced Library/);
   assert.match(privacy, /No user-provided provider API keys stored/);
   assert.match(privacy, /operator-managed provider credential on the server/);
   assert.match(privacy, /source available under the repository's license/);
@@ -124,9 +124,10 @@ test('privacy matches telemetry rows, bug reports, hosted processors, and the cu
 
   for (const doc of [privacy, extensionPolicy]) {
     const flat = doc.replace(/\s+/g, ' ');
-    assert.match(flat, doc === privacy ? /Last updated:?\*{0,2} December 18, 2026/ : /Last updated:?\*{0,2} November 30, 2026/);
+    assert.match(flat, doc === privacy ? /Last updated:?\*{0,2} December 28, 2026/ : /Last updated:?\*{0,2} November 30, 2026/);
     assert.match(flat, /PROMPTLAB_TELEMETRY_ENABLED/);
-    assert.match(flat, /off until it is set/);
+    assert.match(flat, /In production that flag is on/);
+    assert.doesNotMatch(flat, /off until it is set/);
     assert.match(flat, /set to on, true, yes, or 1/);
     assert.match(flat, /telemetry_events/);
     assert.match(flat, /two-letter country code/);
@@ -162,4 +163,14 @@ test('privacy matches telemetry rows, bug reports, hosted processors, and the cu
   assert.doesNotMatch(privacy, /v1\.7\.1/);
   assert.equal(pkg.version, '1.9.0');
   assert.doesNotMatch(privacy, /\bnever\b/i);
+});
+
+test('privacy permanent-delete wording keeps retained conflict copies visible', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261101113124_account_sync.sql', import.meta.url), 'utf8');
+  const erase = await readFile(new URL('../supabase/migrations/20261101125531_sync_review3.sql', import.meta.url), 'utf8');
+  assert.match(migration, /c_payload := case when c_deleted then null else change -> 'payload' end/);
+  assert.match(erase, /delete from public\.sync_conflicts where user_id = uid/);
+  assert.match(privacy, /permanently deleting a prompt removes that prompt's live content from your account/);
+  assert.match(privacy, /Conflict copies of that prompt stay until a newer copy replaces them or you choose Delete my synced data/);
+  assert.doesNotMatch(privacy, /permanently deleting a prompt removes its content from your account/);
 });
