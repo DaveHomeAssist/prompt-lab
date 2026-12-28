@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "PromptLab",
-  "snapshotAt": "2026-12-26T11:11:15.000Z",
+  "snapshotAt": "2026-12-28T22:04:31.000Z",
   "scope": "Complete Notion issue-table snapshot; selected 14-issue implementation sprint.",
   "source": {
     "databaseUrl": "https://app.notion.com/p/46a2b403f9594bbd8b5f0d7642d81d3f",
@@ -9,10 +9,16 @@
     "complete": true,
     "runUrl": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
   },
-  "mainSha": "bb448ef573efee3cc75209b7fdd8f4f36b2cb541",
+  "mainSha": "b20c8184877d9873b8f2395b1831d37d2e37b3cd",
   "overall": "Acceptance incomplete",
-  "nextAction": "Dave: finish the account deletion webhook (Q-046), then answer the open choices and drafts. Q-047, Q-050, Q-051 and Q-057 to Q-059 are with another agent.",
+  "nextAction": "Apply the merged Q-058 and Q-059 sync migration, then finish the account deletion webhook (Q-046).",
   "evidence": [
+    {
+      "label": "Preset import and account-sync erasure hardening (Q-057 to Q-059)",
+      "state": "Open",
+      "detail": "December 28, 2026: PR 418 merged as b20c8184 after 15/15 checks on ac6b3338. Q-057 is Done: pack budgets and bounded duplicate checks landed, and exact body matches stay complete after the preview cap. Q-058 and Q-059 code is on main, but the additive migration was not applied to live Supabase, so production byte limits and durable erasure are not verified. Main post-merge CI was still running at snapshot time.",
+      "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/418"
+    },
     {
       "label": "Desktop password fields and provider keys (Q-060, Q-061)",
       "state": "Verified",
@@ -142,7 +148,7 @@
     {
       "label": "Restored Account Sync database",
       "state": "Open",
-      "detail": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled. December 17: that inactivity note is out of date for the production sync path. Commit 49881497 records that account sync was enabled at 5:50 AM ET on December 16, and scheduled Production Smoke 49988303136 passed after the smoke specs were isolated from it. This refresh did not re-check CLERK_WEBHOOK_SIGNING_SECRET, PL_ACCOUNT_SYNC_DESKTOP, or the pull cursor migration.",
+      "detail": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist\u2019s Org. Production sync remains disabled. December 17: that inactivity note is out of date for the production sync path. Commit 49881497 records that account sync was enabled at 5:50 AM ET on December 16, and scheduled Production Smoke 49988303136 passed after the smoke specs were isolated from it. This refresh did not re-check CLERK_WEBHOOK_SIGNING_SECRET, PL_ACCOUNT_SYNC_DESKTOP, or the pull cursor migration.",
       "url": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
     },
     {
@@ -478,25 +484,25 @@
     {
       "label": "Hosted dollar budget deployed; account verification pending",
       "state": "Open",
-      "detail": "2026-10-23: Direct Dave request (Focus exception). PR194 merged d33ac1b; atomic Redis reservation and settlement fix3613822. Both review threads resolved. Dominic Node22.22.1 passed121 API tests; disposable Valkey passed settlement, cycle/day/IP no-write refusals, corrupt-counter rejection and30 concurrent reservations (10 accepted/20 refused). Vercel dpl_5XBTWcWdY2jCmEZCq4pdqqtUQtiT READY exactd33ac1b. Public GET405, malformed POST400 and one shared-key Sonnet4.6 request200/OK/KV/standard;9 input+4output tokens=$0.000087. Config readback:$180/cycle,day14UTC,$0.50/IP/day,10/IP and200global requests/day; no env changes this session. Runtime log query returned no records. GitHub merged immediately on auto-merge request before broader CI finished; current Landing/Desktop CI remain running separately. Subscription receipt confirms Oct14–Nov14; an older credit email expiresOct17 and does not prove current balance. Console sign-in required for remaining balance, prior spend, auto-reload and production key identification; org key expiry warning Oct24UTC is confirmed. No request-limit increase or credential rotation. Existing Notion quota row and implementation RUN appended/read back; all51rows/14plan preserved. Private Next Steps Board has no PromptLab mapping. Mac ENOSPC prevented local commit; published GitHub tree equals isolated Dominic commit tree. Original source and untracked.claude preserved.",
+      "detail": "2026-10-23: Direct Dave request (Focus exception). PR194 merged d33ac1b; atomic Redis reservation and settlement fix3613822. Both review threads resolved. Dominic Node22.22.1 passed121 API tests; disposable Valkey passed settlement, cycle/day/IP no-write refusals, corrupt-counter rejection and30 concurrent reservations (10 accepted/20 refused). Vercel dpl_5XBTWcWdY2jCmEZCq4pdqqtUQtiT READY exactd33ac1b. Public GET405, malformed POST400 and one shared-key Sonnet4.6 request200/OK/KV/standard;9 input+4output tokens=$0.000087. Config readback:$180/cycle,day14UTC,$0.50/IP/day,10/IP and200global requests/day; no env changes this session. Runtime log query returned no records. GitHub merged immediately on auto-merge request before broader CI finished; current Landing/Desktop CI remain running separately. Subscription receipt confirms Oct14\u2013Nov14; an older credit email expiresOct17 and does not prove current balance. Console sign-in required for remaining balance, prior spend, auto-reload and production key identification; org key expiry warning Oct24UTC is confirmed. No request-limit increase or credential rotation. Existing Notion quota row and implementation RUN appended/read back; all51rows/14plan preserved. Private Next Steps Board has no PromptLab mapping. Mac ENOSPC prevented local commit; published GitHub tree equals isolated Dominic commit tree. Original source and untracked.claude preserved.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/194"
     },
     {
       "label": "Historical braces exception decision, superseded October 26",
       "state": "Verified",
-      "detail": "Historical record only. PR214 now removes this exception after the advisory withdrawal and Dave approval. 2026-10-21 braces patch availability check — Direct Dave instruction (Focus=None exception). GitHub GHSA-vfj7-8cjw-p6xm still lists affected<=3.0.3 and patched=None; npm latest and all published versions end at3.0.3. Latest micromatch4.0.8 depends on braces^3.0.3; latest markdownlint-cli2 0.24.0 still depends on micromatch4.0.8, so no compatible parent bump removes it. Installed paths verified on Dominic Node22.22.1: root markdownlint-cli2 0.23.3→micromatch4.0.8→braces3.0.3; extension/web Tailwind3.4.17 and desktop3.4.19 via micromatch4.0.8 and chokidar3.6.0→braces3.0.3. All4 lockfile hashes match main6627041. Fresh audit4/4 policy-qualified passes, totals0critical/20high/9moderate/3low; advisory remains absent from production audit. Tooling21/21 passes. Dave selected keep current exception and document blocker; no Tailwind4/lint replacement authorized. Exception and expiry2026-11-05 unchanged; after that UTC date audit fails if advisory remains. No dependency, application or policy change. Next: recheck upstream fix before expiry; broader removal requires separate scope decision. Source https://github.com/advisories/GHSA-vfj7-8cjw-p6xm and npm registry.",
+      "detail": "Historical record only. PR214 now removes this exception after the advisory withdrawal and Dave approval. 2026-10-21 braces patch availability check \u2014 Direct Dave instruction (Focus=None exception). GitHub GHSA-vfj7-8cjw-p6xm still lists affected<=3.0.3 and patched=None; npm latest and all published versions end at3.0.3. Latest micromatch4.0.8 depends on braces^3.0.3; latest markdownlint-cli2 0.24.0 still depends on micromatch4.0.8, so no compatible parent bump removes it. Installed paths verified on Dominic Node22.22.1: root markdownlint-cli2 0.23.3\u2192micromatch4.0.8\u2192braces3.0.3; extension/web Tailwind3.4.17 and desktop3.4.19 via micromatch4.0.8 and chokidar3.6.0\u2192braces3.0.3. All4 lockfile hashes match main6627041. Fresh audit4/4 policy-qualified passes, totals0critical/20high/9moderate/3low; advisory remains absent from production audit. Tooling21/21 passes. Dave selected keep current exception and document blocker; no Tailwind4/lint replacement authorized. Exception and expiry2026-11-05 unchanged; after that UTC date audit fails if advisory remains. No dependency, application or policy change. Next: recheck upstream fix before expiry; broader removal requires separate scope decision. Source https://github.com/advisories/GHSA-vfj7-8cjw-p6xm and npm registry.",
       "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm"
     },
     {
       "label": "PR190 post-merge CI all green",
       "state": "Verified",
-      "detail": "2026-10-21 final post-merge CI — Direct Dave instruction (Focus=None exception). Desktop Build39653865350 completed SUCCESS on exact PR190 merge5ab64c550e5a11067822bcbfb1a1fce74105a00e. All6 jobs passed: shared extension tests, Windows MSI, macOS universal build, Linux DEB, Windows NSIS and Linux AppImage acceptance. All11 workflows recorded on5ab64c5 are successful; all5 recorded on records merge86ba38a are successful, including signed-in Production Smoke39654665291. No failing checks, no repair or rerun needed; application and deletion repair unchanged. This supersedes the earlier pending Desktop note. Next: retain existing braces remediation before2026-11-05 and separate macOS interactive/signing/human acceptance; no remaining PR190 CI blocker.",
+      "detail": "2026-10-21 final post-merge CI \u2014 Direct Dave instruction (Focus=None exception). Desktop Build39653865350 completed SUCCESS on exact PR190 merge5ab64c550e5a11067822bcbfb1a1fce74105a00e. All6 jobs passed: shared extension tests, Windows MSI, macOS universal build, Linux DEB, Windows NSIS and Linux AppImage acceptance. All11 workflows recorded on5ab64c5 are successful; all5 recorded on records merge86ba38a are successful, including signed-in Production Smoke39654665291. No failing checks, no repair or rerun needed; application and deletion repair unchanged. This supersedes the earlier pending Desktop note. Next: retain existing braces remediation before2026-11-05 and separate macOS interactive/signing/human acceptance; no remaining PR190 CI blocker.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/39653865350"
     },
     {
       "label": "PR190 merged and production verified",
       "state": "Verified",
-      "detail": "2026-10-21 PR190 release — Dave explicitly approved merge. Refreshed stale PR metadata by closing/reopening; exact head64fb1dcea14ddf09c90a28d16dddbb4e195fd121 then passed all9 workflows, including Landing39650849006 and Desktop39650851264 (MSI/NSIS/DEB/AppImage acceptance and macOS universal packaging). Merged with SHA guard as5ab64c550e5a11067822bcbfb1a1fce74105a00e; source tree equals tested head. Production dpl_8b4vWFcUeBsu6xdSf6YgY22u9Tbh READY and promptlab.tools alias verified at this merge. Live app bundle contains atomic batch marker; landing/app/guide HTTP checks pass. Signed-in production39653937501 at exact merge passed4/4 in24.4s, covering375/1440 Library navigation/import/export/reload, starter/stale deletion and browser process restart. Synthetic QA data only, disposable sessions revoked, no paid inference or purchases. No application edits in this merge turn. Old tabs must reload for batch markers; pre-existing partial tombstones cannot be safely inferred/recovered. Main post-merge CI remains separately running. Next: preserve deletion markers; retain broader human/macOS interaction/signing/tagged-release gates separately. Existing braces exception remains due2026-11-05. Private Next Steps Board mapping absent.",
+      "detail": "2026-10-21 PR190 release \u2014 Dave explicitly approved merge. Refreshed stale PR metadata by closing/reopening; exact head64fb1dcea14ddf09c90a28d16dddbb4e195fd121 then passed all9 workflows, including Landing39650849006 and Desktop39650851264 (MSI/NSIS/DEB/AppImage acceptance and macOS universal packaging). Merged with SHA guard as5ab64c550e5a11067822bcbfb1a1fce74105a00e; source tree equals tested head. Production dpl_8b4vWFcUeBsu6xdSf6YgY22u9Tbh READY and promptlab.tools alias verified at this merge. Live app bundle contains atomic batch marker; landing/app/guide HTTP checks pass. Signed-in production39653937501 at exact merge passed4/4 in24.4s, covering375/1440 Library navigation/import/export/reload, starter/stale deletion and browser process restart. Synthetic QA data only, disposable sessions revoked, no paid inference or purchases. No application edits in this merge turn. Old tabs must reload for batch markers; pre-existing partial tombstones cannot be safely inferred/recovered. Main post-merge CI remains separately running. Next: preserve deletion markers; retain broader human/macOS interaction/signing/tagged-release gates separately. Existing braces exception remains due2026-11-05. Private Next Steps Board mapping absent.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/39653937501"
     },
     {
@@ -556,11 +562,11 @@
     {
       "label": "Create graphite visual increment verified on runner",
       "state": "Verified",
-      "detail": "2026-10-18: D-014 original human choice and hold until L4 verified; Library owner released its claim after PR171/174 delivery. Scoped CreateEditorPane/CSS only; all four palettes and both modes preserved, flag off by default. Dominic Node22: two Chromium scenarios passed in1.4min at1440×900/375×812 plus768×1024,812×375,3200×900; source/result/empty/error contrast,44px targets, focus, reload and flag-off isolation passed. Thirteen existing Create tests and extension build passed; screenshots inspected. Initial muted-label contrast and hidden-label mobile overflow failures corrected and retained. CI/merge/deploy/live visual proof pending. Prior production save/recovery/native proof reused. UX/RUN/Hub written/read back;46rows/14plan IDs preserved. Private board mapping remains absent.",
+      "detail": "2026-10-18: D-014 original human choice and hold until L4 verified; Library owner released its claim after PR171/174 delivery. Scoped CreateEditorPane/CSS only; all four palettes and both modes preserved, flag off by default. Dominic Node22: two Chromium scenarios passed in1.4min at1440\u00d7900/375\u00d7812 plus768\u00d71024,812\u00d7375,3200\u00d7900; source/result/empty/error contrast,44px targets, focus, reload and flag-off isolation passed. Thirteen existing Create tests and extension build passed; screenshots inspected. Initial muted-label contrast and hidden-label mobile overflow failures corrected and retained. CI/merge/deploy/live visual proof pending. Prior production save/recovery/native proof reused. UX/RUN/Hub written/read back;46rows/14plan IDs preserved. Private board mapping remains absent.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/tree/codex/create-graphite"
     },
     {
-      "label": "Library L1–L8 automated delivery verified",
+      "label": "Library L1\u2013L8 automated delivery verified",
       "state": "Verified",
       "detail": "2026-10-18: PR170 merged eda7142 and PR171 merged 4b9319b after all 16 checks passed on 934ad07. Candidate/merge source tree 42d5672a458e9b32a0e71df25635ab8cfb24c53d matches. All 10 returned exact-main runs passed, including Desktop 39182308915: MSI/NSIS/DEB/AppImage installed retention and macOS universal packaging. Extension 39182309041 passed 1195 shared, 223 legacy and 13 evaluator tests; six version regressions cover Windows CRLF. Scoped Production 39182361884 passed all four Library cases at 375/1440px with synthetic profiles and session cleanup. Vercel dpl_44KhvNRpp9Cj3qr5JGTxUisvstc1 READY exact 4b9319b; signed-in Library visibly reports 1.8.0-dev (4b9319b) and retains 15 personal prompts. All 32 Library browser, nine hosted and four desktop-shell checks passed on Dominic. Earlier failed runs 39178388110, 39178388142 and 39179694257 remain retained. Human/physical/macOS interaction and tagged-release acceptance remain open. No delegated subagents, real model calls, purchases or personal prompt edits.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/171"
@@ -568,7 +574,7 @@
     {
       "label": "Hosted Create Slice 1 automated acceptance passed",
       "state": "Verified",
-      "detail": "2026-10-18: PR169 merged081b9b5 and PR172 merged1f60dcc repair44px Create buttons, fields, disclosures and choice labels. Production dpl_xBKECQ9ULXrGQszmeqPNqbWMEDo8 READY at1f60dcc. Explicit production39179972239 passed both scenarios12.0s at test9d5509f: all4sizes×2themes,16target scans, no document overflow, one Save, edits/candidates/tabs/focus, assumptions/reversal, stable IDs/version/reload, visible streaming/real Cancel/partial failure/retry/Save. Scheduled39178875628 activation375/1440 history/comparison/reload/reuse passed but its Library restart failed; no overall pass inferred. Retained39178130735 target/selector failures and39179095194 active-session guard then reload-locator timeout. PR173 readiness fix confirmed by0mountedworkspaces before wait; persistence assertions intact. Both QA sessions revoked/read back; no paid calls. Dominic local2scenario matrix passed; screenshots inspected; owned container/claims released. UX/RUN/Hub written/read back; complete46rows/14plan IDs retained. Main Desktop39178986364/Landing39178986318 failures remain ownerPR171 scope; its corrected003397e Desktop39179694257 passes shared/macOS but Windows/Linux fail. Full parent UX, physical touch, screen-reader listening and native/human acceptance remain open; private board mapping absent.",
+      "detail": "2026-10-18: PR169 merged081b9b5 and PR172 merged1f60dcc repair44px Create buttons, fields, disclosures and choice labels. Production dpl_xBKECQ9ULXrGQszmeqPNqbWMEDo8 READY at1f60dcc. Explicit production39179972239 passed both scenarios12.0s at test9d5509f: all4sizes\u00d72themes,16target scans, no document overflow, one Save, edits/candidates/tabs/focus, assumptions/reversal, stable IDs/version/reload, visible streaming/real Cancel/partial failure/retry/Save. Scheduled39178875628 activation375/1440 history/comparison/reload/reuse passed but its Library restart failed; no overall pass inferred. Retained39178130735 target/selector failures and39179095194 active-session guard then reload-locator timeout. PR173 readiness fix confirmed by0mountedworkspaces before wait; persistence assertions intact. Both QA sessions revoked/read back; no paid calls. Dominic local2scenario matrix passed; screenshots inspected; owned container/claims released. UX/RUN/Hub written/read back; complete46rows/14plan IDs retained. Main Desktop39178986364/Landing39178986318 failures remain ownerPR171 scope; its corrected003397e Desktop39179694257 passes shared/macOS but Windows/Linux fail. Full parent UX, physical touch, screen-reader listening and native/human acceptance remain open; private board mapping absent.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/actions/runs/39179972239"
     },
     {
@@ -754,7 +760,7 @@
     {
       "label": "Product fixes",
       "state": "Verified",
-      "detail": "PRs #82–#90 merged. Historical candidate 916c267 recorded 957 Vitest + 212 Node tests; not a fresh suite run in this snapshot.",
+      "detail": "PRs #82\u2013#90 merged. Historical candidate 916c267 recorded 957 Vitest + 212 Node tests; not a fresh suite run in this snapshot.",
       "url": "https://app.notion.com/p/3d2255fc8f44810a85d4e3fec5ddc6f2"
     },
     {
@@ -808,7 +814,7 @@
     {
       "label": "Pilot companion",
       "state": "Verified",
-      "detail": "PRs #100–#102 merged through 0451f07. The Vercel-backed /companion and /companion/ routes, local assets, noindex directives, restrictive CSP, sandboxed reference, desktop/mobile rendering and Billing interaction are verified live.",
+      "detail": "PRs #100\u2013#102 merged through 0451f07. The Vercel-backed /companion and /companion/ routes, local assets, noindex directives, restrictive CSP, sandboxed reference, desktop/mobile rendering and Billing interaction are verified live.",
       "url": "https://github.com/DaveHomeAssist/prompt-lab/pull/102"
     },
     {
@@ -1007,7 +1013,7 @@
     },
     {
       "id": "43c255fc8f44817b8c33defb1bef2820",
-      "title": "Agent rules in AGENTS.md and the channel rules file contradict each other",
+      "title": "Agent rules in [AGENTS.md](http://AGENTS.md) and the channel rules file contradict each other",
       "status": "Not started",
       "severity": "Medium",
       "area": "Background",
@@ -1115,7 +1121,7 @@
     },
     {
       "id": "408255fc8f4481a78adcf3b63de7de3f",
-      "title": "BUG | PromptLab | Windows NSIS Scratch Retention",
+      "title": "BUG \\| PromptLab \\| Windows NSIS Scratch Retention",
       "status": "Done",
       "severity": "High",
       "area": "Background",
@@ -1127,7 +1133,7 @@
     },
     {
       "id": "3d2255fc8f44814bb93cf90f2931876e",
-      "title": "BUG | PromptLab | Workspace Import Run Associations",
+      "title": "BUG \\| PromptLab \\| Workspace Import Run Associations",
       "status": "Done",
       "severity": "High",
       "area": "Import",
@@ -1355,7 +1361,7 @@
     },
     {
       "id": "424255fc8f4481cdbdcdcb701a9652e2",
-      "title": "Dead cursor_position call on every highlight shortcut",
+      "title": "Dead cursor\\_position call on every highlight shortcut",
       "status": "Done",
       "severity": "Low",
       "area": "Unknown",
@@ -1871,7 +1877,7 @@
     },
     {
       "id": "3fd255fc8f4481b9bdbecd92b99fd64b",
-      "title": "Library workspace controls L1–L8",
+      "title": "Library workspace controls L1\u2013L8",
       "status": "Done",
       "severity": "Medium",
       "area": "Library",
@@ -2159,7 +2165,7 @@
     },
     {
       "id": "402255fc8f4481f494ced6b248f38c8c",
-      "title": "PRJ | PromptLab | Durable Folder Service and Local API | A2",
+      "title": "PRJ \\| PromptLab \\| Durable Folder Service and Local API \\| A2",
       "status": "In progress",
       "severity": "Medium",
       "area": "Library",
@@ -2171,7 +2177,7 @@
     },
     {
       "id": "402255fc8f44812cabebf92f0e4f9104",
-      "title": "PRJ | PromptLab | Prompt Lifecycle and New Prompt Placement",
+      "title": "PRJ \\| PromptLab \\| Prompt Lifecycle and New Prompt Placement",
       "status": "Done",
       "severity": "Medium",
       "area": "Editor",
@@ -2183,7 +2189,7 @@
     },
     {
       "id": "402255fc8f4481819654d33c8453c6d7",
-      "title": "PRJ | PromptLab | Shared Contracts and Lossless Fixtures | A1",
+      "title": "PRJ \\| PromptLab \\| Shared Contracts and Lossless Fixtures \\| A1",
       "status": "In progress",
       "severity": "Medium",
       "area": "Library",
@@ -2251,7 +2257,7 @@
       "url": "https://app.notion.com/402255fc8f4481c5a7d5fbe429ff03c9",
       "inPlan": false,
       "nextAction": "Reconnect the owning Supabase organization, then verify the database state and backup.",
-      "verification": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist’s Org. Production sync remains disabled. Earlier evidence: 2026-10-23: current scope appended and read back in existing Notion row. iCloud folder first, hosted second; complete history/backups and one shared app/API library. Runtime Not started; previous web-first checklist superseded. November 27: production Clerk settings confirmed legacy sign-up CAPTCHA and required email verification. Hosting still awaits access to the intended Supabase project. The candidate preflight accepts a disabled flag for preactivation and reports missing provider evidence as incomplete."
+      "verification": "December 3: Dave chose hosted Account Sync and resumed the existing Supabase project. The dashboard shows Healthy; it records the base migration and sync_review3, with no managed backups. The safe pull cursor migration is absent from the recorded history. Codex is still connected only to System By Dave, while the restored project belongs to DaveHomeAssist\u2019s Org. Production sync remains disabled. Earlier evidence: 2026-10-23: current scope appended and read back in existing Notion row. iCloud folder first, hosted second; complete history/backups and one shared app/API library. Runtime Not started; previous web-first checklist superseded. November 27: production Clerk settings confirmed legacy sign-up CAPTCHA and required email verification. Hosting still awaits access to the intended Supabase project. The candidate preflight accepts a disabled flag for preactivation and reports missing provider evidence as incomplete."
     },
     {
       "id": "405255fc8f44814e998fdf193173cfe8",
@@ -2347,7 +2353,7 @@
       "url": "https://app.notion.com/40b255fc8f44812a973ec2f055d07b36",
       "inPlan": false,
       "nextAction": null,
-      "verification": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified. Earlier evidence: PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave’s Mac. CI, merge and live provider acceptance remain open."
+      "verification": "December 3: all 18 PR #381 checks passed. Merged as 7b5203dd and Vercel production dpl_Hgh7iXqkbTbL3FMvmK34WRQQaFga is ready. The live catalogue advertises Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Carbon, and Fable 5.2 through OpenRouter. The three extra providers advertise personal-key access. Signed-in provider inference remains unverified. Earlier evidence: PR #381 implements flagship provider defaults and the hosted personal-key path. On December 3, 112 Node 22 provider/settings and 57 proxy/budget checks passed on Dave\u2019s Mac. CI, merge and live provider acceptance remain open."
     },
     {
       "id": "406255fc8f4481ee8b3afcc77c0938d7",
@@ -2411,7 +2417,7 @@
     },
     {
       "id": "d39b7b5b076041de8718e4c2f1134422",
-      "title": "RUN | PromptLab | Desktop Stabilization and Packaging Proof",
+      "title": "RUN \\| PromptLab \\| Desktop Stabilization and Packaging Proof",
       "status": "In progress",
       "severity": "High",
       "area": "Background",
@@ -2459,7 +2465,7 @@
     },
     {
       "id": "42e255fc8f44804c8f76cf27dc180862",
-      "title": "Scroll broken on desktop",
+      "title": "Scroll broken on desktop ",
       "status": "Done",
       "severity": "High",
       "area": "Layout",
@@ -2507,7 +2513,7 @@
     },
     {
       "id": "423255fc8f4481a38ad3c599896316a7",
-      "title": "Send-time piiEngine missed current provider keys, SNAKE_CASE env secrets, and multi-word passwords",
+      "title": "Send-time piiEngine missed current provider keys, SNAKE\\_CASE env secrets, and multi-word passwords",
       "status": "Done",
       "severity": "High",
       "area": "Editor",
@@ -2735,7 +2741,7 @@
     },
     {
       "id": "32d255fc8f448169844bf43faa73ace4",
-      "title": "UI layout inconsistency — create mode renders triple-wide plus extra library pane",
+      "title": "UI layout inconsistency \u2014 create mode renders triple-wide plus extra library pane",
       "status": "Done",
       "severity": "Medium",
       "area": "Layout",
@@ -2795,7 +2801,7 @@
     },
     {
       "id": "f1711de6c89d4a9faf68b9ce6c919a06",
-      "title": "Verify or retire the unresolved mobile.promptlab.tools DNS alias",
+      "title": "Verify or retire the unresolved [mobile.promptlab.tools](http://mobile.promptlab.tools) DNS alias",
       "status": "In progress",
       "severity": "Medium",
       "area": "Unknown",
@@ -2807,7 +2813,7 @@
     },
     {
       "id": "424255fc8f448188ad25ecad221eb934",
-      "title": "Vite config uses unsupported __dirname",
+      "title": "Vite config uses unsupported \\_\\_dirname",
       "status": "Done",
       "severity": "Low",
       "area": "Unknown",
@@ -2983,12 +2989,12 @@
       "url": "https://app.notion.com/442255fc8f44813cbd50f99d6e464504",
       "inPlan": false,
       "nextAction": null,
-      "verification": "See the linked issue for its recorded status and acceptance evidence."
+      "verification": "Merged in PR 418 as b20c8184. Local and PR CI verified the import budgets and duplicate checks."
     },
     {
       "id": "442255fc8f4481539a79fbcefb432c4c",
       "title": "Verified email fallback can transfer an unbound Stripe customer to another Clerk account",
-      "status": "In progress",
+      "status": "Done",
       "severity": "High",
       "area": "Unknown",
       "type": "Security",
@@ -3006,7 +3012,7 @@
       "type": "Security",
       "url": "https://app.notion.com/442255fc8f448156ad4bd5f258f9d00d",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Apply the additive sync migration and verify production byte limits.",
       "verification": "See the linked issue for its recorded status and acceptance evidence."
     },
     {
@@ -3054,7 +3060,7 @@
       "type": "Security",
       "url": "https://app.notion.com/442255fc8f4481849008c672bb421345",
       "inPlan": false,
-      "nextAction": null,
+      "nextAction": "Apply the additive sync migration and verify erase plus re-enable.",
       "verification": "See the linked issue for its recorded status and acceptance evidence."
     },
     {
@@ -3221,6 +3227,30 @@
       "area": "Unknown",
       "type": "Security",
       "url": "https://app.notion.com/442255fc8f4481fc820be87f422a9b8f",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "444255fc8f4481d6a0ffe4f5144d493f",
+      "title": "Patch cookie and postcss-selector-parser Dependabot alerts",
+      "status": "In progress",
+      "severity": "Medium",
+      "area": "Unknown",
+      "type": "Security",
+      "url": "https://app.notion.com/444255fc8f4481d6a0ffe4f5144d493f",
+      "inPlan": false,
+      "nextAction": null,
+      "verification": "See the linked issue for its recorded status and acceptance evidence."
+    },
+    {
+      "id": "444255fc8f4481528143e7ae4e2af64c",
+      "title": "Production Smoke library restart still expects 15 saved prompts after Q-035",
+      "status": "In progress",
+      "severity": "High",
+      "area": "Library",
+      "type": "Bug",
+      "url": "https://app.notion.com/444255fc8f4481528143e7ae4e2af64c",
       "inPlan": false,
       "nextAction": null,
       "verification": "See the linked issue for its recorded status and acceptance evidence."
