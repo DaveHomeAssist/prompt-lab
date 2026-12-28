@@ -199,7 +199,7 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
           </section>
         )}
 
-        <p className={`text-xs ${m.textMuted}`}>Synced: prompts, trash, collections, folders and loaded packs. Not synced: runs, evaluations, Scratch, provider keys and settings.</p>
+        <p className={`text-xs ${m.textMuted}`}>Synced: prompts, trash, collections, folders, loaded packs and project profiles. Not synced: runs, evaluations, Scratch, provider keys and settings.</p>
 
         {sync.signedIn && (
           <section aria-labelledby="sync-account-data-title" className="flex flex-col gap-2">

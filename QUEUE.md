@@ -662,6 +662,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Mocked tests run the real engine and transport on two devices through an add, an update, a delete and an empty Library, and prove that drafts, Scratch, runs, evaluations, provider keys and settings never enter a request.
   - `notes:` Asked for by Dave on Dec 28. Add, edit and delete were already covered against the real SQL in `supabase/tests/sync-engine.e2e.test.mjs`. The empty Library and the local-only categories were not. No mismatch was found, so no product code changed. Seen while checking: the pull limit test in `security.test.mjs` can fail when its 12 calls cross a minute boundary. Q-058 and Q-059 are separate and were not touched.
 
+- [x] **Q-071** — Name project profiles in the app's sync details
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
+  - `done_when:` The sync panel lists every category the sync payload carries, and a test fails when the two differ.
+  - `notes:` Asked for by Dave on Dec 28. One line in `AccountSync.jsx` changed, and sync behavior did not. The delete confirmation in the same panel also leaves out project profiles; it was left alone because deletion was out of scope.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.

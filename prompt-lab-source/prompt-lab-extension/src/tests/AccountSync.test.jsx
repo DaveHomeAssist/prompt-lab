@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor, cleanup } from '@testing-library/react';
 import { AccountSyncBar, AccountSyncPanel, describeSyncStatus } from '../AccountSync.jsx';
 import { addUnseenConflicts, clearUnseenConflicts, readUnseenConflicts, restoreConflictCopy, readRestoredConflictIds } from '../lib/sync/syncConflicts.js';
+import { readLocalItems } from '../lib/sync/syncModel.js';
 import useAccountSync from '../hooks/useAccountSync.js';
 import { T } from '../constants.js';
 
@@ -32,6 +33,19 @@ describe('account sync UI', () => {
       tone: 'blocked',
       detail: 'Pending changes could not be read',
     });
+  });
+
+  it('names every category sync sends, and none that stays on the device', () => {
+    render(<AccountSyncPanel sync={{ ...base, status: 'synced', at: Date.now() }} m={m} open onClose={() => {}} />);
+    const [, synced, local] = screen.getByText(/^Synced: /).textContent.match(/^Synced: ([^.]+)\. Not synced: ([^.]+)\.$/);
+    window.localStorage.setItem('pl2-library', JSON.stringify([{ id: 'live', title: 'Live' }]));
+    window.localStorage.setItem('pl2-library-trash', JSON.stringify([{ id: 'gone', title: 'Gone' }]));
+    // What the engine reads for upload. A new kind, state or field needs a name here and in the panel.
+    const names = { active: 'prompts', trash: 'trash', collections: 'collections', folders: 'folders', loadedPacks: 'loaded packs', projectProfiles: 'project profiles' };
+    const sent = [...readLocalItems(window.localStorage).values()].flatMap(({ kind, payload }) => (kind === 'prompt' ? [payload.state] : Object.keys(payload)));
+    expect([...sent].sort()).toEqual(Object.keys(names).sort());
+    expect(synced.split(/, | and /).sort()).toEqual(sent.map((key) => names[key]).sort());
+    expect(local.split(/, | and /).sort()).toEqual(['Scratch', 'evaluations', 'provider keys', 'runs', 'settings']);
   });
 
   it('blocks a different account on this device and uploads nothing', async () => {
