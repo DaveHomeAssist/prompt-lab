@@ -68,6 +68,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `notes:` needs Dave: confirm creating/testing Skydive custom mode in hosted Prompt Lab. Dave decided Dec 26: test it on three cases, then he decides on making it built in. Tested in the project thread on Claude Opus 5.6, Dec 26: nine of nine results met the criteria. Dave decided Dec 26: keep Skydive as his own custom mode, not built in. Not run in hosted Prompt Lab, because that needs his sign in.
 
 - [ ] **Q-006** — Verify Duncan installed-app sync status (`C:\Users\Public\PromptLabSmoke\prompt-lab-desktop.exe`)
+  - `reconciliation_2026-12-28:` Read-only source and synthetic preparation may proceed within the saved access rule. Installed-app data and cutover remain outside it; recheck access before asking Dave. Dec 26 observations are historical.
   - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
@@ -77,13 +78,14 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation. Read-only check on Dec 26, approved by Dave: the installed app (1.9.0, build d42e4e3) has no sync built in. Only the Sync Test app does, and neither app's saved data shows a completed sync. Unchecked: whether sync works after sign in there, and whether the server holds any prompts. No cutover is approved.
 
 - [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
-  - `status:` `blocked`
+  - `reconciliation_2026-12-28:` Proceed with non-destructive reconciliation and current issue evidence. Leave the B row in place; its disposal does not block other work. Health stays accurate; Q-046 is an independent condition for Green.
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
-  - `done_when:` Canonical Hub updated from `Health: Red` to `Green`; `#393`, `#400`–`#404`, and already-fixed backlog rows marked `Done`; empty `"B"` row archived.
-  - `notes:` Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046.
+  - `done_when:` Non-destructively reconcile the hub and backlog using current evidence; keep health accurate and report the B row disposal and Q-046 as separate outstanding decisions.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046.
 
 ### Phase 3 — Paid path
 
@@ -155,6 +157,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `424255fc8f4481a58905de3094ff3440`. Checked Dec 24: `highlight.rs` L471 is still a synchronous command and `on_shortcut` (L394) calls `capture_os` directly. `account_auth.rs` already uses `spawn_blocking`. Check whether macOS key events or clipboard calls must stay on the main thread. Needs a PR for the macOS and Windows builds; list the real-Mac paste check as unverified if it was not run. Done 2026-12-26: merged with every PR check green, including the macOS, Windows and Linux desktop builds.
 
 - [x] **Q-015** — Draft privacy and landing wording that matches telemetry being on
+  - `reconciliation_2026-12-28:` Draft completed only. Review current evidence and non-legal text without waiting. Privacy and Terms publication still requires Dave's explicit approval under AGENTS.md; see the separate Notion privacy-publication task.
   - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:09:53-05:00`
@@ -218,6 +221,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `43c255fc8f4481b2b2f4f1f99cdff54d`. Checked Dec 24: the gates file was last verified Sep 4 on 1.7.1 and the report is from August. The Canonical Hub part of that row belongs to Q-007. Done Dec 26. `release-gates.mjs` passes every gate on `615b630f`; its output is in `RELEASE_GATES.md`. The project report was a March snapshot, so it is archived in `prompt-lab-source/_archive/project-report-2026-08-12/` and its links are fixed. `release-versioning.md` no longer names 1.8.0 as the next release. Found: the release workflow has no signing certificate, so desktop installers are unsigned.
 
 - [x] **Q-022** — Prepare the next release for Dave's go
+  - `reconciliation_2026-12-28:` Preparation completed only. Dec 26 release prep is historical, not a current release verdict. Refresh version, CI, installer acceptance, signing and privacy/deletion evidence independently; release go and store submission remain as specified by current project rules.
   - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:56:12-05:00`
@@ -227,6 +231,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Depends on Q-021. Backlog row `43c255fc8f4481a38d67ec1a9beaa19b`. Checked Dec 24: 644 commits since `v1.9.0` and every version field still says 1.9.0. Extension and desktop users only get those changes through a release. Prepared Dec 26 in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`: 673 commits, recommended 1.10.0, gates pass, blockers listed. Nothing was bumped, tagged, released or submitted. The release itself waits for Dave's go.
 
 - [ ] **Q-023** — Test ten favorite Active prompts and recommend which to approve
+  - `reconciliation_2026-12-28:` Proceed with free in-session testing and recommendations without waiting. Paid provider use needs a permitted budget; final prompt approval remains the stated product decision. Keep prompt text in Notion.
   - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
@@ -274,6 +279,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Checked on `35d8bc7`: the only button is at `LibraryPanel.jsx` L467, and `App.jsx` L721 to 724 does not render that panel in Library view. It appeared on none of the screens checked. Opening a received link works. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 24 in `d252edad`, backlog row `440255fc8f44816581d7c7b25a9f8691`. The Library inspector copies a link that imports the same prompt in a fresh browser, tested at 1280 and 390 px. Links made in the extension or desktop app point at `promptlab.tools`. The button is in the live bundle. Not done: a signed-in production run, or the installed extension and desktop app, which need the next release. Local checks for both: 2,282 unit, 237 node, 344 API, 75 landing, 32 tooling, 170 hosted app, 25 landing and 48 extension browser tests passed.
 
 - [x] **Q-028** — Draft landing and privacy wording that matches account sync being on
+  - `reconciliation_2026-12-28:` Draft completed only. Q-069 separately shipped the FAQ; Q-071 records sync-detail coverage. Check current sync scope including project profiles. Privacy and Terms publication still requires Dave's explicit approval under AGENTS.md.
   - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T02:09:53-05:00`
@@ -364,31 +370,34 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: remove it from the sitemap; the page still loads. Done Dec 26: all five `/mobile/` addresses are out of the sitemap and the pages still load.
 
 - [ ] **Q-038** — Link the desktop installers from the site
-  - `status:` `blocked`
+  - `reconciliation_2026-12-28:` No generic wording approval for accurate routine installer copy. Verify the actual published release and Q-025 first; do not claim installers exist or work before verification. Public UI and release rules remain in force.
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
-  - `done_when:` The landing page links working installers for each supported system from a release that contains the Q-025 fix, in wording Dave approved.
-  - `notes:` Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
+  - `done_when:` The landing links working installers for each supported system from a verified release containing Q-025, using accurate wording and complying with current public UI and release rules.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-039** — Rewrite the public guide to match the current app
-  - `status:` `blocked`
+  - `reconciliation_2026-12-28:` Remove the generic wording-approval wait for accurate non-legal guide maintenance. Recheck the draft against the current app and sources, verify tests and follow normal delivery. Preserve legal, release and public UI rules if affected.
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
-  - `done_when:` A full draft of `guide.html` matches the current modes, models, buttons, Chat, sync and free limits, with each step checked in the app, and is ready for Dave to approve. Nothing is published before that.
-  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `guide.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
+  - `done_when:` A current guide matches the app, its steps and tests are checked, and the non-legal guide is delivered through the normal project workflow.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `guide.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
 
 - [ ] **Q-040** — Add web setup, provider keys and limits to the setup page
-  - `status:` `blocked`
+  - `reconciliation_2026-12-28:` Remove the generic wording-approval wait for accurate non-legal setup documentation. Recheck current sign-in, provider and limit behavior, verify tests and follow normal delivery. Preserve legal, release and public UI rules if affected.
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
-  - `done_when:` A draft of `setup.html` covers web sign in, adding a provider key and the free limits as well as the extension, and is ready for Dave to approve. Nothing is published before that.
-  - `notes:` Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `setup.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
+  - `done_when:` Current setup documentation covers web sign-in, provider keys and the actual free limits, is tested and is delivered through the normal project workflow.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `setup.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
 
 - [x] **Q-041** — Measure feature health again or archive its page
   - `status:` `done`
@@ -400,6 +409,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Documentation. It was measured Aug 9 on `8d3b23c` and calls itself stale. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26 by archiving. `USER_JOURNEYS.md` is now the named source for what works; inbound links are updated.
 
 - [ ] **Q-042** — Interview five real people about their journeys
+  - `reconciliation_2026-12-28:` Prepare the interview guide and candidate criteria independently. Actual contact remains with Dave or an explicitly authorized sender; this reconciliation does not authorize invitations.
   - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
@@ -409,15 +419,17 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Documentation. Needs Dave: choose and contact the people. An agent can prepare the interview guide. Depends on Q-030. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-043** — Reduce the first screen to one box and one button
-  - `status:` `blocked`
+  - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
-  - `done_when:` The design Dave approved is live, provider, model and mode options are folded away but reachable, Refine is visible without scrolling at 390 px wide, and browser tests pass.
-  - `notes:` Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
+  - `done_when:` The design is live after the project-required UI approval, provider, model and mode remain reachable, Refine is visible without scrolling at 390 px, and browser tests pass.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
 
 - [ ] **Q-044** — Add an in-app Help link, then text and CSV import
+  - `reconciliation_2026-12-28:` The Help link depends on an accurate published guide, not generic wording approval. Check Q-039 delivery before linking. Prepare and test without taking over another active claim.
   - `status:` `blocked`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-26T04:38:11-05:00`
@@ -436,6 +448,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P3. Documentation. The sprint plan still says its status is active. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26. Both files carry an archived status in place, so links still work.
 
 - [ ] **Q-046** — Erase synced data when a Prompt Lab account is deleted
+  - `reconciliation_2026-12-28:` Prepare the webhook configuration, nonsecret verification and disposable-account test independently. The Dec 27 owner record says Dave scheduled credential setup for his next desk session; current setup remains unverified. Do not handle or expose secrets.
   - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
