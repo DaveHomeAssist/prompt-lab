@@ -430,6 +430,101 @@ describe('supabase transport reads (R-01b)', () => {
   });
 });
 
+describe('legacy production schema compatibility', () => {
+  const jsonResponse = (status, body) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  });
+
+  it('falls back to zero-arg sync_manifest when the paginated overload is missing', async () => {
+    const calls = [];
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (url, init) => {
+        calls.push(JSON.parse(init.body));
+        const body = JSON.parse(init.body);
+        if (body.p_limit) {
+          return jsonResponse(404, { code: 'PGRST202', message: 'Could not find the function public.sync_manifest(p_after_id, p_after_kind, p_limit) in the schema cache' });
+        }
+        return jsonResponse(200, [{ kind: 'prompt', item_id: 'p1', version: 1, deleted: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([{ kind: 'prompt', item_id: 'p1', version: 1, deleted: false }]);
+    expect(calls).toEqual([
+      { p_after_kind: null, p_after_id: null, p_limit: 500 },
+      {},
+    ]);
+  });
+
+  it('falls back to zero-arg sync_manifest on HTTP 404 without a PostgREST code', async () => {
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.p_limit) return jsonResponse(404, { message: 'Not Found' });
+        return jsonResponse(200, [{ kind: 'structure', item_id: 'main', version: 2, deleted: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([{ kind: 'structure', item_id: 'main', version: 2, deleted: false }]);
+  });
+
+  it('keeps paging when the migrated sync_manifest overload exists', async () => {
+    const calls = [];
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        calls.push(body);
+        if (!body.p_after_id) {
+          return jsonResponse(200, [
+            { kind: 'prompt', item_id: 'a', version: 1, deleted: false, page_truncated: false },
+            { kind: 'prompt', item_id: 'b', version: 1, deleted: false, page_truncated: true },
+          ]);
+        }
+        return jsonResponse(200, [{ kind: 'structure', item_id: 'main', version: 1, deleted: false, page_truncated: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([
+      { kind: 'prompt', item_id: 'a', version: 1, deleted: false, page_truncated: false },
+      { kind: 'prompt', item_id: 'b', version: 1, deleted: false, page_truncated: true },
+      { kind: 'structure', item_id: 'main', version: 1, deleted: false, page_truncated: false },
+    ]);
+    expect(calls[1]).toEqual({ p_after_kind: 'prompt', p_after_id: 'b', p_limit: 500 });
+  });
+
+  it('treats a legacy sync_status payload without erasure fields as not suspended', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', JSON.stringify([{ id: 'p1', title: 'Stay', updatedAt: '2026-11-23T00:00:00.000Z', original: 'keep' }]));
+    const transport = {
+      status: async () => ({ enabled: true, rows: 0, live_items: 0, bytes: 0 }),
+      pull: async () => [],
+      push: async () => [],
+      manifest: async () => [],
+      fetchItems: async () => [],
+    };
+    const result = await createSyncEngine({ storage, transport, userId: 'user_A', deviceId: 'dev-1' }).syncOnce();
+    expect(result.status).toBe('synced');
+    expect(areUploadsSuspended(storage, 'user_A')).toBe(false);
+  });
+
+  it('lifts a local upload pause when sync_reenable is missing on the legacy schema', async () => {
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async () => jsonResponse(404, { code: 'PGRST202', message: 'Could not find the function public.sync_reenable in the schema cache' }),
+    });
+    await expect(transport.reenable()).resolves.toEqual({ erasure_active: false, legacy: true });
+  });
+});
+
 describe('supabase transport refusals (R-08)', () => {
   const make = (response) => createSupabaseTransport({ url: 'https://abc.supabase.co', publishableKey: 'k', getToken: async () => 'tok', fetchImpl: async () => response });
   it('turns a refusal returned as data into a status error with the server message', async () => {

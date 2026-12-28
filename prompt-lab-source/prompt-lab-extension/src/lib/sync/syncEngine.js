@@ -94,7 +94,21 @@ function jsonbLength(value) {
 export const jsonbTextBytes = (value) => (value === undefined ? 0 : jsonbLength(JSON.parse(JSON.stringify(value))));
 
 export class SyncHttpError extends Error {
-  constructor(status, message) { super(message || `Sync request failed (${status})`); this.status = status; }
+  constructor(status, message, code) {
+    super(message || `Sync request failed (${status})`);
+    this.status = status;
+    if (code) this.code = code;
+  }
+}
+
+/** True when PostgREST has no matching RPC in the schema cache. */
+export function isMissingRpc(error) {
+  const status = Number(error?.status);
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  return status === 404
+    || code === 'PGRST202'
+    || /PGRST202|could not find the function|schema cache/i.test(message);
 }
 
 /** Map a transport failure to a user-facing sync status. */
@@ -564,7 +578,8 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
       }
       if (transport.status) {
         const remote = await transport.status();
-        if (remote?.erasure_active) {
+        // Legacy sync_status() has no erasure_active field: treat that as live.
+        if (remote?.erasure_active === true) {
           rememberUploadsSuspended(storage, userId);
           return { ...summary, ...suspendedResult() };
         }
