@@ -25,7 +25,7 @@ describe('shared brand tokens', () => {
   it('defines the shared shell variables in index.css', () => {
     expect(cssSource).toContain('--pl-focus-ring: rgba(196, 181, 253, 0.75);');
     expect(cssSource).toContain('--pl-focus-ring-offset: rgba(10, 10, 15, 0.92);');
-    expect(cssSource).toContain('--pl-brand-ember: #a855f7;');
+    expect(cssSource).toContain('--pl-brand-ember: #b57cf9;');
     expect(cssSource).toContain("[data-theme='light'] {");
     expect(cssSource).toContain('--pl-brand-ember: #6d28d9;');
     expect(cssSource).toContain('--pl-brand-ember-bright: #6d28d9;');
@@ -52,7 +52,7 @@ describe('shared brand tokens', () => {
 
   it('keeps shared action, accent, and muted text pairs at WCAG AA contrast in both themes', () => {
     const pairs = [
-      ['#14121f', '#a855f7'], // dark primary action
+      ['#14121f', '#b57cf9'], // dark primary action
       ['#c4b5fd', '#06060a'], // dark accent text
       ['#a8a29e', '#06060a'], // dark muted text
       ['#ffffff', '#6d28d9'], // light primary action
