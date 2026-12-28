@@ -199,7 +199,10 @@ test('FAQ says what stays in the browser and what syncs to a signed-in account',
   const answer = landingHtml
     .match(/<summary>Where are my prompts stored\?<\/summary>\s*<p>([\s\S]*?)<\/p>/)?.[1];
   assert.ok(answer, 'Expected the "Where are my prompts stored?" answer');
-  assert.match(answer, /local browser storage/);
+  assert.match(answer, /kept in your browser/);
+  assert.match(answer, /stored with Supabase/);
+  assert.match(answer, /export or delete the synced copy from the sync panel/);
+  assert.match(answer, /on by default outside the European Economic Area, the United Kingdom and Switzerland/);
   const synced = answer.match(/While you are signed in[^:]*syncs to your Prompt Lab account: ([^.]+)\./)?.[1];
   const local = answer.match(/([^.]+) do not sync\./)?.[1];
   assert.ok(synced, 'Expected the list of what syncs');

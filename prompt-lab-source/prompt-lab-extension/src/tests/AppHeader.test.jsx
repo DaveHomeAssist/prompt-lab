@@ -74,6 +74,7 @@ describe('AppHeader', () => {
     expect(within(panel).getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
     expect(within(panel).getByLabelText('Color palette')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Help / User Guide' }).getAttribute('href')).toMatch(/guide\.html$/);
     expect(within(panel).getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
   });
 

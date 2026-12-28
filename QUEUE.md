@@ -164,7 +164,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `2026-12-26T04:09:53-05:00`
   - `branch_or_pr:` none
   - `done_when:` Exact before and after text for each affected line is on the backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
-  - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that. Done Dec 26: draft wording for 3 passages, including the extension policy, is on the backlog row, waiting for Dave's approval. Nothing published.
+  - `notes:` Priority P2. Backlog row `43c255fc8f4481e6a07bc04b3bb5098e`. Checked Dec 24: `privacy.html` L265 still says the production flag is off until it is set, and `index.html` L2135 and L2272 say "If you allow analytics", while usage events are on by default in some regions. Publishing needs Dave's own approval, so the publish step becomes its own task after that. Done Dec 26: draft wording for 3 passages, including the extension policy, is on the backlog row, waiting for Dave's approval. Nothing published. Dec 28: the approved analytics wording is on branch `cursor/public-docs-help-link-47fe` with the Q-028 publication.
 
 - [x] **Q-016** — Share one KV client and one env reader across the API
   - `status:` `done`
@@ -286,7 +286,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `2026-12-26T04:09:53-05:00`
   - `branch_or_pr:` none
   - `done_when:` Exact before and after text for each affected line is on a backlog row for Dave to approve. Nothing is published and no draft legal text is committed.
-  - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: draft wording for 12 passages is on backlog row `442255fc8f4481d1a7bbe3003a70e86a`, waiting for Dave's approval. Nothing published. The live CSP allows the sync database, so production sync is on. Found while checking: Q-046.
+  - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: draft wording for 12 passages is on backlog row `442255fc8f4481d1a7bbe3003a70e86a`, waiting for Dave's approval. Nothing published. The live CSP allows the sync database, so production sync is on. Found while checking: Q-046. Dec 28: publication wording, including project profiles in the synced lists, is on branch `cursor/public-docs-help-link-47fe`.
 
 - [x] **Q-029** — Give the browser extension an install path or stop promoting it
   - `reconciliation_2026-12-28:` Q-040 is open for current non-legal setup documentation; the earlier generic wording hold is superseded. Keep the chosen extension policy and current product UI and legal rules.
@@ -380,25 +380,25 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The landing links working installers for each supported system from a verified release containing Q-025, using accurate wording and complying with current public UI and release rules.
   - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-039** — Rewrite the public guide to match the current app
+- [x] **Q-039** — Rewrite the public guide to match the current app
   - `reconciliation_2026-12-28:` Remove the generic wording-approval wait for accurate non-legal guide maintenance. Recheck the draft against the current app and sources, verify tests and follow normal delivery. Preserve legal, release and public UI rules if affected.
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `done`
+  - `claimed_by:` `grokbot:preamp`
+  - `claimed_at:` `2026-12-28T15:30:00-05:00`
+  - `lease_until:` `2026-12-28T17:30:00-05:00`
+  - `branch_or_pr:` `cursor/public-docs-help-link-47fe`
   - `done_when:` A current guide matches the app, its steps and tests are checked, and the non-legal guide is delivered through the normal project workflow.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `guide.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. The guide names retired modes and models and shows v1.8.0. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `guide.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published. Dec 28: `guide.html` now names v1.9.0, Expanded/Refined/Rebuilt, JSON/CSV/TSV/text/Markdown import, project profiles and hosted sync, and no longer lists Dual Pane. Landing Playwright 41/41.
 
-- [ ] **Q-040** — Add web setup, provider keys and limits to the setup page
+- [x] **Q-040** — Add web setup, provider keys and limits to the setup page
   - `reconciliation_2026-12-28:` Remove the generic wording-approval wait for accurate non-legal setup documentation. Recheck current sign-in, provider and limit behavior, verify tests and follow normal delivery. Preserve legal, release and public UI rules if affected.
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `done`
+  - `claimed_by:` `grokbot:preamp`
+  - `claimed_at:` `2026-12-28T15:30:00-05:00`
+  - `lease_until:` `2026-12-28T17:30:00-05:00`
+  - `branch_or_pr:` `cursor/public-docs-help-link-47fe`
   - `done_when:` Current setup documentation covers web sign-in, provider keys and the actual free limits, is tested and is delivered through the normal project workflow.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `setup.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Documentation. Needs Dave: approve the public wording before it is published. Use the limit settled in Q-033 and the choice in Q-029. User journey audit, Dec 24, approved for the queue by Dave. Dec 26: draft of `setup.html` is written, checked against the app and code, and sent to Dave in the project thread for approval. The site's landing browser tests pass with it in place. Not published. Dec 28: `setup.html` opens with hosted web sign-in, provider keys, and 10 free hosted runs a day counted per account. Extension steps stay for people who already have it. Landing Playwright 41/41.
 
 - [x] **Q-041** — Measure feature health again or archive its page
   - `status:` `done`
@@ -429,15 +429,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The design is live after the project-required UI approval, provider, model and mode remain reachable, Refine is visible without scrolling at 390 px, and browser tests pass.
   - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
 
-- [ ] **Q-044** — Add an in-app Help link, then text and CSV import
+- [x] **Q-044** — Add an in-app Help link, then text and CSV import
   - `reconciliation_2026-12-28:` The Help link depends on an accurate published guide, not generic wording approval. Check Q-039 delivery before linking. Prepare and test without taking over another active claim.
-  - `status:` `blocked`
-  - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2026-12-26T04:38:11-05:00`
-  - `lease_until:` `2026-12-26T06:38:11-05:00`
-  - `branch_or_pr:` `main`
+  - `status:` `done`
+  - `claimed_by:` `grokbot:preamp`
+  - `claimed_at:` `2026-12-28T15:30:00-05:00`
+  - `lease_until:` `2026-12-28T17:30:00-05:00`
+  - `branch_or_pr:` `cursor/public-docs-help-link-47fe`
   - `done_when:` Help is reachable from the app and opens the guide, and text and CSV files import into Library with a preview before saving. Existing JSON import tests still pass.
-  - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave. Import half done Dec 26 by `claude:cloud-thread`: CSV, TSV, text and Markdown use the same preview as JSON. Left: the Help link, which waits for Q-039.
+  - `notes:` Priority P3. Import accepts `.json` only today. Do the Help link after Q-039 is published so it does not open an outdated guide. User journey audit, Dec 24, approved for the queue by Dave. Import half done Dec 26 by `claude:cloud-thread`: CSV, TSV, text and Markdown use the same preview as JSON. Left: the Help link, which waits for Q-039. Dec 28: More menu has Help / User Guide. Hosted web opens `/guide.html`; extension and desktop open `https://promptlab.tools/guide.html`. Unit tests cover both hrefs.
 
 - [x] **Q-045** — Archive the old sprint plan and implementation plan
   - `status:` `done`
@@ -487,23 +487,23 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Representative fake credentials stay out of provider payloads and public reports.
   - `notes:` Priority P1. See Notion prompt-lab/Q-049 for Daybreak details. Done Dec 26: the app and the bug report endpoint now run one engine (`shared/piiEngineCore.js`) over the shared spec, with three new detectors for labelled secrets, possible secrets and Basic credentials. The same types block saving in the authoring mode review. iOS reads the same spec.
 
-- [ ] **Q-050** — Restrict production smoke secrets to trusted runs
-  - `status:` `open`
+- [x] **Q-050** — Restrict production smoke secrets to trusted runs
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/416`
   - `done_when:` Verify external environment restrictions and demonstrate non-main runs cannot access secrets.
-  - `notes:` Priority P1. See Notion prompt-lab/Q-050 for Daybreak details. Check existing work before claiming.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-050 for Daybreak details. Check existing work before claiming. Done Dec 28: Notion row is Done. PR 416 merged as `e97d1b5b`. QUEUE.md was left open after that merge and is reconciled here.
 
-- [ ] **Q-051** — Pin release actions and narrow write permissions
-  - `status:` `open`
+- [x] **Q-051** — Pin release actions and narrow write permissions
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/416`
   - `done_when:` Release dependencies use reviewed immutable revisions and only publishing receives write access.
-  - `notes:` Priority P1. See Notion prompt-lab/Q-051 for Daybreak details. Check existing work before claiming.
+  - `notes:` Priority P1. See Notion prompt-lab/Q-051 for Daybreak details. Check existing work before claiming. Done Dec 28: Notion row is Done. PR 416 merged as `e97d1b5b`. QUEUE.md was left open after that merge and is reconciled here.
 
 - [x] **Q-052** — Bound JSON imports before parsing
   - `status:` `done`

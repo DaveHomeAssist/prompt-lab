@@ -541,7 +541,9 @@ code {
 .callout.info { background: var(--teal-dim);   border-left: 3px solid var(--teal); }
 
 /* ── LINKS ── */
-a.ext-link {
+a.ext-link,
+.step-body a,
+.section p a {
   color: var(--accent-light);
   text-decoration: none;
   border-bottom: 1px dashed var(--accent-border);
@@ -655,6 +657,7 @@ footer a:hover { color: var(--text-sub); }
 
   <nav class="sidebar" aria-label="Provider setup sections">
     <div class="nav-label">Getting Started</div>
+    <a href="#web-app"><span class="nav-dot" style="background:var(--accent-light)"></span>Hosted web app</a>
     <a href="#overview"><span class="nav-dot" style="background:var(--accent-light)"></span>Overview</a>
     <a href="#options"><span class="nav-dot" style="background:var(--text-muted)"></span>Open Options</a>
 
@@ -677,34 +680,71 @@ footer a:hover { color: var(--text-sub); }
 
     <div class="page-title">
       <h1>Provider <span>Setup</span></h1>
-      <p>Connect PromptLab to any AI provider in under two minutes. API keys are stored locally in extension storage and used only to send requests to your selected provider.</p>
+      <p>Start in the hosted web app, or connect a provider in a shell you already use. API keys stay in this browser or in extension storage and are used only to send requests to the provider you selected.</p>
     </div>
+
+    <!-- WEB APP -->
+    <div class="section" id="web-app">
+      <div class="section-header">
+        <span class="section-num">00</span>
+        <h2>Hosted web app</h2>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <strong>Sign in</strong>
+            <p>Open <a href="/app/">promptlab.tools/app</a> and sign in with a free Prompt Lab account. The hosted web app asks you to sign in before the workspace opens.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <strong>Use hosted models, or add your own key</strong>
+            <p>A free account includes 10 hosted runs a day, counted per account. Those runs use Prompt Lab's hosted Anthropic, OpenAI, Gemini, or OpenRouter models. To use your own provider account instead, open Settings and save that provider's API key. Hosted web requests with your key pass through Prompt Lab's domain-allowlisted proxy. The key is not stored on Prompt Lab's server.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <strong>Write, enhance, and save</strong>
+            <p>Write a prompt, choose Expanded, Refined, or Rebuilt, then Enhance. Save the result to your Library. While you are signed in, the hosted web app copies that saved Library to your account so it is available in your other browsers.</p>
+          </div>
+        </div>
+      </div>
+      <div class="callout info" style="margin-top:1rem;">
+        <span class="callout-icon">ℹ</span>
+        <div class="callout-body"><strong>Ollama stays local.</strong> The hosted web app does not send prompts to a local Ollama install. Use the desktop app or the extension for Ollama on this computer.</div>
+      </div>
+    </div>
+
+    <hr class="divider">
 
     <!-- OVERVIEW -->
     <div class="section" id="overview">
       <div class="section-header">
-        <span class="section-num">00</span>
+        <span class="section-num">01</span>
         <h2>How provider configuration works</h2>
       </div>
-      <p style="font-size:0.88rem; color:var(--text-sub); margin-bottom:1rem; line-height:1.65;">PromptLab routes all API calls through its background service worker. Your API key never touches the panel UI — it lives in extension storage, sandboxed away from the page context. When you run an enhance or Compare, the extension reads your stored key and sends the request directly to your chosen provider.</p>
+      <p style="font-size:0.88rem; color:var(--text-sub); margin-bottom:1rem; line-height:1.65;">In the extension, Prompt Lab routes API calls through its background service worker. Your API key stays in extension storage, away from the page. When you Enhance or run Compare, the extension reads the stored key and sends the request to your chosen provider. In the hosted web app, the same key stays in this browser and the request goes through the allowlisted proxy.</p>
       <div class="callout info">
         <span class="callout-icon">ℹ</span>
-        <div class="callout-body"><strong>Five providers supported:</strong> Anthropic Claude, OpenAI, Google Gemini, OpenRouter (gateway to 200+ models), and Ollama for fully local inference. You can switch providers at any time from Options without losing your library or settings.</div>
+        <div class="callout-body"><strong>Five providers supported:</strong> Anthropic Claude, OpenAI, Google Gemini, OpenRouter (gateway to 200+ models), and Ollama for fully local inference. You can switch providers at any time from Settings without losing your library.</div>
       </div>
     </div>
 
     <!-- OPEN OPTIONS -->
     <div class="section" id="options">
       <div class="section-header">
-        <span class="section-num">01</span>
-        <h2>Opening the Options page</h2>
+        <span class="section-num">02</span>
+        <h2>Opening provider settings</h2>
       </div>
       <div class="steps">
         <div class="step">
           <div class="step-num">1</div>
           <div class="step-body">
-            <strong>Open PromptLab</strong>
-            <p>Click the PromptLab icon in your browser toolbar to open the side panel.</p>
+            <strong>Open Prompt Lab</strong>
+            <p>On the hosted web app, open Settings from the gear in the header. If you already use the extension, click the Prompt Lab icon in the browser toolbar to open the side panel.</p>
           </div>
         </div>
         <div class="step">
@@ -740,7 +780,7 @@ footer a:hover { color: var(--text-sub); }
     <!-- PROVIDERS -->
     <div class="section" id="providers">
       <div class="section-header">
-        <span class="section-num">02</span>
+        <span class="section-num">03</span>
         <h2 id="provider-setup">Configure a provider</h2>
       </div>
 
@@ -785,7 +825,7 @@ footer a:hover { color: var(--text-sub); }
             <div class="step-num">3</div>
             <div class="step-body">
               <strong>Choose a model</strong>
-              <p>Select from the dropdown. Recommended starting point: <code>claude-sonnet-4-6</code> — strong capability at moderate cost.</p>
+              <p>Select from the dropdown. The current default is <code>claude-fable-5-2</code>.</p>
             </div>
           </div>
         </div>
@@ -972,7 +1012,7 @@ footer a:hover { color: var(--text-sub); }
     <!-- TROUBLESHOOTING -->
     <div class="section" id="troubleshoot">
       <div class="section-header">
-        <span class="section-num">03</span>
+        <span class="section-num">04</span>
         <h2>Troubleshooting</h2>
       </div>
       <div class="steps">
@@ -987,7 +1027,7 @@ footer a:hover { color: var(--text-sub); }
           <div class="step-num" style="background:rgba(248,113,113,0.1); border-color:rgba(248,113,113,0.3); color:var(--red);">!</div>
           <div class="step-body">
             <strong>Enhance / Compare gives no response</strong>
-            <p>Save your settings in Options, then reload the extension from <code>chrome://extensions</code> and try again.</p>
+            <p>On the hosted web app, confirm you are signed in and that the free daily hosted limit has not been used up, or that your own provider key is saved. If you already use the extension, save your settings, then reload the extension from <code>chrome://extensions</code> and try again.</p>
           </div>
         </div>
         <div class="step">

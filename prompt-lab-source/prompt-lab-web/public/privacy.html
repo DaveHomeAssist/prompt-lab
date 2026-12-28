@@ -230,17 +230,17 @@ footer a {
 <main class="wrapper" id="main-content" tabindex="-1">
 
 <h1>Privacy Policy</h1>
-<p class="subtitle">Last updated: December 18, 2026</p>
+<p class="subtitle">Last updated: December 28, 2026</p>
 
 <p>Prompt Lab is run by David Robertson, an individual. This page describes the Chrome extension, the desktop app, and the hosted web app at <code>promptlab.tools</code>. Privacy requests go to <a href="mailto:avbydave@gmail.com">avbydave@gmail.com</a>.</p>
 
 <h2>What is stored on your device</h2>
-<p>Prompt Lab stores prompts, API keys, settings, and experiment results locally on your device, in browser storage or Chrome extension storage, so the app can run. No Prompt Lab web account is required for the local extension or desktop shells; the hosted web app requires a Clerk account and sign-in.</p>
+<p>Prompt Lab stores prompts, API keys, settings, and experiment results locally on your device, in browser storage or Chrome extension storage, so the app can run. No Prompt Lab web account is required for the local extension or desktop shells; the hosted web app requires a Clerk account and sign-in. In the hosted web app, your saved Library is also copied to your account, as described under Account sync.</p>
 
 <h2>What a developer-controlled server stores</h2>
 <ul>
   <li>No developer-controlled tracking cookies; Google Analytics may set its own cookies after you allow analytics in the hosted web app</li>
-  <li>No prompt text or model responses stored in a developer-controlled backend</li>
+  <li>Your saved Library, including prompt text and any enhanced text saved with it, when you are signed in to the hosted web app (see Account sync). Other prompt text and model responses are not stored in a developer-controlled backend</li>
   <li>No user-provided provider API keys stored in a developer-controlled backend</li>
 </ul>
 
@@ -248,7 +248,7 @@ footer a {
 <p>Provider API keys you configure (Anthropic, OpenAI, Google, OpenRouter, Ollama) are stored in your browser's local storage or Chrome extension storage. In the extension and desktop shells, requests go directly to the provider you selected. In the hosted web app, requests are forwarded through Prompt Lab's domain-allowlisted Vercel proxy at <code>/api/proxy</code> so the browser can reach the provider. User-provided keys are not stored in a developer-controlled backend. Hosted access supplied by Prompt Lab uses a separate operator-managed provider credential on the server. When the hosted web app uses that credential, the proxy sends the prompt to the hosted provider you selected: Anthropic, OpenAI, Google Gemini, or OpenRouter. OpenAI, Google Gemini, and OpenRouter process that text as a third-party processor under their own privacy policies, as Anthropic does. Local Ollama does not use this proxy.</p>
 
 <h2>Enhance, Send, and other provider requests</h2>
-<p>When you Enhance, Send, Compare, or otherwise run a prompt, Prompt Lab sends the text you submit to the provider you selected (Anthropic, OpenAI, Google Gemini, OpenRouter, or local Ollama). In the extension and desktop app, that request goes directly to the provider. In the hosted web app, it passes through the domain-allowlisted Vercel proxy, which checks the target domain and forwards the request. Each provider processes that text under its own privacy policy. Prompt text and model responses from those requests are not stored in a developer-controlled backend.</p>
+<p>When you Enhance, Send, Compare, or otherwise run a prompt, Prompt Lab sends the text you submit to the provider you selected (Anthropic, OpenAI, Google Gemini, OpenRouter, or local Ollama). In the extension and desktop app, that request goes directly to the provider. In the hosted web app, it passes through the domain-allowlisted Vercel proxy, which checks the target domain and forwards the request. Each provider processes that text under its own privacy policy. Prompt Lab does not store prompt text or model responses from those requests on its server. If you save a result to your Library in the hosted web app, account sync copies that saved item to your account.</p>
 <p>A sensitive-data check runs before Enhance and Send. Highlight Enhance, from the extension context menu or the desktop shortcut, does not send the selection when that check finds a secret or passphrase.</p>
 
 <h2>Chrome Extension Page Capture</h2>
@@ -262,7 +262,7 @@ footer a {
 
 <h2>Usage analytics</h2>
 <p>Usage analytics are on by default, except in the European Economic Area, the United Kingdom, and Switzerland. There they stay off, and Prompt Lab sends usage events to its own endpoint only after you allow analytics. Where they are on by default, the app shows a notice with a Turn off button the first time it opens, and you can turn them off at any time in Settings. The app decides by the device time zone: European time zones, UTC, and unknown time zones are treated as off by default. The server also drops any event sent under the default setting when the host locates the request in one of those countries, or cannot locate it. A choice you make, allow or turn off, always replaces the default. An event includes an event name, the app surface (extension, web, or desktop), the app version, plan state, a random device id, and a session id. The device id is created on the device: a <code>pldev-</code> prefix plus a random UUID. Context fields are counts, lengths, and fixed labels such as a mode or a button placement. Prompt text, model responses, documentation search terms, arbitrary URLs, email addresses, and provider API keys are not included in landing attribution or usage-event context. If you enter a contact email in Settings, that address is sent on a separate identify record, not inside each event.</p>
-<p>The server records an event only when <code>PROMPTLAB_TELEMETRY_ENABLED</code> is set to on, true, yes, or 1. In production that flag is off until it is set. Where analytics are off by default, the app still sends nothing until you allow them. Accepted event names are an allowlist:</p>
+<p>The server records an event only when <code>PROMPTLAB_TELEMETRY_ENABLED</code> is set to on, true, yes, or 1. In production that flag is on. Where analytics are off by default, the app still sends nothing until you allow them. Accepted event names are an allowlist:</p>
 <ul>
   <li><code>app.opened</code>, <code>daily_active</code> (once per install per UTC day), <code>follow_up_run</code>, <code>signup_started</code>, <code>upgrade_clicked</code></li>
   <li><code>billing.checkout_returned</code>, <code>billing.checkout_started</code>, <code>billing.feature_blocked</code>, <code>billing.license_activated</code>, <code>billing.license_deactivated</code>, <code>billing.license_validated</code>, <code>billing.modal_opened</code>, <code>billing.owner_access_activated</code>, <code>billing.portal_opened</code></li>
@@ -279,7 +279,12 @@ footer a {
 <p>The landing page may temporarily place a bounded attribution record in same-origin session storage so the web app can record which Prompt Lab action you selected. That record is limited to allowlisted values such as CTA placement, destination, pricing period, demo mode, result count, schema version, and timestamp. The app removes it after your analytics choice is applied.</p>
 
 <h2>Account sync (Supabase)</h2>
-<p>Account sync is off unless a build is configured with it. When account sync is on, library data for a signed-in account is stored in Supabase so it can sync between devices. Supabase processes that library data for that purpose.</p>
+<p>Account sync is on in the hosted web app. While you are signed in, your saved Library is copied to your account so it is available in your other browsers. The current extension and desktop releases do not sync.</p>
+<p>What is synced: prompts in your Library and trash, including their text, notes, tags and saved versions; your collections, folders, and project profiles; and the list of starter packs you loaded. Each change also carries a random device id, a counter that orders edits, and a time.</p>
+<p>What is not synced: provider API keys, settings, Scratch notes, run and evaluation history, and billing details.</p>
+<p>Where it is stored: in a database hosted by Supabase, linked to your Clerk user ID. Supabase processes the data for Prompt Lab. Access rules limit each signed-in account to its own data.</p>
+<p>Conflicts: when the same prompt is edited in two places, the newer edit is kept and the other is saved as a conflict copy in your account. Older conflict copies are removed as new ones arrive.</p>
+<p>Deleting it: permanently deleting a prompt removes its content from your account and leaves a marker without content, so your other browsers delete it too. To erase the whole synced copy, open the sync panel in the app and choose Delete my synced data. Do this before you delete your Prompt Lab account, or email <a href="mailto:avbydave@gmail.com">avbydave@gmail.com</a> and ask for it to be erased. Export synced Library downloads a copy first.</p>
 
 <h2>Cookies and similar storage</h2>
 <ul>
@@ -304,7 +309,7 @@ footer a {
 <p>You can export your workspace as a local JSON file. The export contains your prompt library (including trash and collections), preset packs, Scratch pads, and your experiments &mdash; evaluation history and saved test cases. App settings and provider API keys are not included in the export. Import reads a local file in the browser. The import and export actions do not upload that file to Prompt Lab.</p>
 
 <h2>Local and Server Records</h2>
-<p>Removing local workspace data does not by itself delete your hosted account, server-side billing records, or usage records previously sent from your device. Those records are separate from the prompt library stored on your device. To delete usage records, turn analytics off in Settings or use the email route in <a href="#usage-retention">Usage Record Retention and Deletion</a>.</p>
+<p>Clearing your browser's data does not delete your hosted account, your synced Library, server-side billing records, or usage records previously sent from your device. Those records are separate from the copy stored on your device. To delete usage records, turn analytics off in Settings or use the email route in <a href="#usage-retention">Usage Record Retention and Deletion</a>.</p>
 
 <h2>Bug reports</h2>
 <p>The app includes an optional bug report. It asks for a summary (up to 160 characters) and steps (up to 4,000 characters). An email address is optional (up to 160 characters) and is included only if you type one. Every report also includes the app version, the shell (extension, web, or desktop), the browser user-agent string (up to 300 characters), and the in-app route (up to 120 characters). A link that shares a library or a pack is recorded as &ldquo;(shared link)&rdquo;.</p>
