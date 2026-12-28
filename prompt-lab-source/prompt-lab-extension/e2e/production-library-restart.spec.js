@@ -118,7 +118,7 @@ for (const width of [375, 1440]) {
       await library(page);
       await showLibraryDrawer(page);
       await page.getByRole('button', { name: /^All prompts/ }).click();
-      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByRole('listitem')).toHaveCount(15);
+      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByRole('listitem')).toHaveCount(12 + legacyLibraryFixture.library.length);
       expect(await snapshot(page)).toEqual(before);
       verifyLegacyLibrary((await snapshot(page)).library);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
