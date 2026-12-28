@@ -301,6 +301,39 @@ describe('uploads suspended after deleting synced data', () => {
     expect(JSON.parse(storage.getItem('pl2-library'))).toEqual([prompt]);
     expect(storage.getItem(UPLOADS_SUSPENDED_KEY)).toBe('user_A');
   });
+
+  it('re-uploads the retained Library after erase and re-enable', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', JSON.stringify([prompt]));
+    storage.setItem(OWNER_KEY, 'user_A');
+    const server = new Map();
+    const transport = {
+      status: async () => ({ erasure_active: false }),
+      manifest: async () => [...server.values()].map((row) => ({ kind: row.kind, item_id: row.item_id, version: row.version, deleted: row.deleted })),
+      pull: async (cursor) => [...server.values()].filter((row) => row.change_seq > cursor),
+      fetchItems: async (keys) => keys.map((key) => server.get(`${key.kind}:${key.item_id}`)).filter(Boolean),
+      push: async (_device, changes) => changes.map((change) => {
+        const key = `${change.kind}:${change.item_id}`;
+        const version = (server.get(key)?.version || 0) + 1;
+        const row = { ...change, version, deleted: Boolean(change.deleted), change_seq: version, lamport: change.lamport || 1, device_id: 'dev-1' };
+        server.set(key, row);
+        return { kind: change.kind, item_id: change.item_id, status: 'applied', version, change_seq: version };
+      }),
+    };
+    const engine = createSyncEngine({ storage, transport, userId: 'user_A', deviceId: 'dev-1' });
+    await expect(engine.syncOnce()).resolves.toMatchObject({ status: 'synced' });
+    expect(server.has('prompt:p1')).toBe(true);
+
+    server.clear();
+    rememberUploadsSuspended(storage, 'user_A');
+    engine.suspendUploads();
+    engine.prepareReenable();
+    storage.removeItem(UPLOADS_SUSPENDED_KEY);
+    const resumed = await engine.syncOnce();
+    expect(resumed.status).toBe('synced');
+    expect(resumed.pushed).toBeGreaterThan(0);
+    expect(server.has('prompt:p1')).toBe(true);
+  });
 });
 
 import { requestSignInTicket, resumeDesktopSession, signInWithBrowser, signOutDesktop } from '../lib/sync/desktopAuth.js';
@@ -427,6 +460,101 @@ describe('supabase transport reads (R-01b)', () => {
       fetchImpl: async (url, init) => { seen.push([url, init.method, init.body]); return { ok: true, status: 200, json: async () => [] }; } });
     await transport.listConflicts();
     expect(seen).toEqual([['https://abc.supabase.co/rest/v1/rpc/sync_list_conflicts', 'POST', JSON.stringify({ p_limit: 100 })]]);
+  });
+});
+
+describe('legacy production schema compatibility', () => {
+  const jsonResponse = (status, body) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  });
+
+  it('falls back to zero-arg sync_manifest when the paginated overload is missing', async () => {
+    const calls = [];
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (url, init) => {
+        calls.push(JSON.parse(init.body));
+        const body = JSON.parse(init.body);
+        if (body.p_limit) {
+          return jsonResponse(404, { code: 'PGRST202', message: 'Could not find the function public.sync_manifest(p_after_id, p_after_kind, p_limit) in the schema cache' });
+        }
+        return jsonResponse(200, [{ kind: 'prompt', item_id: 'p1', version: 1, deleted: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([{ kind: 'prompt', item_id: 'p1', version: 1, deleted: false }]);
+    expect(calls).toEqual([
+      { p_after_kind: null, p_after_id: null, p_limit: 500 },
+      {},
+    ]);
+  });
+
+  it('falls back to zero-arg sync_manifest on HTTP 404 without a PostgREST code', async () => {
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.p_limit) return jsonResponse(404, { message: 'Not Found' });
+        return jsonResponse(200, [{ kind: 'structure', item_id: 'main', version: 2, deleted: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([{ kind: 'structure', item_id: 'main', version: 2, deleted: false }]);
+  });
+
+  it('keeps paging when the migrated sync_manifest overload exists', async () => {
+    const calls = [];
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        calls.push(body);
+        if (!body.p_after_id) {
+          return jsonResponse(200, [
+            { kind: 'prompt', item_id: 'a', version: 1, deleted: false, page_truncated: false },
+            { kind: 'prompt', item_id: 'b', version: 1, deleted: false, page_truncated: true },
+          ]);
+        }
+        return jsonResponse(200, [{ kind: 'structure', item_id: 'main', version: 1, deleted: false, page_truncated: false }]);
+      },
+    });
+    await expect(transport.manifest()).resolves.toEqual([
+      { kind: 'prompt', item_id: 'a', version: 1, deleted: false, page_truncated: false },
+      { kind: 'prompt', item_id: 'b', version: 1, deleted: false, page_truncated: true },
+      { kind: 'structure', item_id: 'main', version: 1, deleted: false, page_truncated: false },
+    ]);
+    expect(calls[1]).toEqual({ p_after_kind: 'prompt', p_after_id: 'b', p_limit: 500 });
+  });
+
+  it('treats a legacy sync_status payload without erasure fields as not suspended', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', JSON.stringify([{ id: 'p1', title: 'Stay', updatedAt: '2026-11-23T00:00:00.000Z', original: 'keep' }]));
+    const transport = {
+      status: async () => ({ enabled: true, rows: 0, live_items: 0, bytes: 0 }),
+      pull: async () => [],
+      push: async () => [],
+      manifest: async () => [],
+      fetchItems: async () => [],
+    };
+    const result = await createSyncEngine({ storage, transport, userId: 'user_A', deviceId: 'dev-1' }).syncOnce();
+    expect(result.status).toBe('synced');
+    expect(areUploadsSuspended(storage, 'user_A')).toBe(false);
+  });
+
+  it('lifts a local upload pause when sync_reenable is missing on the legacy schema', async () => {
+    const transport = createSupabaseTransport({
+      url: 'https://abc.supabase.co',
+      publishableKey: 'k',
+      getToken: async () => 'tok',
+      fetchImpl: async () => jsonResponse(404, { code: 'PGRST202', message: 'Could not find the function public.sync_reenable in the schema cache' }),
+    });
+    await expect(transport.reenable()).resolves.toEqual({ erasure_active: false, legacy: true });
   });
 });
 

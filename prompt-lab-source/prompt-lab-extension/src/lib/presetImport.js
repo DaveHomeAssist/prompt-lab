@@ -1,6 +1,7 @@
 import presetPackSchema from '../../../docs/preset-pack-schema.json';
 import { createPromptEntry, normalizeLibrary } from './promptSchema.js';
 import { getLibraryEntrySignature } from './libraryMatching.js';
+import { PACK_IMPORT_BUDGETS, assertImportJsonBudget } from './importLimits.js';
 import { ensureString } from './utils.js';
 import { upsertPack } from './packStore.js';
 
@@ -111,11 +112,18 @@ function longestCommonSubsequenceLength(left, right) {
   return rows[b.length];
 }
 
+function cappedTitle(value, limit = PACK_IMPORT_BUDGETS.titleCompareChars) {
+  return normalizePromptText(value).toLowerCase().slice(0, limit);
+}
+
 function similarityRatio(left, right) {
-  const a = normalizePromptText(left).toLowerCase();
-  const b = normalizePromptText(right).toLowerCase();
+  const a = cappedTitle(left);
+  const b = cappedTitle(right);
   const maxLength = Math.max(a.length, b.length);
   if (!maxLength) return 1;
+  const minLength = Math.min(a.length, b.length);
+  // LCS cannot exceed the shorter string, so dissimilar lengths cannot pass.
+  if (minLength / maxLength <= TITLE_SIMILARITY_THRESHOLD) return minLength / maxLength;
   return longestCommonSubsequenceLength(a, b) / maxLength;
 }
 
@@ -391,7 +399,9 @@ export function normalizePresetPackSource(json) {
  * @returns {{ pack: object | null, sourceType: string, sourceLabel: string, validation: { valid: boolean, errors: string[], warnings: string[] } }}
  */
 export function preparePresetPackImport(json) {
+  assertImportJsonBudget(json);
   const source = normalizePresetPackSource(json);
+  if (source.pack) assertImportJsonBudget(source.pack);
   const validation = source.pack
     ? validatePresetPack(source.pack)
     : { valid: false, errors: [], warnings: [] };
@@ -570,40 +580,64 @@ export function validatePresetPack(json) {
  * @param {Array<object>} existing
  * @returns {Array<{ a: { id: string, title: string }, b: { id: string, title: string }, similarity: number, reason: string }>}
  */
-export function detectDuplicates(incoming, existing) {
+export function detectDuplicates(incoming, existing, options = {}) {
   const conflicts = [];
   const seen = new Set();
+  const maxConflicts = Number.isFinite(options.maxConflicts) ? options.maxConflicts : PACK_IMPORT_BUDGETS.conflicts;
+  const incomingRows = asArray(incoming).slice(0, PACK_IMPORT_BUDGETS.records);
+  const existingRows = asArray(existing).slice(0, PACK_IMPORT_BUDGETS.existingRecords);
 
-  asArray(incoming).forEach((candidate) => {
-    const incomingTitle = ensureString(candidate?.title);
+  const existingBySignature = new Map();
+  const existingPrepared = existingRows.map((entry) => {
+    const signature = getLibraryEntrySignature(entry);
+    if (signature) {
+      const list = existingBySignature.get(signature) || [];
+      list.push(entry);
+      existingBySignature.set(signature, list);
+    }
+    return {
+      entry,
+      title: cappedTitle(entry?.title),
+      signature,
+    };
+  });
+
+  const pushConflict = (candidate, entry, similarity, reason, { force = false } = {}) => {
+    if (!force && conflicts.length >= maxConflicts) return false;
+    const key = [candidate?.id, entry?.id, reason].join('::');
+    if (seen.has(key)) return true;
+    seen.add(key);
+    conflicts.push({
+      a: summarizeItem(candidate),
+      b: summarizeItem(entry),
+      similarity,
+      reason,
+    });
+    return force || conflicts.length < maxConflicts;
+  };
+
+  for (const candidate of incomingRows) {
+    const incomingTitle = cappedTitle(candidate?.title);
     const incomingPromptHash = getLibraryEntrySignature(candidate);
 
-    asArray(existing).forEach((entry) => {
-      const compareTitle = ensureString(entry?.title);
-      const titleSimilarity = similarityRatio(incomingTitle, compareTitle);
-      const comparePromptHash = getLibraryEntrySignature(entry);
+    // Exact body matches decide import skips, so they stay complete even after
+    // the preview conflict cap is full.
+    if (incomingPromptHash) {
+      for (const entry of existingBySignature.get(incomingPromptHash) || []) {
+        pushConflict(candidate, entry, 1, 'prompt-exact-match', { force: true });
+      }
+    }
 
-      const reasons = [];
+    if (conflicts.length >= maxConflicts) continue;
+
+    for (const prepared of existingPrepared) {
+      if (conflicts.length >= maxConflicts) break;
+      const titleSimilarity = similarityRatio(incomingTitle, prepared.title);
       if (titleSimilarity > TITLE_SIMILARITY_THRESHOLD) {
-        reasons.push({ similarity: Number(titleSimilarity.toFixed(4)), reason: 'title-similar' });
+        if (!pushConflict(candidate, prepared.entry, Number(titleSimilarity.toFixed(4)), 'title-similar')) break;
       }
-      if (incomingPromptHash && comparePromptHash && incomingPromptHash === comparePromptHash) {
-        reasons.push({ similarity: 1, reason: 'prompt-exact-match' });
-      }
-
-      reasons.forEach((item) => {
-        const key = [candidate?.id, entry?.id, item.reason].join('::');
-        if (seen.has(key)) return;
-        seen.add(key);
-        conflicts.push({
-          a: summarizeItem(candidate),
-          b: summarizeItem(entry),
-          similarity: item.similarity,
-          reason: item.reason,
-        });
-      });
-    });
-  });
+    }
+  }
 
   return conflicts;
 }
@@ -630,7 +664,16 @@ export async function importPresetPack(pack, storageAdapter, { resolutions = {} 
     throw new Error('storageAdapter.save is required.');
   }
 
-  const prepared = preparePresetPackImport(pack);
+  let prepared;
+  try {
+    prepared = preparePresetPackImport(pack);
+  } catch (error) {
+    return {
+      imported: [],
+      skipped: [{ reason: 'invalid-pack', message: error instanceof Error ? error.message : 'Import budget exceeded.' }],
+      conflicts: [],
+    };
+  }
   const validation = prepared.validation;
   if (!validation.valid) {
     return {

@@ -75,12 +75,13 @@ All calls are PostgREST RPCs with `apikey: <publishable key>` and `Authorization
 | --- | --- |
 | `sync_pull(cursor, limit)` | rows with `change_seq > cursor`, oldest first, up to 1,000 rows or 2 MiB; a page cut by the byte cap marks its last row `page_truncated` and the client keeps paging |
 | `sync_push(device_id, changes[])` | up to 200 changes and 2 MiB per call |
-| `sync_manifest()` | `(kind, item_id, version, deleted)` for every row, no payloads |
+| `sync_manifest(after_kind, after_id, limit)` | `(kind, item_id, version, deleted, page_truncated)` for one page of rows, no payloads; the client pages until the last row is not truncated |
 | `sync_fetch(keys[])` | full rows for up to 500 named items, up to 2 MiB; the client asks again for the rest |
 | `sync_list_conflicts(limit)` | the caller's unresolved conflict copies, newest first, up to 200 rows or 2 MiB |
 | `sync_status()` | usage (including conflict bytes and today's download bytes), limits, kill-switch state; works while paused |
-| `sync_delete_my_data()` | erase the caller's rows and conflict copies (limits and budgets stay; R-10) |
-| `sync_admin_delete_user(user_id)` | service role only, for the Clerk `user.deleted` webhook |
+| `sync_delete_my_data()` | erase the caller's rows and conflict copies (limits and budgets stay; R-10) and record a durable erasure generation |
+| `sync_reenable()` | explicit account-wide re-enable after a self-erase; advances the generation so devices may upload again |
+| `sync_admin_delete_user(user_id)` | service role only, for the Clerk `user.deleted` webhook; writes the same erasure tombstone |
 
 One sync cycle ([`syncEngine.js`](../prompt-lab-extension/src/lib/sync/syncEngine.js)):
 
@@ -168,7 +169,7 @@ Already on Clerk (`@clerk/clerk-react`). `App` passes `clerkUser` and `clerkGetT
 - **Sign-out** stops sync and keeps all local data. Queue, shadow and cursor stay scoped to that user id.
 - **Different account on the same device:** `pl2-sync-owner` records the account the local Library was merged with. Another account gets status `owner-mismatch` and nothing is uploaded or merged. **Keep separate** records that decline (`pl2-sync-kept-separate`) and leaves both libraries as they are. Merge and start empty are not built.
 - **Switching accounts mid-sync:** the engine checks the signed-in account and `pl2-sync-owner` before every request and after every download, so a late response is dropped instead of written. The owner is recorded before any of the account's rows. Browsers without Web Locks take turns inside the window (`withSyncLock`).
-- **Delete my synced data:** `sync_delete_my_data()` erases the caller's rows and conflict copies, even while sync is paused; rate-limit counters, download budgets and the first-seen record stay (R-10), and the call itself is limited to 2 a minute and 10 a day. The sync panel asks for confirmation, then suspends uploads on this device and calls that RPC with an empty body so only the signed-in user's rows are deleted. Local data stays, and this device does not upload it again. A failed erase lifts the suspension.
+- **Delete my synced data:** `sync_delete_my_data()` erases the caller's rows and conflict copies, even while sync is paused; rate-limit counters, download budgets and the first-seen record stay (R-10), and the call itself is limited to 2 a minute and 10 a day. The same transaction records an erasure generation. For at least the token lifetime, other user RPCs are refused; after that, reads may resume so every device can adopt the generation, but pushes stay refused until `sync_reenable()`. The sync panel asks for confirmation, then suspends uploads on this device and calls that RPC with an empty body so only the signed-in user's rows are deleted. Local data stays. Other signed-in devices adopt the generation from `sync_status` and also stop uploading. A failed erase lifts the suspension. **Turn sync back on** calls `sync_reenable()`, then clears `lastManifestAt` so the next run reconciles the empty account and uploads the retained Library.
 - **Account deletion** (review F-09): [`api/sync/clerk-webhook.js`](../api/sync/clerk-webhook.js) handles Clerk `user.deleted`. It verifies the Svix signature (HMAC-SHA256, 5-minute tolerance, constant-time compare) before parsing, then calls `sync_admin_delete_user` with the server-only secret key. Non-2xx responses make Clerk retry, and the delete is idempotent. Off (503) until its env vars exist.
   - Raw body (re-review R-07): the deployed Node entry point reads the raw request stream itself and verifies the HMAC over those exact bytes. If a runtime has already drained the stream it accepts only an unparsed Buffer or string body; a framework-parsed object is refused (400), never re-serialized. It also exports `config = { api: { bodyParser: false } }` for runtimes that honor it.
   - `sync_admin_delete_user` takes the same per-user advisory lock as `sync_push`, so a push in flight cannot land after the erase (re-review, low).
@@ -177,7 +178,7 @@ Already on Clerk (`@clerk/clerk-react`). `App` passes `clerkUser` and `clerkGetT
 ## 10. Security summary
 
 - Clients hold no table privileges (no SELECT either, re-review R-01b). Every read and write goes through SECURITY DEFINER functions owned by `sync_owner`, a non-superuser role without BYPASSRLS, with `search_path = ''`. Those functions are still subject to owner-only RLS. Clients cannot set `change_seq`, `version`, `lamport` or `write_xid` (review F-04).
-- RLS is enabled and forced on both tables, and the only policies are owner-only policies for `sync_owner`. The guard test fails on any `using (true)` policy, any policy reaching a role other than `sync_owner`, any non-owner predicate, any table grant to `anon`, `authenticated` or `PUBLIC`, or any executable function beyond the seven client RPCs (review F-08, R-01b). Mutation check: an open SELECT policy plus an INSERT grant failed 9 tests.
+- RLS is enabled and forced on both tables, and the only policies are owner-only policies for `sync_owner`. The guard test fails on any `using (true)` policy, any policy reaching a role other than `sync_owner`, any non-owner predicate, any table grant to `anon`, `authenticated` or `PUBLIC`, or any executable function beyond the eight client RPCs (review F-08, R-01b). Mutation check: an open SELECT policy plus an INSERT grant failed 9 tests.
 - Quotas (review F-01), enforced in the push transaction, so the whole batch rolls back:
 
 | Limit | Default |

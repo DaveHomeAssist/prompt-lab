@@ -23,7 +23,7 @@ before(async () => {
 });
 beforeEach(async () => {
   await db.exec('reset role');
-  await db.exec('delete from public.sync_items; delete from public.sync_conflicts; delete from sync.rate; delete from sync.egress; delete from sync.accounts;');
+  await db.exec('delete from public.sync_items; delete from public.sync_conflicts; delete from sync.rate; delete from sync.egress; delete from sync.accounts; delete from sync.erasures;');
   for (const { key, value } of defaults) await setting(key, value);
 });
 
@@ -52,7 +52,7 @@ test('F-04/F-08/R-01b: clients hold no table privileges at all; only the client 
   const executable = (await db.query(`select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'sync') and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)).rows.map((r) => r.fn);
   assert.deepEqual(executable, ['public.sync_delete_my_data', 'public.sync_fetch', 'public.sync_list_conflicts', 'public.sync_manifest',
-    'public.sync_pull', 'public.sync_push', 'public.sync_status']);
+    'public.sync_pull', 'public.sync_push', 'public.sync_reenable', 'public.sync_status']);
   const anonExec = (await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'sync') and has_function_privilege('anon', p.oid, 'execute')`)).rows;
   assert.deepEqual(anonExec, []);
@@ -436,6 +436,8 @@ test('R-10: erasure keeps the daily download counter and the first-seen record (
   assert.deepEqual(await adminRows('select day, bytes from sync.egress where user_id = $1', [U]), before);
   const [account] = await adminRows(`select first_seen < now() - interval '12 hours' as old from sync.accounts where user_id = $1`, [U]);
   assert.equal(account?.old, true, 'first-seen record kept, so a delete does not mint a fresh account');
+  await assert.rejects(push(U, [prompt('a', { original: 'q'.repeat(100000) })]), /deleted/, 'erasure blocks a restore push');
+  await rpc(U, 'select public.sync_reenable() as r');
   await push(U, [prompt('a', { original: 'q'.repeat(100000) })]);
   await assert.rejects(rpc(U, 'select * from public.sync_pull(0, 500)'), /daily sync download budget/, 'the day budget still applies after erasure');
 });

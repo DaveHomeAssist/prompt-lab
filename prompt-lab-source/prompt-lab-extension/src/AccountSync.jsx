@@ -235,7 +235,7 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
         {confirmDelete && (
           <div ref={deleteConfirmRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="sync-delete-title" data-testid="sync-delete-confirm" className={`rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm`}>
             <p id="sync-delete-title" className="font-medium">Delete synced data?</p>
-            <p className="mt-1">This deletes the synced Library for the account you are signed in as, including prompts, trash, collections, folders, loaded packs, project profiles and conflict copies. This device's Library stays here and will not be uploaded again from this device. Other signed-in devices may upload their data again. This cannot be undone.</p>
+            <p className="mt-1">This deletes the synced Library for the account you are signed in as, including prompts, trash, collections, folders, loaded packs, project profiles and conflict copies. This device's Library stays here and will not be uploaded again. Other signed-in devices also stop uploading until sync is turned back on for the account. This cannot be undone.</p>
             <div className="mt-3 flex gap-2">
               <button type="button" className={`ui-control rounded-md border px-2.5 py-1 ${m.border} ${m.btn}`} onClick={() => setConfirmDelete(false)}>Cancel</button>
               <button
@@ -263,6 +263,7 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
             <p className={`text-xs ${m.textSub}`}>Signing out stops sync. Everything stays on this device.</p>
             <div className="flex gap-2">
               {!mismatch && sync.status !== 'uploads-suspended' && !sync.uploadsSuspended && <button type="button" className={`ui-control rounded-md border px-2.5 py-1 text-sm ${m.border} ${m.btn}`} onClick={() => sync.syncNow?.()}>Sync now</button>}
+              {(sync.status === 'uploads-suspended' || sync.uploadsSuspended) && <button type="button" className={`ui-control rounded-md border px-2.5 py-1 text-sm ${m.border} ${m.btn}`} onClick={() => sync.resumeSyncedUploads?.()}>Turn sync back on</button>}
               {onSignOut && <button type="button" className={`ui-control rounded-md border px-2.5 py-1 text-sm ${m.border} ${m.btn}`} onClick={onSignOut}>Sign out, keep local data</button>}
             </div>
           </footer>

@@ -94,7 +94,21 @@ function jsonbLength(value) {
 export const jsonbTextBytes = (value) => (value === undefined ? 0 : jsonbLength(JSON.parse(JSON.stringify(value))));
 
 export class SyncHttpError extends Error {
-  constructor(status, message) { super(message || `Sync request failed (${status})`); this.status = status; }
+  constructor(status, message, code) {
+    super(message || `Sync request failed (${status})`);
+    this.status = status;
+    if (code) this.code = code;
+  }
+}
+
+/** True when PostgREST has no matching RPC in the schema cache. */
+export function isMissingRpc(error) {
+  const status = Number(error?.status);
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  return status === 404
+    || code === 'PGRST202'
+    || /PGRST202|could not find the function|schema cache/i.test(message);
 }
 
 /** Map a transport failure to a user-facing sync status. */
@@ -161,6 +175,7 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
   };
   const transport = {
     pull: guardedRead('pull'), manifest: guardedRead('manifest'), fetchItems: guardedRead('fetchItems'),
+    status: typeof rawTransport.status === 'function' ? guardedRead('status') : null,
     // Not checked afterwards: the server has accepted the changes, and settling
     // them only touches this account's own outbox. The next request stops.
     push: async (...args) => { assertAccount(); return rawTransport.push(...args); },
@@ -528,6 +543,15 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     return suspendedResult();
   }
 
+  // After a self-erase the account is empty, but this device still has the
+  // pre-delete shadow and a recent lastManifestAt. Force the next run to
+  // reconcile so the retained Library uploads again.
+  function prepareReenable() {
+    state = loadState();
+    state.lastManifestAt = 0;
+    saveState();
+  }
+
   async function runSync({ allowOwnerChange = false } = {}) {
     if (!isCurrent()) return { status: 'stale', pending: queue.size(), written: [] };
     ownerChangeAllowed = allowOwnerChange;
@@ -557,6 +581,18 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     const add = (keys) => keys.forEach((key) => written.add(key));
     const summary = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, dropped: 0 };
     try {
+      if (state.initialized) {
+        captureLocal();
+        saveState();
+      }
+      if (transport.status) {
+        const remote = await transport.status();
+        // Legacy sync_status() has no erasure_active field: treat that as live.
+        if (remote?.erasure_active === true) {
+          rememberUploadsSuspended(storage, userId);
+          return { ...summary, ...suspendedResult() };
+        }
+      }
       let deferred = new Map();
       if (!state.initialized) {
         const first = await firstRun();
@@ -583,8 +619,6 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
           for (const [key, row] of recovered.deferred) deferred.set(key, row);
           saveState();
         }
-        captureLocal();
-        saveState();
         const pulled = await pullAndApply(state.cursor);
         add(pulled.written);
         summary.pulled += pulled.pulled;
@@ -606,6 +640,10 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     } catch (error) {
       // Nothing more is saved for an account that is no longer signed in here.
       if (error?.accountChanged) return { status: error.accountChanged, pending: queue.size(), written: [...written] };
+      if (Number(error?.status) === 403 || /deleted/i.test(error?.message || '')) {
+        rememberUploadsSuspended(storage, userId);
+        return { ...summary, ...suspendedResult() };
+      }
       saveState();
       // Any failure before the push still backs the outbox off.
       if (!error?.queueBackedOff) queue.fail(queue.due(now()).map((entry) => entry.key), error?.message, now(), random);
@@ -618,5 +656,5 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     return summary;
   }
 
-  return { syncOnce, suspendUploads, pendingCount: () => queue.size(), deviceId, readState: () => loadState() };
+  return { syncOnce, suspendUploads, prepareReenable, pendingCount: () => queue.size(), deviceId, readState: () => loadState() };
 }

@@ -1,4 +1,4 @@
-import { IMPORT_LIMITS, importTooLargeMessage, readImportFile } from './lib/importLimits.js';
+import { IMPORT_LIMITS, assertImportJsonBudget, assertImportTextBudget, readImportFile } from './lib/importLimits.js';
 import { useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import DraftBadge from './DraftBadge.jsx';
@@ -54,8 +54,9 @@ export default function PresetImportPanel({ m, lib, compact = false, onClose }) 
     }
 
     try {
-      if (text.length > IMPORT_LIMITS.pack) throw new Error(importTooLargeMessage(IMPORT_LIMITS.pack));
+      assertImportTextBudget(text);
       const parsed = JSON.parse(text);
+      assertImportJsonBudget(parsed);
       const prepared = preparePresetPackImport(parsed);
       const pack = prepared.pack;
       const validation = prepared.validation;
