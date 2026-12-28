@@ -233,7 +233,7 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
         {confirmDelete && (
           <div role="alertdialog" aria-modal="true" aria-labelledby="sync-delete-title" data-testid="sync-delete-confirm" className={`rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm`}>
             <p id="sync-delete-title" className="font-medium">Delete synced data?</p>
-            <p className="mt-1">This deletes only the prompts, folders and conflict copies synced to the account you are signed in as. Prompts on this device stay, and this device will not upload them again. This cannot be undone.</p>
+            <p className="mt-1">This deletes the synced Library for the account you are signed in as, including prompts, trash, collections, folders, loaded packs, project profiles and conflict copies. This device's Library stays here and will not be uploaded again from this device. Other signed-in devices may upload their data again. This cannot be undone.</p>
             <div className="mt-3 flex gap-2">
               <button type="button" className={`ui-control rounded-md border px-2.5 py-1 ${m.border} ${m.btn}`} onClick={() => setConfirmDelete(false)}>Cancel</button>
               <button
