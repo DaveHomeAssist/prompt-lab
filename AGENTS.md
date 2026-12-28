@@ -15,6 +15,8 @@ Apply host and permission constraints, Dave’s current request, the project rul
 Active 2-week work queue and cross-agent claim protocol: [`QUEUE.md`](QUEUE.md). Each task is also a row in `DB | Agent Work Queue` in Dave's Notion, the one task list for every agent: add, claim and close the row to match, with the date, the result and a commit or PR link.
 Grok Bots, Codex, and Claude claim tasks there before starting so they do not collide.
 
+**Daybreak scans require an explicit request.** Do not run, schedule, or suggest any Daybreak scan or rescan unless Dave explicitly requests one. Authorization applies only to the requested scan and scope. A request to fix, verify, merge, or close a finding does not authorize a scan. Use targeted regression tests, code review, and CI by default. Record the commit and verification results in the queue and issue.
+
 ---
 
 ## 1. Purpose and product map
