@@ -164,3 +164,13 @@ test('privacy matches telemetry rows, bug reports, hosted processors, and the cu
   assert.equal(pkg.version, '1.9.0');
   assert.doesNotMatch(privacy, /\bnever\b/i);
 });
+
+test('privacy permanent-delete wording keeps retained conflict copies visible', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261101113124_account_sync.sql', import.meta.url), 'utf8');
+  const erase = await readFile(new URL('../supabase/migrations/20261101125531_sync_review3.sql', import.meta.url), 'utf8');
+  assert.match(migration, /c_payload := case when c_deleted then null else change -> 'payload' end/);
+  assert.match(erase, /delete from public\.sync_conflicts where user_id = uid/);
+  assert.match(privacy, /permanently deleting a prompt removes that prompt's live content from your account/);
+  assert.match(privacy, /Conflict copies of that prompt stay until a newer copy replaces them or you choose Delete my synced data/);
+  assert.doesNotMatch(privacy, /permanently deleting a prompt removes its content from your account/);
+});
