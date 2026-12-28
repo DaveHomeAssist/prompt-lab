@@ -59,7 +59,7 @@ test('every GitHub Actions Node setup uses .nvmrc', async () => {
 
   for (const workflowName of workflowNames) {
     const workflow = await readFile(join(workflowDir, workflowName), 'utf8');
-    const setupMatches = workflow.match(/uses: actions\/setup-node@v4/g) || [];
+    const setupMatches = workflow.match(/uses: actions\/setup-node@(?:v4|[0-9a-f]{40})/g) || [];
     if (setupMatches.length === 0) continue;
     setupCount += setupMatches.length;
     assert.equal(
