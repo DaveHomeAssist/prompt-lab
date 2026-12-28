@@ -289,6 +289,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P1. Needs Dave: approve the public and legal wording before it is published. Do with Q-015, which covers telemetry only. Checked Dec 24: the live web bundle has account sync on, while `prompt-lab-web/index.html` L2137 says library items remain in this browser and `privacy.html` L282 says sync is off unless a build is configured with it. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 26: draft wording for 12 passages is on backlog row `442255fc8f4481d1a7bbe3003a70e86a`, waiting for Dave's approval. Nothing published. The live CSP allows the sync database, so production sync is on. Found while checking: Q-046.
 
 - [x] **Q-029** — Give the browser extension an install path or stop promoting it
+  - `reconciliation_2026-12-28:` Q-040 is open for current non-legal setup documentation; the earlier generic wording hold is superseded. Keep the chosen extension policy and current product UI and legal rules.
   - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
@@ -658,6 +659,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P3. Dave chose option A of `docs/MENU_REORGANIZATION_PROPOSAL.md` on Dec 26. The palette still finds the old names. More on a 320 pixel phone was past the screen edge and is reachable now. Checks: 2,419 unit tests, 237 node tests, 171 hosted browser tests, extension browser suite. Four extension browser tests also fail on `main` without this change (five-features at 400 and 768, library-routes R25 and R31): they expect older screens and are not part of this task.
 
 - [x] **Q-069** — Say in the landing FAQ what syncs to a signed-in account
+  - `reconciliation_2026-12-28:` Q-071 records the in-app sync details update. Q-028's remaining Privacy/Terms text stays under the explicit legal approval rule; non-legal reconciliation can proceed.
   - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
