@@ -139,6 +139,7 @@ describe('account sync UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete my synced data' }));
     expect(deleteSyncedData).not.toHaveBeenCalled();
     expect(screen.getByTestId('sync-delete-confirm')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByTestId('sync-delete-confirm'));
     expect(screen.getByTestId('sync-delete-confirm').textContent).toMatch(/prompts, trash, collections, folders, loaded packs, project profiles and conflict copies/);
     expect(screen.getByTestId('sync-delete-confirm').textContent).toMatch(/This device's Library stays here/);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

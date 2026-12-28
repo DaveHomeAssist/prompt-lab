@@ -125,6 +125,7 @@ function ConflictCopies({ sync, m }) {
 export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onSignIn }) {
   const closeRef = useRef(null);
   const conflictsRef = useRef(null);
+  const deleteConfirmRef = useRef(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -135,7 +136,8 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
   useEffect(() => {
     if (!open) return undefined;
     // Opened from the "N conflict copies" link: go straight to the list.
-    if (focus === 'conflicts' && conflictsRef.current) {
+    if (confirmDelete) deleteConfirmRef.current?.focus();
+    else if (focus === 'conflicts' && conflictsRef.current) {
       conflictsRef.current.scrollIntoView?.({ block: 'start' });
       conflictsRef.current.focus();
     } else closeRef.current?.focus();
@@ -231,7 +233,7 @@ export function AccountSyncPanel({ sync, m, open, focus, onClose, onSignOut, onS
         )}
 
         {confirmDelete && (
-          <div role="alertdialog" aria-modal="true" aria-labelledby="sync-delete-title" data-testid="sync-delete-confirm" className={`rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm`}>
+          <div ref={deleteConfirmRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="sync-delete-title" data-testid="sync-delete-confirm" className={`rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm`}>
             <p id="sync-delete-title" className="font-medium">Delete synced data?</p>
             <p className="mt-1">This deletes the synced Library for the account you are signed in as, including prompts, trash, collections, folders, loaded packs, project profiles and conflict copies. This device's Library stays here and will not be uploaded again from this device. Other signed-in devices may upload their data again. This cannot be undone.</p>
             <div className="mt-3 flex gap-2">
