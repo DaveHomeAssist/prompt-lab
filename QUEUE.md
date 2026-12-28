@@ -653,6 +653,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The answer to "Where are my prompts stored?" separates browser storage from signed-in Library sync, matches what the sync code sends, and a test checks it.
   - `notes:` Asked for by Dave on Dec 28, FAQ only. The live web build has sync on. The code also syncs project profiles, which the in-app sync details do not list. The other passages of the Q-028 draft still wait for Dave's approval.
 
+- [x] **Q-070** — Test the signed-in Library sync round trip and what never leaves the device
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
+  - `done_when:` Mocked tests run the real engine and transport on two devices through an add, an update, a delete and an empty Library, and prove that drafts, Scratch, runs, evaluations, provider keys and settings never enter a request.
+  - `notes:` Asked for by Dave on Dec 28. Add, edit and delete were already covered against the real SQL in `supabase/tests/sync-engine.e2e.test.mjs`. The empty Library and the local-only categories were not. No mismatch was found, so no product code changed. Seen while checking: the pull limit test in `security.test.mjs` can fail when its 12 calls cross a minute boundary. Q-058 and Q-059 are separate and were not touched.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
