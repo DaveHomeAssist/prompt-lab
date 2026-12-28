@@ -1,4 +1,4 @@
-.pl-library-preview-unsaved { margin: 0; border: 1px solid color-mix(in srgb, var(--pl-brand-ember, #e26a2c) 45%, transparent); border-radius: 0.65rem; background: color-mix(in srgb, var(--pl-brand-ember, #e26a2c) 12%, transparent); padding: 0.5rem 0.65rem; font-size: 0.66rem; line-height: 1.45; }
+.pl-library-preview-unsaved { margin: 0; border: 1px solid color-mix(in srgb, var(--pl-brand-ember, #a855f7) 45%, transparent); border-radius: 0.65rem; background: color-mix(in srgb, var(--pl-brand-ember, #a855f7) 12%, transparent); padding: 0.5rem 0.65rem; font-size: 0.66rem; line-height: 1.45; }
 .pl-library-preview-picker { display: grid; gap: 0.25rem; font-size: 0.62rem; font-weight: 750; }
 .pl-library-preview-picker select { min-height: 2rem; width: 100%; font-size: 0.66rem; }
 .pl-library-preview-note { font-size: 0.62rem; line-height: 1.45; opacity: 0.68; }

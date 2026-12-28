@@ -12,7 +12,7 @@
   border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 8px; background: transparent; min-width: 2rem; min-height: 2rem;
 }
 .pl-emoji-categories button[aria-selected='true'], .pl-artwork-colors button[aria-pressed='true'], .pl-emoji-grid button[aria-pressed='true'], .pl-artwork-options button[aria-pressed='true'] {
-  border-color: var(--pl-brand-ember, #e26a2c); background: color-mix(in srgb, var(--pl-brand-ember, #e26a2c) 16%, transparent);
+  border-color: var(--pl-brand-ember, #a855f7); background: color-mix(in srgb, var(--pl-brand-ember, #a855f7) 16%, transparent);
 }
 .pl-emoji-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .pl-emoji-grid button { min-width: 0; font-size: 1.15rem; line-height: 1; padding: 0.2rem; }

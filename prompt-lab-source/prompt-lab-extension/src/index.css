@@ -11,11 +11,11 @@ body {
 }
 
 :root {
-  --pl-focus-ring: rgba(251, 146, 60, 0.72);
+  --pl-focus-ring: rgba(196, 181, 253, 0.75);
   --pl-focus-ring-offset: rgba(10, 10, 15, 0.92);
-  --pl-brand-ember: #fb7a55;
-  --pl-brand-ember-bright: #ff9a7a;
-  --pl-action-text: #210b05;
+  --pl-brand-ember: #a855f7;
+  --pl-brand-ember-bright: #c4b5fd;
+  --pl-action-text: #14121f;
   --pl-brand-gold: #c4a44a;
   --pl-brand-paper: #f0ede6;
   --pl-brand-ink: #06060a;
@@ -24,12 +24,12 @@ body {
 [data-theme='dark'] { color-scheme: dark; }
 [data-theme='light'] {
   color-scheme: light;
-  --pl-focus-ring: rgba(154, 52, 18, 0.78);
+  --pl-focus-ring: rgba(109, 40, 217, 0.78);
   --pl-focus-ring-offset: rgba(255, 255, 255, 0.96);
-  --pl-brand-ember: #9a3412;
-  --pl-brand-ember-bright: #9a3412;
+  --pl-brand-ember: #6d28d9;
+  --pl-brand-ember-bright: #6d28d9;
   --pl-action-text: #ffffff;
-  --pl-brand-paper: #24130d;
+  --pl-brand-paper: #1c1826;
   --pl-brand-ink: #fffdfa;
   --pl-muted-text: #57534e;
 }
@@ -74,6 +74,57 @@ body {
 .pl-app-shell .ring-orange-300 {
   --tw-ring-color: var(--pl-brand-ember);
 }
+
+/* Purple flask brand: legacy orange utilities that the ember mapping did not
+   already cover follow the active palette instead of rendering orange. */
+.pl-app-shell .bg-orange-500,
+.pl-app-shell .bg-orange-400 { background-color: var(--pl-brand-ember); }
+.pl-app-shell .bg-orange-50,
+.pl-app-shell .bg-orange-100,
+.pl-app-shell .bg-orange-100\/70 { background-color: color-mix(in srgb, var(--pl-brand-ember) 14%, var(--pl-brand-ink)); }
+.pl-app-shell .bg-orange-400\/15,
+.pl-app-shell .bg-orange-500\/10,
+.pl-app-shell .bg-orange-600\/15 { background-color: color-mix(in srgb, var(--pl-brand-ember) 12%, transparent); }
+.pl-app-shell .bg-orange-500\/12,
+.pl-app-shell .bg-orange-500\/15 { background-color: color-mix(in srgb, var(--pl-brand-ember) 15%, transparent); }
+.pl-app-shell .bg-orange-500\/20 { background-color: color-mix(in srgb, var(--pl-brand-ember) 20%, transparent); }
+.pl-app-shell .hover\:bg-orange-100:hover { background-color: color-mix(in srgb, var(--pl-brand-ember) 18%, var(--pl-brand-ink)); }
+.pl-app-shell .hover\:bg-orange-500\/18:hover { background-color: color-mix(in srgb, var(--pl-brand-ember) 18%, transparent); }
+.pl-app-shell .hover\:bg-orange-500\/25:hover { background-color: color-mix(in srgb, var(--pl-brand-ember) 25%, transparent); }
+.pl-app-shell .text-orange-600,
+.pl-app-shell .text-orange-700,
+.pl-app-shell .text-orange-800,
+.pl-app-shell .text-orange-950 { color: var(--pl-brand-ember-bright); }
+.pl-app-shell[data-theme='light'] .text-orange-600,
+.pl-app-shell[data-theme='light'] .text-orange-700,
+.pl-app-shell[data-theme='light'] .text-orange-800,
+.pl-app-shell[data-theme='light'] .text-orange-950,
+.pl-app-shell[data-theme='light'] .text-orange-50,
+.pl-app-shell[data-theme='light'] .text-orange-100 { color: var(--pl-brand-ember); }
+.pl-app-shell .border-orange-100,
+.pl-app-shell .border-orange-300,
+.pl-app-shell .border-orange-300\/55,
+.pl-app-shell .border-orange-800\/45 { border-color: color-mix(in srgb, var(--pl-brand-ember) 50%, transparent); }
+.pl-app-shell .border-orange-400\/20 { border-color: color-mix(in srgb, var(--pl-brand-ember) 20%, transparent); }
+.pl-app-shell .border-orange-400\/30,
+.pl-app-shell .border-orange-500\/30 { border-color: color-mix(in srgb, var(--pl-brand-ember) 30%, transparent); }
+.pl-app-shell .border-orange-400\/35 { border-color: color-mix(in srgb, var(--pl-brand-ember) 35%, transparent); }
+.pl-app-shell .border-orange-400\/50,
+.pl-app-shell .border-orange-500\/40,
+.pl-app-shell .border-orange-500\/20 { border-color: color-mix(in srgb, var(--pl-brand-ember) 45%, transparent); }
+.pl-app-shell .border-orange-400\/60 { border-color: color-mix(in srgb, var(--pl-brand-ember) 60%, transparent); }
+.pl-app-shell .hover\:border-orange-300:hover,
+.pl-app-shell .hover\:border-orange-400:hover,
+.pl-app-shell .hover\:border-orange-400\/50:hover,
+.pl-app-shell .hover\:border-orange-400\/60:hover { border-color: color-mix(in srgb, var(--pl-brand-ember) 60%, transparent); }
+.pl-app-shell .focus\:border-orange-400:focus,
+.pl-app-shell .focus\:border-orange-500:focus,
+.pl-app-shell .focus\:border-orange-600:focus { border-color: var(--pl-brand-ember); }
+.pl-app-shell .ring-orange-400\/30,
+.pl-app-shell .ring-orange-400\/60,
+.pl-app-shell .ring-orange-700 { --tw-ring-color: color-mix(in srgb, var(--pl-brand-ember) 55%, transparent); }
+.pl-app-shell .accent-orange-500 { accent-color: var(--pl-brand-ember); }
+.pl-app-shell .from-orange-500\/10 { --tw-gradient-from: color-mix(in srgb, var(--pl-brand-ember) 10%, transparent) var(--tw-gradient-from-position); }
 
 /* Small semantic labels use dark theme utilities in legacy components. Keep
    their meaning in light mode while supplying AA text contrast. */
@@ -224,8 +275,8 @@ textarea:disabled {
 }
 
 .pl-brand-chip {
-  border: 1px solid rgba(232, 81, 47, 0.28);
-  background: rgba(232, 81, 47, 0.1);
+  border: 1px solid color-mix(in srgb, var(--pl-brand-ember) 28%, transparent);
+  background: color-mix(in srgb, var(--pl-brand-ember) 10%, transparent);
   color: var(--pl-brand-paper);
 }
 
@@ -268,7 +319,7 @@ textarea:disabled {
     linear-gradient(
       90deg,
       rgba(148, 163, 184, 0.12) 0%,
-      rgba(232, 81, 47, 0.28) 50%,
+      color-mix(in srgb, var(--pl-brand-ember) 28%, transparent) 50%,
       rgba(148, 163, 184, 0.12) 100%
     );
   background-size: 200% 100%;
@@ -348,7 +399,7 @@ textarea:disabled {
 .md-preview h3 { font-size: 1.05em; }
 .md-preview p { margin: 0.4em 0; }
 .md-preview code {
-  background: rgba(232, 81, 47, 0.14);
+  background: color-mix(in srgb, var(--pl-brand-ember) 14%, transparent);
   padding: 0.15em 0.4em;
   border-radius: 4px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -388,7 +439,7 @@ textarea:disabled {
 }
 .md-preview li { margin: 0.15em 0; }
 .md-preview blockquote {
-  border-left: 3px solid rgba(232, 81, 47, 0.4);
+  border-left: 3px solid color-mix(in srgb, var(--pl-brand-ember) 40%, transparent);
   padding-left: 0.8em;
   margin: 0.4em 0;
   opacity: 0.85;
@@ -457,13 +508,13 @@ textarea:disabled {
   border-color: rgba(0, 0, 0, 0.1);
 }
 [data-theme="light"] .md-preview code {
-  background: rgba(232, 81, 47, 0.1);
+  background: color-mix(in srgb, var(--pl-brand-ember) 10%, transparent);
 }
 [data-theme="light"] .md-preview hr {
   border-top-color: rgba(0, 0, 0, 0.1);
 }
 [data-theme="light"] .md-preview blockquote {
-  border-left-color: rgba(232, 81, 47, 0.3);
+  border-left-color: color-mix(in srgb, var(--pl-brand-ember) 30%, transparent);
 }
 
 /* ── Post-enhance workspace ── */

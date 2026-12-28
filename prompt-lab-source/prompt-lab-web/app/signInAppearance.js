@@ -4,7 +4,7 @@
 export const signInAppearance = {
   layout: { socialButtonsVariant: 'blockButton' },
   variables: {
-    colorPrimary: '#C2401F',
+    colorPrimary: '#7C3AED',
     colorBackground: '#101018',
     colorText: '#F0EDE6',
     colorTextSecondary: '#8A8A96',
@@ -28,7 +28,7 @@ export const signInAppearance = {
       color: '#18181b',
       border: '1px solid #f0ede6',
       '&:hover': { backgroundColor: '#ffffff' },
-      '&:focus-visible': { outline: '2px solid #C2401F', outlineOffset: '3px' },
+      '&:focus-visible': { outline: '2px solid #7C3AED', outlineOffset: '3px' },
     },
     socialButtonsBlockButtonText: { color: '#18181b' },
   },

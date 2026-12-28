@@ -85,8 +85,8 @@ export default function AppHeader({
     active: primaryView === 'create' && workspaceView === id,
   }));
   const activeTabClass = colorMode === 'dark'
-    ? 'border border-orange-300/55 bg-orange-400/15 text-orange-100 shadow-[0_0_0_1px_rgba(251,146,60,0.12)]'
-    : 'border border-orange-800/45 bg-orange-100 text-orange-950 shadow-[0_0_0_1px_rgba(154,52,18,0.10)]';
+    ? 'border border-orange-300/55 bg-orange-400/15 text-orange-100 shadow-[0_0_0_1px_rgba(196,181,253,0.16)]'
+    : 'border border-orange-800/45 bg-orange-100 text-orange-950 shadow-[0_0_0_1px_rgba(109,40,217,0.12)]';
   const inactiveTabClass = `${m.btn} ${m.textAlt}`;
   const utilityCopy = primaryView === 'notebook'
     ? 'Scratch notes + prompt handoff'
@@ -161,7 +161,7 @@ export default function AppHeader({
             {moreOpen && (
               <div id="pl-header-more-panel" role="group" aria-label="More actions" className={`pl-header-more-panel ${m.modal} border rounded-xl p-1.5 shadow-2xl`}>
                 <button type="button" className={moreItemClass} onClick={runMore(() => setColorMode(p => p === 'dark' ? 'light' : 'dark'))}>{colorMode === 'dark' ? <Ic n="Sun" size={13} /> : <Ic n="Moon" size={13} />} {colorMode === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-                <label className={`pl-palette-control flex items-center justify-between gap-2 px-3 py-1 text-sm ${m.textAlt}`}><span>Color palette</span><select aria-label="Color palette" value={palette} onChange={event => setPalette(event.target.value)}>{PALETTES.map(name => <option key={name} value={name}>{name[0].toUpperCase() + name.slice(1)}</option>)}</select></label>
+                <label className={`pl-palette-control flex items-center justify-between gap-2 px-3 py-1 text-sm ${m.textAlt}`}><span>Color palette</span><select aria-label="Color palette" value={palette} onChange={event => setPalette(event.target.value)}>{PALETTES.map(name => <option key={name} value={name}>{name === 'ember' ? 'Violet' : name[0].toUpperCase() + name.slice(1)}</option>)}</select></label>
                 <button type="button" aria-label="Keyboard shortcuts" className={moreItemClass} onClick={runMore(() => setShowShortcuts(true))}><Ic n="Keyboard" size={13} /> Keyboard shortcuts</button>
                 <button type="button" aria-label="Report a problem" className={moreItemClass} onClick={runMore(openProblemReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
                 {menuAccountActions?.manageAccount && <button type="button" className={moreItemClass} onClick={runMore(accountActions.manageAccount)}><Ic n="User" size={13} /> Manage account</button>}

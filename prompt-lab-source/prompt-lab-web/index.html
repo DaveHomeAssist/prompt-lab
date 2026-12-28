@@ -75,10 +75,10 @@
   --text-primary: #F0EDE6;
   --text-secondary: #8A8A96;
   --text-tertiary: #5A5A68;
-  --accent: #C2401F;
-  --accent-bright: #CC4524;
-  --accent-glow: rgba(232, 81, 47, 0.15);
-  --accent-subtle: rgba(232, 81, 47, 0.08);
+  --accent: #7C3AED;
+  --accent-bright: #9333EA;
+  --accent-glow: rgba(168, 85, 247, 0.18);
+  --accent-subtle: rgba(168, 85, 247, 0.10);
   --gold: #C4A44A;
   --gold-subtle: rgba(196, 164, 74, 0.12);
   --border: rgba(255, 255, 255, 0.06);
@@ -182,15 +182,9 @@ img { display: block; max-width: 100%; }
 .nav-logo-mark {
   width: 28px;
   height: 28px;
-  background: var(--accent);
   border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: white;
+  display: block;
+  object-fit: contain;
 }
 .nav-links {
   display: flex;
@@ -350,7 +344,7 @@ img { display: block; max-width: 100%; }
 .hero-headline span:nth-child(2) { animation-delay: 0.45s; }
 .hero-headline .hero-italic {
   font-style: italic;
-  color: var(--accent-bright);
+  color: var(--accent-text);
   position: relative;
 }
 /* Text sharpen effect */
@@ -453,7 +447,7 @@ img { display: block; max-width: 100%; }
   margin-bottom: 8px;
   letter-spacing: -0.03em;
 }
-.proof-number .accent { color: var(--accent); }
+.proof-number .accent { color: var(--accent-text); }
 .proof-label {
   font-size: 0.85rem;
   color: var(--text-secondary);
@@ -531,7 +525,7 @@ img { display: block; max-width: 100%; }
 }
 .feature-bullets li::before {
   content: '→';
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.8rem;
   flex-shrink: 0;
 }
@@ -763,7 +757,7 @@ img { display: block; max-width: 100%; }
 }
 .pricing-card.featured {
   border-color: var(--accent);
-  background: linear-gradient(180deg, rgba(232, 81, 47, 0.05) 0%, var(--bg-elevated) 100%);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.06) 0%, var(--bg-elevated) 100%);
   position: relative;
 }
 .pricing-tier {
@@ -805,7 +799,7 @@ img { display: block; max-width: 100%; }
 }
 .pricing-features li::before {
   content: '✓';
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   flex-shrink: 0;
 }
@@ -864,7 +858,7 @@ img { display: block; max-width: 100%; }
 }
 .cta-heading em {
   font-style: italic;
-  color: var(--accent-bright);
+  color: var(--accent-text);
 }
 .cta-sub {
   font-size: 1.1rem;
@@ -999,7 +993,7 @@ img { display: block; max-width: 100%; }
   color: var(--text-primary);
   transition: color 0.2s;
 }
-.mobile-nav a:hover { color: var(--accent); }
+.mobile-nav a:hover { color: var(--accent-text); }
 
 /* ========== TOUCH-AWARE NAV TAP TARGETS ========== */
 /* Bump nav anchors to 44x44 on touch devices so phone-landscape and tablet-touch
@@ -1020,11 +1014,11 @@ img { display: block; max-width: 100%; }
 :root {
   --text-secondary: #AAAAB6;
   --text-tertiary: #8A8A98;
-  --accent-text: #E86A47;
+  --accent-text: #C4B5FD;
   --focus: #FFD166;
   /* The app's own action colours, used only where the page depicts the app. */
-  --app-ember: #FB7A55;
-  --app-action-text: #210B05;
+  --app-ember: #A855F7;
+  --app-action-text: #14121F;
 }
 
 html { scroll-padding-top: 88px; }
@@ -1231,7 +1225,7 @@ section[id] { scroll-margin-top: 88px; }
 }
 .surface-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(232, 81, 47, 0.42);
+  border-color: rgba(168, 85, 247, 0.45);
 }
 .surface-card.recommended { border-color: var(--accent); }
 .surface-eyebrow {
@@ -1457,10 +1451,10 @@ section[id] { scroll-margin-top: 88px; }
 }
 .billing-save {
   margin-left: 7px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
 }
-.billing-option input:checked + label .billing-save { color: #7c2d12; }
+.billing-option input:checked + label .billing-save { color: #6d28d9; }
 .pricing-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   max-width: 760px;
@@ -1501,7 +1495,7 @@ section[id] { scroll-margin-top: 88px; }
   content: '+';
   position: absolute;
   right: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-display);
   font-size: 1.6rem;
 }
@@ -1517,7 +1511,7 @@ section[id] { scroll-margin-top: 88px; }
 .footer-bottom a { min-height: 44px; }
 
 /* ========== SPLASH REDESIGN (2026-10) ========== */
-/* Small accent text uses --accent-text (6.3:1 on --bg-void); --accent is 3.9:1. */
+/* Small accent text uses --accent-text (lavender, 10.9:1 on --bg-void); --accent is the deeper flask violet used for fills. */
 .section-label,
 .faq-list summary::after { color: var(--accent-text); }
 /* Display headings are set in the serif at regular weight, not the browser's bold. */
@@ -1598,7 +1592,7 @@ section[id] { scroll-margin-top: 88px; }
 }
 .window-segments .is-on {
   background: var(--accent-subtle);
-  box-shadow: inset 0 0 0 1px rgba(232, 81, 47, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.28);
   color: var(--accent-text);
 }
 .window-switch {
@@ -1932,7 +1926,7 @@ section[id] { scroll-margin-top: 88px; }
 <nav class="nav" id="nav" aria-label="Primary navigation">
   <div class="nav-inner">
     <a href="/" class="nav-logo" aria-label="Prompt Lab home">
-      <div class="nav-logo-mark">PL</div>
+      <img class="nav-logo-mark" src="/favicon.svg" alt="" width="28" height="28">
       Prompt Lab
     </a>
     <div class="nav-links">
@@ -2311,7 +2305,7 @@ section[id] { scroll-margin-top: 88px; }
     <div class="footer-grid">
       <div class="footer-brand">
         <div class="footer-logo">
-          <div class="nav-logo-mark" style="width:22px;height:22px;font-size:0.6rem;border-radius:5px;">PL</div>
+          <img class="nav-logo-mark" src="/favicon.svg" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:5px;">
           Prompt Lab
         </div>
         <p class="footer-tagline">The prompt engineering workspace for people who want reusable prompts, portable libraries, and a workflow they can trust.</p>

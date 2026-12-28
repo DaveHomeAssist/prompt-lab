@@ -35,7 +35,7 @@ a branded canvas with a caption. Captions describe exactly what the panel shows.
 Screenshot 5 is the options page exactly as a fresh install opens it: the
 default provider (Anthropic) with no key and no local provider configured. The
 page probes Ollama only when Ollama is selected, so no connection error shows;
-nothing is mocked. The promo tile, marquee and store icon use the rust "PL" mark (2026-12-28).
+nothing is mocked. The promo tile, marquee and store icon use the purple flask mark (2026-12-28); the store icon keeps the 16px safe padding. The promo tile and marquee are set on a deep violet ground with lavender headline accents.
 They are composed from the real Write-tab panel in `screenshot-1-workbench.png`,
 not generated UI.
 

@@ -9,7 +9,7 @@ const appDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../prompt
 describe('signed-out /app gate', () => {
   it('hides Clerk’s duplicate heading and uses the landing colors', () => {
     expect(signInAppearance.elements.headerTitle).toMatchObject({ display: 'none' });
-    expect(signInAppearance.variables.colorPrimary).toBe('#C2401F');
+    expect(signInAppearance.variables.colorPrimary).toBe('#7C3AED');
     expect(signInAppearance.variables.colorBackground).toBe('#101018');
     expect(signInAppearance.variables.fontFamily).toContain('Outfit');
     const css = readFileSync(resolve(appDir, 'sign-in.css'), 'utf8');

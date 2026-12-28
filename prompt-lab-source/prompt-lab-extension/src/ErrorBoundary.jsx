@@ -34,7 +34,7 @@ export default class ErrorBoundary extends React.Component {
             onClick={() => { this.setState({ error: null }); window.location.reload(); }}
             style={{
               padding: '0.5rem 1.25rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer',
-              background: '#fb7a55', color: '#210b05', fontWeight: 600, fontSize: '0.875rem',
+              background: '#a855f7', color: '#14121f', fontWeight: 600, fontSize: '0.875rem',
             }}
           >
             Reload panel

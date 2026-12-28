@@ -122,11 +122,11 @@
       style.textContent = [
         '#' + consentPromptId + '{position:fixed;right:20px;bottom:20px;z-index:10000;max-width:min(420px,calc(100vw - 32px));padding:16px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#12121a;color:#f5f3ed;box-shadow:0 16px 48px rgba(0,0,0,.34);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
         '#' + consentPromptId + ' p{margin:0 0 12px}',
-        '#' + consentPromptId + ' a{color:#f3b19f;text-decoration:underline;text-underline-offset:2px}',
+        '#' + consentPromptId + ' a{color:#c4b5fd;text-decoration:underline;text-underline-offset:2px}',
         '#' + consentPromptId + ' div{display:flex;flex-wrap:wrap;gap:8px}',
         '#' + consentPromptId + ' button{min-height:36px;border-radius:8px;padding:7px 11px;font:inherit;font-weight:700;cursor:pointer}',
-        '#' + consentPromptId + ' button:focus-visible,#' + consentPromptId + ' a:focus-visible{outline:2px solid #f3b19f;outline-offset:3px}',
-        '#' + consentPromptId + ' [data-action="allow"]{border:1px solid #cc4524;background:#cc4524;color:#fff}',
+        '#' + consentPromptId + ' button:focus-visible,#' + consentPromptId + ' a:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}',
+        '#' + consentPromptId + ' [data-action="allow"]{border:1px solid #7c3aed;background:#7c3aed;color:#fff}',
         '#' + consentPromptId + ' [data-action="deny"]{border:1px solid rgba(255,255,255,.28);background:transparent;color:inherit}',
         // Small phones: a slim full-width bar instead of a 26%-of-screen card.
         '@media (max-width:480px){#' + consentPromptId + '{left:8px;right:8px;bottom:8px;max-width:none;padding:10px 12px;font-size:13px;line-height:1.35}#' + consentPromptId + ' p{margin:0 0 8px}#' + consentPromptId + ' button{min-height:36px;padding:6px 10px}}',

@@ -14,13 +14,13 @@
 }
 
 /* Signed-out /app gate. Tokens match the promptlab.tools landing page
-   (Outfit, serif wordmark, PL mark, void background, accent #C2401F). */
+   (Outfit, serif wordmark, PL mark, void background, accent #7C3AED). */
 .pl-signin-gate {
   --bg-void: #06060A;
   --bg-elevated: #101018;
   --text-primary: #F0EDE6;
   --text-secondary: #8A8A96;
-  --accent: #C2401F;
+  --accent: #7C3AED;
   --border: rgba(255, 255, 255, 0.06);
   position: relative;
   min-height: 100vh;
@@ -70,11 +70,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
+  object-fit: contain;
 }
 .pl-signin-back {
   display: inline-block;

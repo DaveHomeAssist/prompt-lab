@@ -112,7 +112,7 @@ function SignInShell({ pending = false }) {
         className="pl-signin-context"
       >
         <a className="pl-signin-logo" href="/" aria-label="Prompt Lab home">
-          <span className="pl-signin-mark" aria-hidden="true">PL</span>
+          <img className="pl-signin-mark" src="/favicon.svg" alt="" width="28" height="28" />
           Prompt Lab
         </a>
         <a href="/?splash=1" className="pl-signin-back">
@@ -183,7 +183,7 @@ function AuthGate() {
             clerkUser={user}
             clerkGetToken={getToken}
             clerkAccountActions={clerkAccountActions}
-            clerkUserButton={<UserButton afterSignOutUrl="/?splash=1" appearance={{ variables: { colorPrimary: '#c2410c' } }} />}
+            clerkUserButton={<UserButton afterSignOutUrl="/?splash=1" appearance={{ variables: { colorPrimary: '#7c3aed' } }} />}
           />
         </HashRouter>
         </React.Suspense>
