@@ -37,6 +37,7 @@ concurrency:
 jobs:
   smoke:
     name: Signed-in Free Account
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: Production – prompt-lab
@@ -44,13 +45,24 @@ jobs:
       run:
         working-directory: prompt-lab-source/prompt-lab-extension
     env:
-      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-      PROMPTLAB_QA_FREE_USER_ID: ${{ secrets.PROMPTLAB_QA_FREE_USER_ID }}
       PROMPT_LAB_PRODUCTION_URL: https://promptlab.tools/app/
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify HEAD matches origin/main
+        working-directory: ${{ github.workspace }}
+        run: |
+          git fetch --no-tags origin main
+          head_sha="$(git rev-parse HEAD)"
+          main_sha="$(git rev-parse origin/main)"
+          if [ "$head_sha" != "$main_sha" ]; then
+            echo "HEAD $head_sha does not match origin/main $main_sha" >&2
+            exit 1
+          fi
 
       - name: Setup Node 22
         uses: actions/setup-node@v4
@@ -78,6 +90,8 @@ jobs:
       - name: Run isolated billing lifecycle
         if: inputs.scope == 'billing-lifecycle'
         env:
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          PROMPTLAB_QA_FREE_USER_ID: ${{ secrets.PROMPTLAB_QA_FREE_USER_ID }}
           STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1TE0qmAsNArhoaC1
           PROMPTLAB_STRIPE_TEST_RUN: 'true'
@@ -91,6 +105,8 @@ jobs:
       - name: Run signed-in production acceptance
         if: inputs.scope != 'billing-lifecycle'
         env:
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          PROMPTLAB_QA_FREE_USER_ID: ${{ secrets.PROMPTLAB_QA_FREE_USER_ID }}
           SMOKE_SCOPE: ${{ inputs.scope || 'all' }}
           PROMPTLAB_OWNER_GITHUB_LOGIN: ${{ github.repository_owner }}
           GITHUB_TOKEN: ${{ github.token }}
