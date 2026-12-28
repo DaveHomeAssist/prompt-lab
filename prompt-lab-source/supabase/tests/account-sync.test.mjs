@@ -101,7 +101,7 @@ test('push: tombstones and pull-since-cursor ordering', async () => {
 test('push: input limits are enforced', async () => {
   await assert.rejects(push(A, '', []), /invalid device id/);
   await assert.rejects(push(A, 'dev', Array.from({ length: 201 }, (_, i) => ({ kind: 'prompt', item_id: `x${i}`, payload: {} }))), /at most 200/);
-  await assert.rejects(push(A, 'dev', [{ kind: 'notes', item_id: 'n1', payload: {} }]), /check constraint/);
+  await assert.rejects(push(A, 'dev', [{ kind: 'notes', item_id: 'n1', payload: {} }]), /invalid item kind|check constraint/);
   const huge = 'x'.repeat(270000);
   await assert.rejects(push(A, 'dev', [{ kind: 'prompt', item_id: 'big', payload: { text: huge } }]), /payload_size/);
 });
@@ -112,6 +112,8 @@ test('delete my data erases only the caller rows', async () => {
   assert.equal((await rows(A)).length, 0);
   assert.equal((await rows(A, 'sync_conflicts')).length, 0);
   assert.equal((await rows(B)).length, 1);
+  await assert.rejects(push(A, 'dev-a1', [{ kind: 'prompt', item_id: 'p1', base_version: 0, lamport: 1, payload: { state: 'active', entry: { id: 'p1' } } }]), /deleted/);
+  await as(A, async () => (await db.query('select public.sync_reenable() as r')).rows[0].r);
 });
 
 test('pull RPC returns only the caller rows after the cursor, in change order', async () => {

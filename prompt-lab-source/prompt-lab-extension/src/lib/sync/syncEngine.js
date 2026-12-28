@@ -161,6 +161,7 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
   };
   const transport = {
     pull: guardedRead('pull'), manifest: guardedRead('manifest'), fetchItems: guardedRead('fetchItems'),
+    status: typeof rawTransport.status === 'function' ? guardedRead('status') : null,
     // Not checked afterwards: the server has accepted the changes, and settling
     // them only touches this account's own outbox. The next request stops.
     push: async (...args) => { assertAccount(); return rawTransport.push(...args); },
@@ -557,6 +558,17 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     const add = (keys) => keys.forEach((key) => written.add(key));
     const summary = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, dropped: 0 };
     try {
+      if (state.initialized) {
+        captureLocal();
+        saveState();
+      }
+      if (transport.status) {
+        const remote = await transport.status();
+        if (remote?.erasure_active) {
+          rememberUploadsSuspended(storage, userId);
+          return { ...summary, ...suspendedResult() };
+        }
+      }
       let deferred = new Map();
       if (!state.initialized) {
         const first = await firstRun();
@@ -583,8 +595,6 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
           for (const [key, row] of recovered.deferred) deferred.set(key, row);
           saveState();
         }
-        captureLocal();
-        saveState();
         const pulled = await pullAndApply(state.cursor);
         add(pulled.written);
         summary.pulled += pulled.pulled;
@@ -606,6 +616,10 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     } catch (error) {
       // Nothing more is saved for an account that is no longer signed in here.
       if (error?.accountChanged) return { status: error.accountChanged, pending: queue.size(), written: [...written] };
+      if (Number(error?.status) === 403 || /deleted/i.test(error?.message || '')) {
+        rememberUploadsSuspended(storage, userId);
+        return { ...summary, ...suspendedResult() };
+      }
       saveState();
       // Any failure before the push still backs the outbox off.
       if (!error?.queueBackedOff) queue.fail(queue.due(now()).map((entry) => entry.key), error?.message, now(), random);

@@ -32,8 +32,10 @@ function mockAccount() {
       rows.set(key, { kind, item_id, version: version + 1, change_seq: seq, lamport, deleted, payload });
       return { kind, item_id, status: 'applied', version: version + 1, change_seq: seq };
     }),
-    sync_manifest: () => all().map(({ kind, item_id, version }) => ({ kind, item_id, version })),
+    sync_manifest: () => all().map(({ kind, item_id, version, deleted }) => ({ kind, item_id, version, deleted, page_truncated: false })),
     sync_fetch: ({ p_keys }) => p_keys.map(({ kind, item_id }) => rows.get(`${kind}:${item_id}`)).filter(Boolean),
+    sync_status: () => ({ enabled: true, erasure_active: false, erasure_generation: 0 }),
+    sync_reenable: () => ({ erasure_active: false, erasure_generation: 1 }),
   };
   const fetchImpl = async (url, { body }) => {
     bodies.push(body);

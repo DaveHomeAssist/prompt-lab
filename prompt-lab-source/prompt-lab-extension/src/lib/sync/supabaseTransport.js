@@ -33,8 +33,25 @@ export function createSupabaseTransport({ url, publishableKey, getToken, fetchIm
     pull: (cursor, limit) => request('rpc/sync_pull', { body: { p_cursor: cursor, p_limit: limit } }),
     push: (deviceId, changes) => request('rpc/sync_push', { body: { p_device_id: deviceId, p_changes: changes } }),
     fetchItems: (keys) => request('rpc/sync_fetch', { body: { p_keys: keys } }),
-    manifest: () => request('rpc/sync_manifest', { body: {} }),
+    manifest: async () => {
+      const rows = [];
+      let afterKind = null;
+      let afterId = null;
+      for (;;) {
+        const page = await request('rpc/sync_manifest', {
+          body: { p_after_kind: afterKind, p_after_id: afterId, p_limit: 500 },
+        });
+        const list = Array.isArray(page) ? page : [];
+        rows.push(...list);
+        const last = list.at(-1);
+        if (!last?.page_truncated && list.length < 500) return rows;
+        if (!last) return rows;
+        afterKind = last.kind;
+        afterId = last.item_id;
+      }
+    },
     status: () => request('rpc/sync_status', { body: {} }),
+    reenable: () => request('rpc/sync_reenable', { body: {} }),
     // Tables are not readable directly (no SELECT grant); conflicts come from an RPC
     // with the same rate limit, kill switch and download budget as every read.
     listConflicts: () => request('rpc/sync_list_conflicts', { body: { p_limit: 100 } }),

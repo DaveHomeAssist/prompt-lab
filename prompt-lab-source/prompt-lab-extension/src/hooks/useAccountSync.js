@@ -143,6 +143,17 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
   // Uploads are suspended, and the outbox dropped, before the erase and while
   // the sync lock is held, so an in-flight or following sync cannot put the
   // local Library back on the account. A failed erase lifts the suspension.
+  const resumeSyncedUploads = useCallback(async () => {
+    const transport = transportRef.current;
+    if (!transport?.reenable || !userId || typeof window === 'undefined') throw new Error('Sync is not connected.');
+    const result = await transport.reenable();
+    if (result?.error) throw new Error(String(result.error).slice(0, 200));
+    forgetUploadsSuspended(window.localStorage, userId);
+    notifyLocalWrite(UPLOADS_SUSPENDED_KEY);
+    setSyncState((prev) => ({ ...prev, status: 'syncing', uploadsSuspended: false }));
+    runRef.current?.();
+    return result;
+  }, [userId]);
   const deleteSyncedData = useCallback(async () => {
     const transport = transportRef.current;
     if (!transport?.deleteMyData || !userId || typeof window === 'undefined') throw new Error('Sync is not connected.');
@@ -207,6 +218,7 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
     syncNow,
     keepSeparate,
     deleteSyncedData,
+    resumeSyncedUploads,
     exportSyncedLibrary,
     listConflicts,
     markConflictsSeen,

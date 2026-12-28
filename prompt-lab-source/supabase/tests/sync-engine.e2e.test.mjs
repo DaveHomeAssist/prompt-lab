@@ -54,7 +54,22 @@ function pgTransport(sub) {
     pull: (cursor, limit) => call('select * from public.sync_pull($1, $2)', [cursor, limit]),
     push: async (device, changes) => (await call('select public.sync_push($1, $2::jsonb) as r', [device, JSON.stringify(changes)]))[0].r,
     fetchItems: (keys) => call('select * from public.sync_fetch($1::jsonb)', [JSON.stringify(keys)]),
-    manifest: () => call('select * from public.sync_manifest()'),
+    manifest: async () => {
+      const rows = [];
+      let afterKind = null;
+      let afterId = null;
+      for (;;) {
+        const page = await call('select * from public.sync_manifest($1, $2, $3)', [afterKind, afterId, 500]);
+        rows.push(...page);
+        const last = page.at(-1);
+        if (!last?.page_truncated && page.length < 500) return rows;
+        if (!last) return rows;
+        afterKind = last.kind;
+        afterId = last.item_id;
+      }
+    },
+    status: async () => (await call('select public.sync_status() as s'))[0].s,
+    reenable: async () => (await call('select public.sync_reenable() as r'))[0].r,
     listConflicts: () => call('select * from public.sync_list_conflicts(100)'),
   };
 }
@@ -558,14 +573,8 @@ test('R-17: a pending lost record for an erased item is dropped and the prompt u
   // "Delete my synced data" from another device.
   await asUser(S, 'select public.sync_delete_my_data() as r');
   fakeNow += 10 * 60 * 1000;
-  assert.equal((await loser.sync()).status, 'synced');
-  assert.deepEqual(lostKeys(), []);
-  assert.equal(await serverTitle(S, 'e7'), 'LOSER', 'the local prompt uploaded again');
-  const fetches = loser.control.fetches;
-  await loser.sync();
-  const saved = fakeNow; fakeNow += 25 * 60 * 60 * 1000;
-  try { assert.equal((await loser.sync()).status, 'synced'); } finally { fakeNow = saved; }
-  assert.equal(loser.control.fetches, fetches, 'no more fetches for the erased item');
+  assert.equal((await loser.sync()).status, 'uploads-suspended');
+  assert.equal(await serverTitle(S, 'e7'), undefined, 'a secondary device cannot restore erased data');
 });
 
 test('R-17: the manifest check also drops a pending lost record the account no longer has', async () => {
@@ -573,14 +582,9 @@ test('R-17: the manifest check also drops a pending lost record the account no l
   const { loser } = await setUpLostPush(S, 'e8', { failFetchOnce: true });
   assert.equal((await loser.sync()).status, 'offline');
   await asUser(S, 'select public.sync_delete_my_data() as r');
-  // The manifest check runs first when it is due; it alone should drop the
-  // record, so the fetch-first step has nothing left to fetch.
-  const fetches = loser.control.fetches;
   const saved = fakeNow; fakeNow += 25 * 60 * 60 * 1000;
-  try { assert.equal((await loser.sync()).status, 'synced'); } finally { fakeNow = saved; }
-  assert.equal(loser.control.fetches, fetches, 'no fetch for the erased item');
-  assert.deepEqual(Object.keys(JSON.parse(loser.storage.getItem(`pl2-sync-state:${S}`)).lost || {}), []);
-  assert.equal(await serverTitle(S, 'e8'), 'LOSER');
+  try { assert.equal((await loser.sync()).status, 'uploads-suspended'); } finally { fakeNow = saved; }
+  assert.equal(await serverTitle(S, 'e8'), undefined, 'manifest sync cannot restore erased data');
 });
 
 test('R-18: a prompt with U+0000 or a lone surrogate does not block its batch', async () => {

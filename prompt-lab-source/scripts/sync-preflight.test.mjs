@@ -73,6 +73,7 @@ test('migration files name the sync tables, owner policies and forced RLS', () =
     'public.telemetry_events',
     'sync.accounts',
     'sync.egress',
+    'sync.erasures',
     'sync.rate',
     'sync.settings',
   ]);
