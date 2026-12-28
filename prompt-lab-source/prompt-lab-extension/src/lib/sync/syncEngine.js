@@ -543,6 +543,15 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     return suspendedResult();
   }
 
+  // After a self-erase the account is empty, but this device still has the
+  // pre-delete shadow and a recent lastManifestAt. Force the next run to
+  // reconcile so the retained Library uploads again.
+  function prepareReenable() {
+    state = loadState();
+    state.lastManifestAt = 0;
+    saveState();
+  }
+
   async function runSync({ allowOwnerChange = false } = {}) {
     if (!isCurrent()) return { status: 'stale', pending: queue.size(), written: [] };
     ownerChangeAllowed = allowOwnerChange;
@@ -647,5 +656,5 @@ export function createSyncEngine({ storage, backupStorage = storage, transport: 
     return summary;
   }
 
-  return { syncOnce, suspendUploads, pendingCount: () => queue.size(), deviceId, readState: () => loadState() };
+  return { syncOnce, suspendUploads, prepareReenable, pendingCount: () => queue.size(), deviceId, readState: () => loadState() };
 }

@@ -301,6 +301,39 @@ describe('uploads suspended after deleting synced data', () => {
     expect(JSON.parse(storage.getItem('pl2-library'))).toEqual([prompt]);
     expect(storage.getItem(UPLOADS_SUSPENDED_KEY)).toBe('user_A');
   });
+
+  it('re-uploads the retained Library after erase and re-enable', async () => {
+    const storage = memory();
+    storage.setItem('pl2-library', JSON.stringify([prompt]));
+    storage.setItem(OWNER_KEY, 'user_A');
+    const server = new Map();
+    const transport = {
+      status: async () => ({ erasure_active: false }),
+      manifest: async () => [...server.values()].map((row) => ({ kind: row.kind, item_id: row.item_id, version: row.version, deleted: row.deleted })),
+      pull: async (cursor) => [...server.values()].filter((row) => row.change_seq > cursor),
+      fetchItems: async (keys) => keys.map((key) => server.get(`${key.kind}:${key.item_id}`)).filter(Boolean),
+      push: async (_device, changes) => changes.map((change) => {
+        const key = `${change.kind}:${change.item_id}`;
+        const version = (server.get(key)?.version || 0) + 1;
+        const row = { ...change, version, deleted: Boolean(change.deleted), change_seq: version, lamport: change.lamport || 1, device_id: 'dev-1' };
+        server.set(key, row);
+        return { kind: change.kind, item_id: change.item_id, status: 'applied', version, change_seq: version };
+      }),
+    };
+    const engine = createSyncEngine({ storage, transport, userId: 'user_A', deviceId: 'dev-1' });
+    await expect(engine.syncOnce()).resolves.toMatchObject({ status: 'synced' });
+    expect(server.has('prompt:p1')).toBe(true);
+
+    server.clear();
+    rememberUploadsSuspended(storage, 'user_A');
+    engine.suspendUploads();
+    engine.prepareReenable();
+    storage.removeItem(UPLOADS_SUSPENDED_KEY);
+    const resumed = await engine.syncOnce();
+    expect(resumed.status).toBe('synced');
+    expect(resumed.pushed).toBeGreaterThan(0);
+    expect(server.has('prompt:p1')).toBe(true);
+  });
 });
 
 import { requestSignInTicket, resumeDesktopSession, signInWithBrowser, signOutDesktop } from '../lib/sync/desktopAuth.js';

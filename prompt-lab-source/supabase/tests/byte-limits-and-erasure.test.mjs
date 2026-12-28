@@ -1,7 +1,9 @@
 // Q-058 / Q-059 boundary checks against the real migrations in local Postgres.
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { asRole, createDb, rpcRunner } from './helpers.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { asRole, createDb, rpcRunner, shimSql } from './helpers.mjs';
 
 let db; let as; let call;
 const U = 'user_Bytes1';
@@ -27,6 +29,36 @@ test('Q-058: identifiers must be compact ASCII within octet limits', async () =>
   assert.equal((await push(U, [prompt('ok.id:1')], 'dev-1')).at(0).status, 'applied');
 });
 
+test('Q-058: migration applies when existing rows still use legacy identifiers', async () => {
+  const legacy = new PGlite();
+  await legacy.exec(shimSql());
+  const dir = new URL('../migrations/', import.meta.url);
+  const files = readdirSync(dir).filter((name) => name.endsWith('.sql')).sort();
+  for (const file of files) {
+    if (file === '20261228160000_sync_byte_limits_and_erasure.sql') break;
+    await legacy.exec(readFileSync(new URL(file, dir), 'utf8'));
+  }
+  await legacy.query(
+    `insert into public.sync_items (user_id, kind, item_id, payload, device_id)
+     values ($1, 'prompt', $2, $3::jsonb, $4)`,
+    ['user_Legacy1', 'Imported prompt 1', JSON.stringify({ state: 'active', entry: { id: 'Imported prompt 1', title: 'Legacy' } }), 'dev 1'],
+  );
+  await legacy.exec(readFileSync(new URL('20261228160000_sync_byte_limits_and_erasure.sql', dir), 'utf8'));
+  const kept = (await legacy.query(`select item_id, device_id from public.sync_items where user_id = $1`, ['user_Legacy1'])).rows[0];
+  assert.equal(kept.item_id, 'Imported prompt 1');
+  assert.equal(kept.device_id, 'dev 1');
+  await legacy.query(`update public.sync_items set version = 2 where user_id = $1`, ['user_Legacy1']);
+  await assert.rejects(
+    legacy.query(
+      `insert into public.sync_items (user_id, kind, item_id, payload, device_id)
+       values ($1, 'prompt', $2, $3::jsonb, $4)`,
+      ['user_Legacy1', 'bad id', JSON.stringify({ state: 'active' }), 'dev-1'],
+    ),
+    /invalid item id/,
+  );
+  await legacy.close();
+});
+
 test('Q-058: storage accounting includes identifier and row overhead', async () => {
   await push(U, [prompt('acct')]);
   const [{ s }] = await rpc(U, 'select public.sync_status() as s');
@@ -39,7 +71,10 @@ test('Q-058: storage accounting includes identifier and row overhead', async () 
 test('Q-058: sync_fetch rejects oversized or malformed keys before recordset expansion', async () => {
   await push(U, [prompt('a')]);
   await assert.rejects(rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify([{ kind: 'prompt', item_id: 'a', extra: 'nope' }])]), /invalid fetch key/);
-  await assert.rejects(rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify([{ kind: 'prompt', item_id: 'bad id' }])]), /invalid fetch key/);
+  await assert.rejects(rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify([{ kind: 'prompt', item_id: '' }])]), /invalid fetch key/);
+  await assert.rejects(rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify([{ kind: 'prompt', item_id: 'a'.repeat(201) }])]), /invalid fetch key/);
+  const legacyFetch = await rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify([{ kind: 'prompt', item_id: 'bad id' }])]);
+  assert.equal(legacyFetch.length, 0);
   await db.query(`update sync.settings set value = '40' where key = 'max_request_bytes'`);
   const bulky = Array.from({ length: 8 }, (_, i) => ({ kind: 'prompt', item_id: `item-${i}` }));
   await assert.rejects(rpc(U, 'select * from public.sync_fetch($1::jsonb)', [JSON.stringify(bulky)]), /request too large/);

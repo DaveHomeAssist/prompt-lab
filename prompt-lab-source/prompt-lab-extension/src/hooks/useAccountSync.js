@@ -148,6 +148,7 @@ export default function useAccountSync({ clerkUser, clerkGetToken, config = read
     if (!transport?.reenable || !userId || typeof window === 'undefined') throw new Error('Sync is not connected.');
     const result = await transport.reenable();
     if (result?.error) throw new Error(String(result.error).slice(0, 200));
+    engineRef.current?.prepareReenable?.();
     forgetUploadsSuspended(window.localStorage, userId);
     notifyLocalWrite(UPLOADS_SUSPENDED_KEY);
     setSyncState((prev) => ({ ...prev, status: 'syncing', uploadsSuspended: false }));

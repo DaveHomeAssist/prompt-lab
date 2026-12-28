@@ -51,12 +51,38 @@ do $$ declare c record; begin
   end loop;
 end $$;
 
-alter table public.sync_items
-  add constraint sync_items_item_id_format
-  check (octet_length(item_id) between 1 and 200 and item_id ~ '^[A-Za-z0-9._:-]+$');
-alter table public.sync_items
-  add constraint sync_items_device_id_format
-  check (octet_length(device_id) between 1 and 100 and device_id ~ '^[A-Za-z0-9._:-]+$');
+-- Existing rows may still hold pre-grammar ids (spaces, Unicode). Enforce the
+-- compact ASCII form on new inserts only, so this migration can apply and
+-- those rows stay readable and updatable until they are rewritten.
+create or replace function sync.enforce_new_item_identifiers() returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if not sync.valid_item_id(new.item_id) then
+    raise exception 'invalid item id' using errcode = '22023';
+  end if;
+  if not sync.valid_device_id(new.device_id) then
+    raise exception 'invalid device id' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+alter function sync.enforce_new_item_identifiers() owner to sync_owner;
+revoke all on function sync.enforce_new_item_identifiers() from public;
+drop trigger if exists sync_items_new_identifiers on public.sync_items;
+create trigger sync_items_new_identifiers
+  before insert on public.sync_items
+  for each row execute function sync.enforce_new_item_identifiers();
+
+-- Read and update paths still accept a bounded legacy id so a page that ends
+-- on an older row, or a fetch of that row, does not fail.
+create or replace function sync.bounded_item_id(p_id text) returns boolean
+language sql stable set search_path = ''
+as $$
+  select p_id is not null
+     and octet_length(p_id) between 1 and sync.setting('max_item_id_bytes')::integer;
+$$;
+alter function sync.bounded_item_id(text) owner to sync_owner;
+revoke all on function sync.bounded_item_id(text) from public;
 
 create or replace function sync.item_storage_bytes(p_user_id text, p_kind text, p_item_id text, p_device_id text, p_payload jsonb)
 returns bigint language sql stable set search_path = ''
@@ -235,7 +261,7 @@ begin
     c_kind := change ->> 'kind';
     c_id := change ->> 'item_id';
     if c_kind is null or c_kind not in ('prompt', 'structure') then raise exception 'invalid item kind' using errcode = '22023'; end if;
-    if not sync.valid_item_id(c_id) then raise exception 'invalid item id' using errcode = '22023'; end if;
+    if not sync.bounded_item_id(c_id) then raise exception 'invalid item id' using errcode = '22023'; end if;
     c_base := coalesce((change ->> 'base_version')::bigint, 0);
     c_lamport := coalesce((change ->> 'lamport')::bigint, 0);
     if c_lamport < 0 or c_lamport > 9007199254740990 then raise exception 'invalid lamport clock' using errcode = '22023'; end if;
@@ -247,6 +273,7 @@ begin
       where user_id = uid and kind = c_kind and item_id = c_id for update;
 
     if not found then
+      if not sync.valid_item_id(c_id) then raise exception 'invalid item id' using errcode = '22023'; end if;
       insert into public.sync_items (user_id, kind, item_id, payload, deleted, version, lamport, device_id, client_updated_at)
         values (uid, c_kind, c_id, c_payload, c_deleted, 1, c_lamport, p_device_id, c_at)
         returning * into cur;
@@ -371,7 +398,7 @@ begin
   if p_after_kind is not null and p_after_kind not in ('prompt', 'structure') then
     raise exception 'invalid item kind' using errcode = '22023';
   end if;
-  if p_after_id is not null and not sync.valid_item_id(p_after_id) then
+  if p_after_id is not null and not sync.bounded_item_id(p_after_id) then
     raise exception 'invalid item id' using errcode = '22023';
   end if;
   for r in
@@ -448,7 +475,7 @@ begin
     if jsonb_typeof(key -> 'kind') <> 'string' or jsonb_typeof(key -> 'item_id') <> 'string' then
       raise exception 'invalid fetch key' using errcode = '22023';
     end if;
-    if (key ->> 'kind') not in ('prompt', 'structure') or not sync.valid_item_id(key ->> 'item_id') then
+    if (key ->> 'kind') not in ('prompt', 'structure') or not sync.bounded_item_id(key ->> 'item_id') then
       raise exception 'invalid fetch key' using errcode = '22023';
     end if;
   end loop;
@@ -596,6 +623,7 @@ revoke all on function public.sync_reenable() from public, anon, authenticated;
 grant execute on function public.sync_reenable() to authenticated;
 
 grant execute on function sync.valid_item_id(text), sync.valid_device_id(text),
+  sync.bounded_item_id(text), sync.enforce_new_item_identifiers(),
   sync.item_storage_bytes(text, text, text, text, jsonb),
   sync.conflict_storage_bytes(text, text, text, text, jsonb),
   sync.user_stored_bytes(text), sync.json_bytes(jsonb),

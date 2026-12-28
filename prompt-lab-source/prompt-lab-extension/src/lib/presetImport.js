@@ -602,8 +602,8 @@ export function detectDuplicates(incoming, existing, options = {}) {
     };
   });
 
-  const pushConflict = (candidate, entry, similarity, reason) => {
-    if (conflicts.length >= maxConflicts) return false;
+  const pushConflict = (candidate, entry, similarity, reason, { force = false } = {}) => {
+    if (!force && conflicts.length >= maxConflicts) return false;
     const key = [candidate?.id, entry?.id, reason].join('::');
     if (seen.has(key)) return true;
     seen.add(key);
@@ -613,19 +613,22 @@ export function detectDuplicates(incoming, existing, options = {}) {
       similarity,
       reason,
     });
-    return conflicts.length < maxConflicts;
+    return force || conflicts.length < maxConflicts;
   };
 
   for (const candidate of incomingRows) {
-    if (conflicts.length >= maxConflicts) break;
     const incomingTitle = cappedTitle(candidate?.title);
     const incomingPromptHash = getLibraryEntrySignature(candidate);
 
+    // Exact body matches decide import skips, so they stay complete even after
+    // the preview conflict cap is full.
     if (incomingPromptHash) {
       for (const entry of existingBySignature.get(incomingPromptHash) || []) {
-        if (!pushConflict(candidate, entry, 1, 'prompt-exact-match')) break;
+        pushConflict(candidate, entry, 1, 'prompt-exact-match', { force: true });
       }
     }
+
+    if (conflicts.length >= maxConflicts) continue;
 
     for (const prepared of existingPrepared) {
       if (conflicts.length >= maxConflicts) break;

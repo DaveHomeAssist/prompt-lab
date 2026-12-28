@@ -95,6 +95,43 @@ describe('bounded duplicate detection', () => {
     expect(detectDuplicates(incoming, existing)).toEqual([]);
   });
 
+  it('still skips exact duplicates after title matches fill the preview cap', async () => {
+    const existing = [
+      ...Array.from({ length: 20 }, (_, index) => ({
+        id: `near-${index}`,
+        title: `Shared Title ${index}`,
+        enhanced: `Existing near body ${index}`,
+      })),
+      ...Array.from({ length: 300 }, (_, index) => ({
+        id: `exact-${index}`,
+        title: `Exact ${index}`,
+        enhanced: `Exact body ${index}`,
+      })),
+    ];
+    const incoming = [
+      { id: 'similar-first', title: 'Shared Title 0 extra', prompt: 'Incoming similar body' },
+      ...Array.from({ length: 300 }, (_, index) => ({
+        id: `in-${index}`,
+        title: `Incoming ${index}`,
+        prompt: `Exact body ${index}`,
+      })),
+    ];
+    const conflicts = detectDuplicates(incoming, existing, { maxConflicts: 5 });
+    const exactIds = new Set(conflicts.filter((item) => item.reason === 'prompt-exact-match').map((item) => item.a.id));
+    expect(exactIds.size).toBe(300);
+
+    const save = async () => true;
+    const result = await importPresetPack({
+      version: '1.0.0',
+      type: 'prompt-pack',
+      id: 'exact-after-cap',
+      title: 'Exact after cap',
+      presets: incoming.map((preset) => ({ ...preset, summary: 'Summary', tags: ['budget'], category: 'Area' })),
+    }, { load: async () => existing, save });
+    expect(result.skipped.filter((item) => item.reason === 'prompt-exact-match')).toHaveLength(300);
+    expect(result.imported.map((item) => item.id)).toEqual(['similar-first']);
+  });
+
   it('returns a skipped invalid-pack result when import exceeds the budget', async () => {
     const save = async () => true;
     const result = await importPresetPack(packWith(PACK_IMPORT_BUDGETS.records + 1), { load: async () => [], save });
