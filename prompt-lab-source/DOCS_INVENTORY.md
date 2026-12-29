@@ -88,6 +88,7 @@ Updated: 2026-09-05
 | `docs/MENU_REORGANIZATION_PROPOSAL.md` | Menu changes proposed to Dave | Active | Keep, move, merge or remove call for each control, with reasons. Waiting for a decision; nothing has shipped. |
 | `docs/RELEASE_PREP_2026-12-26.md` | Next release preparation | Active | Changes since `v1.9.0`, recommended version, gate results and open blockers. Waiting for Dave's go. |
 | `docs/USER_JOURNEYS.md` | Users and journey status | Active | Source for who the product serves and which of the 21 journeys work, with proof and last checked date. |
+| `docs/INTERVIEW_GUIDE.md` | Interview guide for Q-042 | Active | Who to interview, what to ask and how to record it without personal details. |
 | `docs/feature-health-dashboard.md` | Feature health scores from 2026-08-09 | Archived | Never re-measured. `docs/USER_JOURNEYS.md` replaces it for current status. |
 | `docs/enhancement-council-spec.md` | Enhancement Council specification | Active | Product and technical contract for independent multi-model or multi-lens enhancement, blind judgment, quality gates, persistence, cost controls, and rollout. |
 | `docs/create-evaluate-restructure-plan.md` | Create/Evaluate implementation brief | Active | Phase 0 implementation brief for Create compression and Evaluate unification, including acceptance criteria and initial refactor boundaries. |

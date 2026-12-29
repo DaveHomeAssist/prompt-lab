@@ -417,7 +417,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Five interviews are recorded without personal details, and the invented users in `USER_JOURNEYS.md` are replaced or corrected from them.
-  - `notes:` Priority P2. Documentation. Needs Dave: choose and contact the people. An agent can prepare the interview guide. Depends on Q-030. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Priority P2. Documentation. Needs Dave: choose and contact the people. An agent can prepare the interview guide. Depends on Q-030. User journey audit, Dec 24, approved for the queue by Dave. Dec 29: the guide, who to look for and the recording form are in `prompt-lab-source/docs/INTERVIEW_GUIDE.md`. Left: Dave chooses and contacts the people.
 
 - [ ] **Q-043** — Reduce the first screen to one box and one button
   - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
@@ -550,32 +550,32 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Switching accounts mid-sync never sends the previous library to the new account.
   - `notes:` Priority P2. See Notion prompt-lab/Q-056 for Daybreak details. Done Dec 26: a sync now stops when the account changes, reproduced and tested in `accountSwitchIsolation.test.jsx`.
 
-- [ ] **Q-057** — Bound preset preview duplicate checks
-  - `status:` `open`
+- [x] **Q-057** — Bound preset preview duplicate checks
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/418`
   - `done_when:` Large packs remain responsive and duplicate decisions match expected results.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-057 for Daybreak details. Check existing work before claiming.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-057 for Daybreak details. Check existing work before claiming. Done Dec 28 in PR 418, merged as `b20c8184`. Shared import budgets apply before the preview, and exact body matches stay complete after the cap.
 
-- [ ] **Q-058** — Enforce account sync byte limits
-  - `status:` `open`
+- [x] **Q-058** — Enforce account sync byte limits
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/418`
   - `done_when:` Request and identifier bytes count toward enforced limits with boundary tests.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-058 for Daybreak details. Check existing work before claiming.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-058 for Daybreak details. Check existing work before claiming. Done Dec 28 in PR 418, merged as `b20c8184`. The Notion row records the migration applied to production on Dec 29, with enforcement checked at function level.
 
-- [ ] **Q-059** — Prevent deleted sync data from returning
-  - `status:` `open`
+- [x] **Q-059** — Prevent deleted sync data from returning
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/prompt-lab/pull/418`
   - `done_when:` Stale sessions and secondary devices cannot restore deleted data. Coordinate with Q-046.
-  - `notes:` Priority P2. See Notion prompt-lab/Q-059 for Daybreak details. Check existing work before claiming.
+  - `notes:` Priority P2. See Notion prompt-lab/Q-059 for Daybreak details. Check existing work before claiming. Done Dec 28 in PR 418, merged as `b20c8184`. The Notion row records the migration applied to production on Dec 29. Not run: a full erase with a signed-in test account, which belongs with Q-046.
 
 - [x] **Q-060** — Protect secure fields in Windows and Linux Highlight
   - `status:` `done`

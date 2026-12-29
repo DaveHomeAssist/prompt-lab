@@ -30,6 +30,7 @@ Use these to understand the repo shape, live surfaces, and current issue log.
 - `../ARCHITECTURE.md`
 - `../ROADMAP.md`
 - `USER_JOURNEYS.md`
+- `INTERVIEW_GUIDE.md`
 - `enhancement-council-spec.md`
 - `create-evaluate-restructure-plan.md`
 - `CURRENT_MENU_SYSTEM.md`
