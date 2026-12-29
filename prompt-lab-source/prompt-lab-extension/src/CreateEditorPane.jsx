@@ -14,6 +14,7 @@ import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import PromptShortcuts from './PromptShortcuts.jsx';
 import usePersistedState from './usePersistedState.js';
 import DictationControl from './DictationControl.jsx';
+import { isDesktopAppSurface } from './lib/billing.js';
 import './CreateGraphite.css';
 
 // Short desktop windows (1366x768, 1024x768) clip Refine inside a nested
@@ -237,7 +238,17 @@ export default function CreateEditorPane({
     : [];
   const scoreCnt = score?.points ?? scoreChecks.filter(c => c[1]).length;
   const qualityHint = 'Heuristic quality score: five equal-weight checks for role, task, format, constraints, and context.';
+  const qualityChecks = (
+    <div className="flex flex-wrap gap-1.5">
+      {scoreChecks.map(([label, passed]) => (
+        <span key={label} className={`flex items-center gap-0.5 text-[10px] ${passed ? m.scoreGood : splitLayout ? 'pl-create-muted' : m.scoreBad}`}>
+          <Ic n={passed ? 'Check' : 'X'} size={8} />{label}
+        </span>
+      ))}
+    </div>
+  );
   const scrollWithWorkspace = pageScroll || compact;
+  const desktopSplit = splitLayout && isDesktopAppSurface();
   const shortWrite = useMediaQuery(WRITE_SHORT_QUERY);
   // Wide, short windows keep one scrolling column with Refine pinned. Compact
   // and extension page-scroll already flow as one column.
@@ -276,12 +287,12 @@ export default function CreateEditorPane({
       setActivePane('result');
       return undefined;
     }
-    const title = document.getElementById('result-verdict-title');
-    if (!title) return undefined;
+    const target = document.getElementById(desktopSplit ? 'create-result-review' : 'result-verdict-title');
+    if (!target) return undefined;
     resultFocusArmed.current = false;
-    title.focus();
+    target.focus();
     return undefined;
-  }, [activePane, hasResultEditor, loading, splitLayout]);
+  }, [activePane, desktopSplit, hasResultEditor, loading, splitLayout]);
   const showWorkbenchEmptyState = !loading && !hasResultEditor && !error;
   const [onboardingDismissed, setOnboardingDismissed] = usePersistedState(ONBOARDING_DISMISS_KEY, false, {
     validate: (value) => value === true,
@@ -444,7 +455,7 @@ export default function CreateEditorPane({
           </span>
         </div>
           {mdPreview ? (
-          <div className={`${inp} overflow-y-auto`} style={{ minHeight: '12rem', maxHeight: '24rem' }}>
+          <div className={`${inp} pl-create-prompt-preview overflow-y-auto`} style={{ minHeight: 'var(--pl-prompt-preview-min-height, 12rem)', maxHeight: '24rem' }}>
             {raw.trim() ? <MarkdownPreview text={raw} /> : <span className={`text-sm ${m.textSub}`}>Nothing to preview</span>}
           </div>
         ) : (
@@ -466,23 +477,24 @@ export default function CreateEditorPane({
 
       {/* ── Scoring strip + Lint badge (merged single row) ── */}
       {(score || visibleLint.length > 0) && (
-        <div className="flex items-center gap-3 flex-wrap">
-          {score && (
+        <div className="pl-source-quality flex items-center gap-3 flex-wrap">
+          {score && (desktopSplit ? (
+            <details className="pl-source-quality-details">
+              <summary className={`cursor-pointer text-xs font-semibold ${m.textSub}`}>Quality {scoreCnt}/5</summary>
+              <div className={`pl-source-quality-checks ${m.surface} ${m.border} rounded-lg border p-2`} title={qualityHint}>
+                {qualityChecks}
+              </div>
+            </details>
+          ) : (
             <div className="flex items-center gap-2">
               <span className={`text-[10px] font-semibold ${m.textSub} uppercase tracking-wider`}>Quality</span>
               <span className={`text-[10px] font-bold ${scoreCnt >= 4 ? 'text-green-500' : scoreCnt >= 2 ? 'text-yellow-500' : 'text-red-500'}`}>{scoreCnt}/5</span>
               <span className={`text-[10px] ${m.textMuted}`} title={qualityHint}>
                 1 pt each
               </span>
-              <div className="flex gap-1.5">
-                {scoreChecks.map(([lbl, ok]) => (
-                  <span key={lbl} className={`flex items-center gap-0.5 text-[10px] ${ok ? m.scoreGood : splitLayout ? 'pl-create-muted' : m.scoreBad}`}>
-                    {ok ? <Ic n="Check" size={8} /> : <Ic n="X" size={8} />}{lbl}
-                  </span>
-                ))}
-              </div>
+              {qualityChecks}
             </div>
-          )}
+          ))}
           {visibleLint.length > 0 && (
             <button
               type="button"
@@ -533,6 +545,8 @@ export default function CreateEditorPane({
 
     </>
   );
+  const generationEstimate = <RunCostEstimate text={raw} />;
+  const copyAs = <CopyAsMenu text={raw} title={saveTitle} preparePromptText={preparePromptText} onCopy={writeClipboard || copy} />;
   const actionRow = (
       <div className="pl-write-actions-inner flex flex-col gap-1.5" data-testid="write-action-row">
         <EditorActions
@@ -556,6 +570,9 @@ export default function CreateEditorPane({
           enhanceShortcutLabel={`${primaryModKey}+Enter`}
           runCasesLocked={runCasesLocked}
           groupSecondary={splitLayout}
+          generationInDialog={desktopSplit}
+          generationDetails={desktopSplit ? generationEstimate : null}
+          extraActions={desktopSplit ? copyAs : null}
           showSave={!splitLayout || !enhanced}
           hasResult={Boolean(enhanced)}
           draftText={raw}
@@ -564,11 +581,11 @@ export default function CreateEditorPane({
           onSaveTemplate={onSaveTemplate}
         />
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {!desktopSplit && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <HostedQuotaBadge m={m} colorMode={colorMode} onOpenSettings={openOptions} />
-          <RunCostEstimate text={raw} />
-          <CopyAsMenu text={raw} title={saveTitle} preparePromptText={preparePromptText} onCopy={writeClipboard || copy} />
-        </div>
+          {generationEstimate}
+          {copyAs}
+        </div>}
 
         {/* Status + test cases merged indicator strip */}
         {(loading || batchProgress.active || optimisticSaveVisible || (editingId && currentTestCases.length > 0)) && (
@@ -916,6 +933,7 @@ export default function CreateEditorPane({
             currentEntry={currentEntry}
             onCandidateSelection={onCandidateSelection}
             splitWorkspace={splitLayout}
+            collapseVerdict={desktopSplit}
             saveBarTarget={splitLayout ? saveBarTarget : null}
             explicitSaveLabels={contextControls}
           />
@@ -1023,6 +1041,10 @@ export default function CreateEditorPane({
               Result
               {loading && <span className="pl-create-split-dot motion-safe:animate-pulse" aria-hidden="true" />}
             </button>
+            {desktopSplit && activePane === 'result' && hasResultEditor && (
+              <button type="button" className="pl-result-refine-action" onClick={enhance}
+                disabled={loading || !hasDraftInput}>Refine again</button>
+            )}
           </div>
           <div className="pl-create-split-grid">
             <section id="create-source-pane" data-pane="source" aria-label="Source prompt" className="pl-create-split-pane">
@@ -1052,7 +1074,7 @@ export default function CreateEditorPane({
                   </button>
                 </div>
               )}
-              <div className="pl-create-result-review space-y-3" role="region" aria-label="Result review content" tabIndex={scrollWithWorkspace ? undefined : 0}>
+              <div id="create-result-review" className="pl-create-result-review space-y-3" role="region" aria-label="Result review content" tabIndex={!scrollWithWorkspace || desktopSplit ? 0 : undefined}>
                 {resultSections}
               </div>
               </div>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import ProBadge from './ProBadge.jsx';
 import Ic from './icons';
 import GenerationControls from './GenerationControls.jsx';
@@ -26,6 +26,9 @@ export default function EditorActions({
   // secondary actions move into a "More" menu, Save is hidden while the result
   // pane owns the single primary Save, and Refine reads "Refine again".
   groupSecondary = false,
+  generationInDialog = false,
+  generationDetails = null,
+  extraActions = null,
   showSave = true,
   hasResult = false,
   draftText = '',
@@ -34,6 +37,8 @@ export default function EditorActions({
   onSaveTemplate,
 }) {
   const moreMenuRef = useRef(null);
+  const generationDialog = useRef(null);
+  const generationTitle = useId();
   const batchLabel = batchProgress?.active
     ? `Test Enhancer ${Math.min(batchProgress.completed, batchProgress.total)}/${batchProgress.total}`
     : 'Test Enhancer';
@@ -76,7 +81,7 @@ export default function EditorActions({
       type="button"
       onClick={onSave}
       disabled={!hasSavablePrompt}
-      className="pl-primary-button ui-control min-w-[9rem] flex-[0_1_10rem] px-2.5 py-2 text-xs"
+      className="pl-editor-save-action pl-primary-button ui-control min-w-[9rem] flex-[0_1_10rem] px-2.5 py-2 text-xs"
     >
       {saveLabel}
     </button>
@@ -105,12 +110,36 @@ export default function EditorActions({
     </button>
   );
 
+  const generationControls = (
+    <GenerationControls m={m} mode={enhMode} onModeChange={onEnhanceModeChange}
+      disabled={loading} onTransform={modeId => {
+        generationDialog.current?.close();
+        onEnhance(undefined, { modeId });
+      }}
+      draftText={draftText} enhancedText={enhancedText}
+      onLoadTemplate={onLoadTemplate} onSaveTemplate={onSaveTemplate} />
+  );
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <GenerationControls m={m} mode={enhMode} onModeChange={onEnhanceModeChange}
-        disabled={loading} onTransform={modeId => onEnhance(undefined, { modeId })}
-        draftText={draftText} enhancedText={enhancedText}
-        onLoadTemplate={onLoadTemplate} onSaveTemplate={onSaveTemplate} />
+      {generationInDialog ? (
+        <>
+          <button type="button" aria-haspopup="dialog" onClick={() => generationDialog.current.showModal()}
+            className={`pl-generation-trigger ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${m.btn} ${m.textAlt}`}>
+            <Ic n="Settings" size={13} /> Generation settings
+          </button>
+          <dialog ref={generationDialog} aria-labelledby={generationTitle}
+            className={`pl-generation-dialog rounded-xl border p-4 ${m.modal} ${m.text}`}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id={generationTitle} className="text-sm font-semibold">Generation settings</h2>
+              <button type="button" onClick={() => generationDialog.current.close()}
+                className={`ui-control rounded-lg px-3 py-2 text-xs font-semibold ${m.btn} ${m.textAlt}`}>Close settings</button>
+            </div>
+            {generationControls}
+            <div className="mt-3">{generationDetails}</div>
+          </dialog>
+        </>
+      ) : generationControls}
       <button
         type="button"
         data-testid="refine-action"
@@ -129,7 +158,7 @@ export default function EditorActions({
           : (
               <>
                 <Ic n="Wand2" size={13} />
-                {refineLabel} {enhanceShortcutLabel}
+                {refineLabel} <span className="pl-refine-shortcut">{enhanceShortcutLabel}</span>
               </>
             )}
       </button>
@@ -167,6 +196,7 @@ export default function EditorActions({
           {resetButton}
         </>
       )}
+      {extraActions}
     </div>
   );
 }

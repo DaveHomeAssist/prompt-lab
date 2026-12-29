@@ -18,7 +18,8 @@ const VIEWPORTS = [
 // `open` picks the pane that holds the long content when a narrow window shows
 // one pane at a time. The lowest control in the workspace must be reachable.
 const WORKSPACES = [
-  { label: 'Write', hash: '#/' },
+  // Write is locked to the window; its panes scroll (see enhance-viewport.spec.js).
+  { label: 'Write', hash: '#/', locked: true },
   { label: 'Library', hash: '#/library' },
   { label: 'Compose', hash: '#/composer', open: (page) => openPane(page, 'Compose views', /^Library/) },
   { label: 'Evaluate', hash: '#/evaluate' },
@@ -166,7 +167,9 @@ for (const viewport of VIEWPORTS) {
         await page.waitForTimeout(500);
         await workspace.open?.(page);
         const last = await markLastControl(page);
-        if (!workspace.fits) {
+        if (workspace.locked) {
+          expect(last.bottom, 'the workspace must fit the window').toBeLessThanOrEqual(viewport.height);
+        } else if (!workspace.fits) {
           expect(last.bottom, 'the fixture must overflow the window').toBeGreaterThan(viewport.height);
         }
         const ok = await reach(page, viewport);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { patterns, redactText, scanForPII } from '../lib/piiEngine.js';
+import { resolveChatContext } from '../lib/promptChat.js';
 import { PROSE_KEPT_CASES, SECRET_REDACTION_CASES } from './secretRedactionCases.js';
 import patternSpec from '../../../shared/pii-patterns.json' with { type: 'json' };
 import redactionFixtures from '../../../shared/pii-redaction-fixtures.json' with { type: 'json' };
@@ -340,6 +341,21 @@ describe('current provider keys, env files, and other credential shapes', () => 
     expect(big.length).toBeGreaterThan(200000);
     expect(redacted).not.toContain(secret);
     expect(redacted).toContain('API_KEY');
+  });
+});
+
+describe('chat context', () => {
+  it('redacts a fake key in every section of the assembled context', () => {
+    const fakeKey = `sk-ant-${'fake0'.repeat(8)}`;
+    const { context } = resolveChatContext({
+      source: 'both',
+      draft: `Draft uses ${fakeKey}`,
+      enhanced: `Enhanced uses ${fakeKey}`,
+      custom: `Notes use ${fakeKey}`,
+    });
+    expect(context.split(fakeKey)).toHaveLength(4);
+    expect(scanForPII(context).findings).toHaveLength(3);
+    expect(redactText(context)).not.toContain(fakeKey);
   });
 });
 

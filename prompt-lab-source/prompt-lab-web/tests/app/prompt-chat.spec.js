@@ -27,6 +27,7 @@ for (const width of [375, 1440]) {
     await page.getByRole('button', { name: 'Chat', exact: true }).click();
     const panel = page.getByRole('complementary', { name: 'Chat beside Write' });
     const input = panel.getByRole('textbox', { name: 'Message', exact: true });
+    await expect(panel.getByRole('combobox', { name: 'Prompt source' })).toHaveValue('none');
     expect(sent).toHaveLength(0);
     await input.fill('First question');
     await input.press('Control+Enter');
@@ -57,6 +58,7 @@ for (const width of [375, 1440]) {
       await expect(panel.getByRole('button', { name: 'Send message' })).toBeInViewport();
       expect(await page.evaluate(() => ({ x: document.documentElement.scrollWidth > document.documentElement.clientWidth, y: document.documentElement.scrollHeight > document.documentElement.clientHeight }))).toEqual({ x: false, y: false });
     }
+    await panel.getByText('Provider and model', { exact: true }).click();
     await panel.getByRole('button', { name: 'Provider Settings', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Provider Settings' })).toBeVisible();
     expect(sent).toHaveLength(4);

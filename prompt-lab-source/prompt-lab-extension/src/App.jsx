@@ -326,7 +326,8 @@ export default function App({
     raw: editorState.raw, enhanced: editorState.enhanced, source: followUpSource,
   });
   const chat = usePromptChat({
-    prompt: editorState.raw, ownerId: persistenceFlow.editingId, revision: resultContextRevision,
+    prompt: editorState.raw, enhanced: editorState.enhanced,
+    ownerId: persistenceFlow.editingId, revision: resultContextRevision,
     visible: writeScratchOpen && writeSideTab === 'chat' && tab === 'editor' && primaryView === 'create' && workspaceView === 'editor',
     profileSendRef: projectProfiles.sendRef,
   });
@@ -1854,7 +1855,7 @@ export default function App({
       )}
 
       {draftRecovery && (
-        <div className={`mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${m.surface} ${m.border}`} role="status">
+        <div className={`pl-draft-recovery mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${m.surface} ${m.border}`} role="status">
           <span className={m.textSub}>{recoveryDescription}</span>
           <div className="flex items-center gap-2">
             <button

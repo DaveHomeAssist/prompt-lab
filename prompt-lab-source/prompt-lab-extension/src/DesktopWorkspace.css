@@ -1,0 +1,295 @@
+/* The native window owns the viewport. Give flex and grid descendants a
+   finite height so content cannot grow past the bottom of the webview. */
+.pl-app-shell.min-h-screen {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#prompt-lab-main {
+  min-height: 0;
+}
+
+#prompt-lab-main:has(.pl-create-split) {
+  overflow: hidden;
+}
+
+#prompt-lab-main > :has(> [aria-label='Prompt editor workspace'] .pl-create-split),
+[aria-label='Prompt editor workspace'] > :has(> .pl-create-split) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.pl-app-shell .pl-create-split.is-flow {
+  height: 100%;
+}
+
+.pl-app-shell .pl-create-split-switch {
+  flex-shrink: 0;
+}
+
+.pl-app-shell .pl-create-split-grid {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.pl-app-shell .pl-create-split .pl-create-split-pane[data-pane='source'] {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pl-app-shell .pl-create-split-source {
+  height: 100%;
+  min-height: 0;
+}
+
+.pl-app-shell .pl-create-split-source > :not(.pl-create-split-input) {
+  flex-shrink: 0;
+}
+
+.pl-app-shell .pl-create-split-source > [data-testid='prompt-lint-hints'] {
+  max-height: 25%;
+  overflow-y: auto;
+}
+
+.pl-app-shell .pl-create-split-input {
+  min-height: 0;
+}
+
+.pl-source-quality-details {
+  position: relative;
+}
+
+.pl-source-quality-checks {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  min-width: max-content;
+}
+
+.pl-app-shell .pl-create-split-input > :first-child {
+  flex-shrink: 0;
+}
+
+.pl-app-shell .pl-create-split-textarea,
+.pl-app-shell .pl-create-split-input > .pl-create-prompt-preview {
+  --pl-prompt-preview-min-height: 0;
+  flex: 1 1 0;
+  min-height: 0;
+  resize: none;
+}
+
+.pl-create-split-source [data-testid='copy-as'] [role='menu'] {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+}
+
+@media (max-width: 700px), (max-height: 700px) {
+  .pl-app-shell .pl-create-split {
+    padding: 0.5rem;
+  }
+}
+
+@media (max-width: 500px) {
+  .pl-app-shell .pl-create-split {
+    padding-block: 0.125rem;
+  }
+
+  .pl-app-shell .pl-create-split-source .pl-generation-trigger,
+  .pl-app-shell .pl-create-split-source [data-testid='refine-action'] {
+    flex: 1 1 43%;
+    min-width: 0;
+    justify-content: center;
+    padding-inline: 0.4rem;
+  }
+
+  .pl-app-shell .pl-create-split-source [data-testid='refine-action'] {
+    font-size: 0.75rem;
+  }
+
+  .pl-app-shell .pl-create-split-source .pl-editor-save-action {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pl-app-shell .pl-create-split .pl-create-split-source :is(button, summary),
+  .pl-app-shell.is-compact .pl-context-toggles .pl-write-side-toggle {
+    min-height: 2rem;
+  }
+
+  #prompt-lab-main .pl-create-split .pl-create-split-switch button {
+    min-height: 2rem;
+  }
+
+  .pl-app-shell .pl-create-split-source {
+    gap: 0.25rem;
+  }
+
+  .pl-create-split-input > :first-child > :last-child {
+    gap: 0.25rem;
+  }
+
+  .pl-create-split-input .pl-dictation-button > span,
+  .pl-create-split-source .pl-refine-shortcut {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .pl-create-split-source [data-testid='copy-as'] [role='menu'] {
+    right: 0;
+    left: auto;
+  }
+}
+
+.pl-app-shell .pl-create-split .pl-create-split-pane[data-pane='result'] {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pl-app-shell .pl-create-result-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pl-app-shell .pl-create-result-review {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pl-create-result-review details.pl-results-verdict {
+  display: block;
+  padding: 0.5rem 0.75rem;
+}
+
+.pl-create-result-review details.pl-results-verdict > summary {
+  cursor: pointer;
+}
+
+.pl-create-result-review .pl-result-toolbar {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 0;
+  gap: 0.25rem;
+}
+
+@media (max-height: 700px) {
+  .pl-app-shell .pl-result-save-slot .pl-result-commit-bar {
+    gap: 0.25rem;
+    padding: 0.4rem 0.65rem;
+  }
+
+  .pl-result-save-slot .pl-commit-copy {
+    min-width: 0;
+  }
+
+  .pl-result-save-slot .pl-commit-copy input {
+    margin: 0;
+  }
+
+  .pl-create-result-review .pl-result-workspace {
+    padding: 0.4rem 0.65rem;
+  }
+
+  .pl-create-result-review .pl-result-editor {
+    min-height: 5rem;
+  }
+
+  .pl-app-shell:has(.pl-create-split) .pl-save-receipt {
+    gap: 0.25rem 0.75rem;
+    margin: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+@media (max-width: 500px) and (max-height: 700px) {
+  .pl-app-shell .pl-create-split .pl-create-split-switch .pl-result-refine-action {
+    background: var(--pl-brand-ember);
+    color: var(--pl-action-text);
+    opacity: 1;
+  }
+
+  .pl-app-shell .pl-create-split .pl-result-refine-action:disabled {
+    opacity: 0.5;
+  }
+
+  .pl-app-shell:has(.pl-create-split) :is(.pl-save-receipt, .pl-draft-recovery) {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    margin: 0.125rem 0.5rem;
+    padding: 0.125rem 0.375rem;
+  }
+
+  .pl-app-shell:has(.pl-create-split) :is(.pl-save-receipt, .pl-draft-recovery) > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .pl-app-shell:has(.pl-create-split) :is(#save-receipt-title, .pl-draft-recovery > span) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+  }
+
+  .pl-app-shell:has(.pl-create-split) #save-receipt-title + p {
+    display: none;
+  }
+
+  .pl-app-shell:has(.pl-create-split) :is(.pl-save-receipt, .pl-draft-recovery) > :last-child {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .pl-app-shell.is-compact:has(.pl-create-split) :is(.pl-save-receipt, .pl-draft-recovery) button {
+    min-width: 0;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.375rem;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+  }
+
+  #prompt-lab-main .pl-create-split :is(.pl-result-save-slot :is(button, summary, input), .pl-result-toolbar button) {
+    min-height: 1.875rem;
+  }
+
+  .pl-app-shell.is-compact:has(.pl-create-split) .pl-mobile-nav button {
+    min-height: 2.125rem;
+  }
+
+  .pl-app-shell .pl-result-save-slot .pl-commit-copy {
+    width: 100%;
+  }
+
+  .pl-app-shell .pl-result-save-slot .pl-commit-copy input {
+    width: 100%;
+    padding-inline: 0.35rem;
+  }
+
+  .pl-result-save-slot .pl-result-save-feedback {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.pl-generation-dialog {
+  width: min(48rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overscroll-behavior: contain;
+}
+
+.pl-generation-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}

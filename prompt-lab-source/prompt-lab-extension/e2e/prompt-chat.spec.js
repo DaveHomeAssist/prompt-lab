@@ -24,8 +24,9 @@ for (const width of [375,1440,3840]) test(`Chat conversation, privacy, cancellat
     await page.getByRole('button',{name:'Chat',exact:true}).click();
     const panel=page.getByRole('complementary',{name:'Chat beside Write'});
     const input=panel.getByRole('textbox',{name:'Message',exact:true});
+    const source=panel.getByRole('combobox',{name:'Prompt source'});
     expect(await page.evaluate(()=>window.__chatRequests.length)).toBe(0);
-    await expect(panel.getByRole('checkbox',{name:'Include current prompt'})).not.toBeChecked();
+    await expect(source).toHaveValue('none');
     await input.fill('First question');
     await input.press('Control+Enter');
     await expect(panel.getByRole('button',{name:'Cancel request'})).toBeVisible();
@@ -45,15 +46,20 @@ for (const width of [375,1440,3840]) test(`Chat conversation, privacy, cancellat
     await expect(panel.getByText('Late unwanted reply')).toHaveCount(0);
     await expect(input).toHaveValue('Second question');
     expect(await page.evaluate(()=>window.__chatRequests.length)).toBe(2);
-    await panel.getByRole('checkbox',{name:'Include current prompt'}).check();
+    await source.selectOption('draft');
     await expect(panel.getByText('First answer',{exact:true})).toHaveCount(0);
+    await panel.getByText('Add custom context',{exact:true}).click();
+    await panel.getByRole('textbox',{name:'Custom context'}).fill('Relevant guidance.');
+    await panel.getByText('Custom context included',{exact:true}).click();
     await input.fill('Contact fixture@example.com');await panel.getByRole('button',{name:'Send message'}).click();
     const pii=page.getByRole('dialog',{name:'Sensitive Data Detected'});
     await expect(pii).toBeVisible();
     expect(await page.evaluate(()=>window.__chatRequests.map(row=>row.message.payload.messages))).toHaveLength(2);
     await pii.getByRole('button',{name:'Redact & Send'}).click();
     expect(await page.evaluate(()=>JSON.stringify(window.__chatRequests[2].message.payload))).not.toContain('fixture@example.com');
-    expect(await page.evaluate(()=>window.__chatRequests[2].message.payload.system)).toContain('Original prompt to preserve.');
+    const system=await page.evaluate(()=>window.__chatRequests[2].message.payload.system);
+    expect(system).toContain('Draft prompt:\nOriginal prompt to preserve.');
+    expect(system).toContain('Custom context:\nRelevant guidance.');
     await page.evaluate(()=>window.__chatRequests[2].callback({data:{content:[{text:'A useful new prompt.'}],provider:'fixture',model:'selected-model'}}));
     await expect(panel.getByText('A useful new prompt.',{exact:true})).toBeVisible();
     for(const theme of ['light','dark']){
@@ -63,6 +69,8 @@ for (const width of [375,1440,3840]) test(`Chat conversation, privacy, cancellat
         else await page.getByRole('button',{name:`Switch to ${theme} mode`,exact:true}).click();
       }
       expect(await page.evaluate(()=>({x:document.documentElement.scrollWidth>document.documentElement.clientWidth,y:document.documentElement.scrollHeight>document.documentElement.clientHeight}))).toEqual({x:false,y:false});
+      await expect(source).toBeInViewport();
+      await expect(panel.getByText('Review context',{exact:true})).toBeInViewport();
       await expect(input).toBeInViewport();
       await expect(panel.getByRole('button',{name:'Send message'})).toBeInViewport();
       await page.screenshot({path:testInfo.outputPath(`chat-${width}-${theme}.png`),animations:'disabled'});

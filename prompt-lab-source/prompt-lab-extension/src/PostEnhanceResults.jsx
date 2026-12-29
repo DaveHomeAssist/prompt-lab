@@ -43,6 +43,7 @@ export default function PostEnhanceResults({
   // one primary Save and Copy live in the commit bar, and the assumptions count
   // sits in the header.
   splitWorkspace = false,
+  collapseVerdict = false,
   // Slice 2A: name what the candidate toolbar's Save does, as the commit bar does.
   explicitSaveLabels = false,
   saveBarTarget = null,
@@ -189,16 +190,14 @@ export default function PostEnhanceResults({
         <p role="status" aria-live="polite" className="pl-result-save-feedback">{resultSaveMessage}</p>
       </footer>
   );
-
-  return (
-    <section data-testid="output-panel" className="pl-results-shell" aria-labelledby="result-verdict-title">
-      <p className="sr-only" role="status" aria-live="polite">Enhancement complete. {normalized.candidates.length} candidate{normalized.candidates.length === 1 ? '' : 's'} available. {selected.label} selected.</p>
-      {saveBarTarget ? createPortal(saveBar, saveBarTarget) : saveBar}
-
-      <header className="pl-results-verdict">
+  const VerdictContainer = collapseVerdict ? 'details' : 'header';
+  const verdictHeader = (
+      <VerdictContainer className="pl-results-verdict">
+        {collapseVerdict && <summary id="result-verdict-title" className="text-xs font-semibold">What changed</summary>}
         <span className="sr-only">Results</span>
         <div className="min-w-0">
-          <p className="pl-eyebrow">What changed</p><h2 id="result-verdict-title" tabIndex={-1} className={`pl-result-summary${summaryClamped && !showFullSummary ? ' is-clamped' : ''}`}>{visibleVerdict}</h2>
+          {!collapseVerdict && <p className="pl-eyebrow">What changed</p>}
+          <h2 id={collapseVerdict ? undefined : 'result-verdict-title'} tabIndex={-1} className={`pl-result-summary${summaryClamped && !showFullSummary ? ' is-clamped' : ''}`}>{visibleVerdict}</h2>
           {summaryClamped && <button type="button" className="pl-text-button" aria-expanded={showFullSummary} onClick={() => setShowFullSummary(value => !value)}>{showFullSummary ? 'Show less' : 'Show full summary'}</button>}
           <div className="pl-result-metrics" aria-label="Run details">
             {provider && <span>{provider}</span>}{model && <span>{model}</span>}
@@ -231,7 +230,15 @@ export default function PostEnhanceResults({
             <button type="button" className="pl-secondary-button" onClick={() => enhance(undefined, { options: { alternatives: true } })}>Re-run with alternatives</button>
           )}
         </div>
-      </header>
+      </VerdictContainer>
+  );
+
+  return (
+    <section data-testid="output-panel" className="pl-results-shell" aria-labelledby="result-verdict-title">
+      <p className="sr-only" role="status" aria-live="polite">Enhancement complete. {normalized.candidates.length} candidate{normalized.candidates.length === 1 ? '' : 's'} available. {selected.label} selected.</p>
+      {saveBarTarget ? createPortal(saveBar, saveBarTarget) : saveBar}
+
+      {!collapseVerdict && verdictHeader}
       <div className={`pl-results-body ${compact ? 'is-compact' : ''}${normalized.candidates.length === 1 ? ' is-single' : ''}`}>
         <aside className="pl-candidate-rail" aria-label="Result candidates">
           <p className="pl-eyebrow">Candidates</p>
@@ -283,6 +290,7 @@ export default function PostEnhanceResults({
                 : <textarea data-testid="output-textarea" aria-label={`${selected.label} candidate`} className="pl-result-editor" placeholder="Paste or type your result here" value={selected.content} onChange={event => updateCandidate(event.target.value)} />}
             </div>
           )}
+          {collapseVerdict && verdictHeader}
           <div className="pl-result-after-editor">
             <button type="button" className="pl-original-toggle" aria-expanded={showOriginal} aria-controls="enhancement-original" onClick={() => setShowOriginal(value => !value)}>
               <span><Ic n="FileText" size={13} /> Original prompt</span><Ic n={showOriginal ? 'ChevronUp' : 'ChevronDown'} size={13} />

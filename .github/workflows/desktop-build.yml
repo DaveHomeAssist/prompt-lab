@@ -66,9 +66,9 @@ jobs:
         working-directory: prompt-lab-source
         run: npm ci --prefix prompt-lab-desktop && npm ci --prefix prompt-lab-web
 
-      - name: Verify every desktop workspace scrolls to its last control
+      - name: Verify desktop workspaces scroll and Enhance fits small windows
         working-directory: prompt-lab-source/prompt-lab-web
-        run: npx playwright test --config=playwright.desktop.config.js desktop-scroll.spec.js
+        run: npx playwright test --config=playwright.desktop.config.js desktop-scroll.spec.js enhance-viewport.spec.js
 
   desktop-build:
     needs: extension-tests

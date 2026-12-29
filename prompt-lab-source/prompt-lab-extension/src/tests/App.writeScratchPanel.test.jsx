@@ -263,7 +263,9 @@ describe('Scratch beside Write', () => {
     arrange({ useEditorState: {raw:'Original prompt to keep.',setRaw,clearEditorState} });
     fireEvent.click(screen.getByRole('button', {name:'Chat',exact:true}));
     expect(screen.getByRole('complementary', {name:'Chat beside Write'})).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', {name:'Include current prompt'})).not.toBeChecked();
+    expect(screen.getByRole('combobox', { name: 'Prompt source' })).toHaveValue('none');
+    expect(screen.getByRole('option', { name: 'Enhanced', exact: true })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Both', exact: true })).toBeDisabled();
     expect(callModel).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox', {name:'Message',exact:true}), {target:{value:'Help me write a prompt'}});
     fireEvent.click(screen.getByRole('button', {name:'Send message'}));
@@ -278,5 +280,25 @@ describe('Scratch beside Write', () => {
     const recovery=JSON.parse(sessionStorage.getItem('pl2-draft-reset-recovery-v1'));
     expect(recovery.editor.raw).toBe('Original prompt to keep.');
     expect(recovery.reason).toBe('chat-handoff');
+  });
+
+  it('previews and sends both editor versions with custom context', async () => {
+    callModel.mockResolvedValue({ content: [{ text: 'Comparison reply' }], provider: 'fixture', model: 'selected-model' });
+    arrange({ useEditorState: { raw: 'Original draft text', enhanced: 'Enhanced result text' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat', exact: true }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Prompt source' }), { target: { value: 'both' } });
+    fireEvent.click(screen.getByText('Add custom context', { exact: true }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Custom context', exact: true }), { target: { value: 'Keep the original examples.' } });
+    fireEvent.click(screen.getByText('Review context', { exact: true }));
+    const preview = screen.getByText('Draft prompt: Original draft text Enhanced prompt: Enhanced result text Custom context: Keep the original examples.');
+    expect(preview).toBeVisible();
+    expect(callModel).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message', exact: true }), { target: { value: 'Compare the two versions.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(screen.getByText('Comparison reply')).toBeVisible());
+    expect(callModel).toHaveBeenCalledTimes(1);
+    expect(callModel.mock.calls[0][0].system).toContain(preview.textContent);
+    expect(callModel.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'Compare the two versions.' }]);
   });
 });

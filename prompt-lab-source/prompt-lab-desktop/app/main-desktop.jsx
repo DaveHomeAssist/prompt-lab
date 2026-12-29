@@ -4,6 +4,7 @@ import { readHighlightSettings } from '../../prompt-lab-extension/src/lib/highli
 import { connectNativeProviderKeys } from '../../prompt-lab-extension/src/lib/providerKeyStore.js';
 import { nativeProviderKeys } from './nativeProviderKeys.js';
 import { startDesktopAccountSync } from './desktopAccountSync.js';
+import '../../prompt-lab-extension/src/DesktopWorkspace.css';
 
 globalThis.PromptLabHighlightNative = {
   configure: ({ enabled, accelerator }) => invoke('highlight_configure', { enabled, accelerator }),

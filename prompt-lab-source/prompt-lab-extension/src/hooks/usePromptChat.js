@@ -2,23 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 import { callModel } from '../api.js';
 import { extractTextFromAnthropic } from '../promptUtils.js';
 import { normalizeError } from '../lib/errorTaxonomy.js';
-import { buildChatPayload, CHAT_MAX_CHARS } from '../lib/promptChat.js';
+import { buildChatPayload, CHAT_MAX_CHARS, resolveChatContext } from '../lib/promptChat.js';
 import { applyProfilePreamble } from '../lib/projectProfiles.js';
 import { PROVIDER_SETTINGS_CHANGED } from '../lib/providerSettingsEvents.js';
 import { PROVIDER_SETTINGS_KEYS } from '../lib/providerRegistry.js';
 import useSensitivePreflight from './useSensitivePreflight.js';
 
 /** One memory-only conversation per mounted app. Successful turns alone enter later requests. */
-export default function usePromptChat({ prompt = '', ownerId = null, revision = 0, visible = true, profileSendRef }) {
+export default function usePromptChat({ prompt = '', enhanced = '', ownerId = null, revision = 0, visible = true, profileSendRef }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [includePrompt, setIncludePrompt] = useState(false);
+  const [contextSource, setContextSource] = useState('none');
+  const [customContext, setCustomContext] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const preflight = useSensitivePreflight();
   const active = useRef(null);
-  const ownerKey = JSON.stringify([ownerId, revision, includePrompt, includePrompt ? prompt : '']);
+  const { context, contextUnavailable, hasDraft, hasEnhanced } = resolveChatContext({
+    source: contextSource,
+    draft: prompt,
+    enhanced,
+    custom: customContext,
+  });
+  const ownerKey = JSON.stringify([ownerId, revision, contextSource, context]);
   const requestKey = JSON.stringify([ownerKey, input, messages.map(({ role, content }) => [role, content])]);
   const current = useRef({ ownerKey, requestKey, visible });
   current.current = { ownerKey, requestKey, visible };
@@ -39,7 +46,8 @@ export default function usePromptChat({ prompt = '', ownerId = null, revision = 
     preflight.invalidate();
     setMessages([]);
     setInput('');
-    setIncludePrompt(false);
+    setContextSource('none');
+    setCustomContext('');
     setLoading(false);
     setError('');
     setNotice('New chat started.');
@@ -83,11 +91,11 @@ export default function usePromptChat({ prompt = '', ownerId = null, revision = 
   }, []);
 
   const send = async () => {
-    if (active.current || !visible) return;
+    if (active.current || !visible || contextUnavailable || previousOwner.current !== ownerKey) return;
     let payload;
     try {
       payload = applyProfilePreamble(
-        buildChatPayload({ messages, input, prompt, includePrompt }),
+        buildChatPayload({ messages, input, context }),
         profileSendRef?.current?.profile,
         { disabled: Boolean(profileSendRef?.current?.disabled) },
       ).payload;
@@ -127,7 +135,8 @@ export default function usePromptChat({ prompt = '', ownerId = null, revision = 
     if (reviewed.payload) return execute(reviewed.payload);
   };
 
-  return { messages, input, setInput, includePrompt, setIncludePrompt, loading, error, notice, send, cancel, clear, ownerKey,
+  return { messages, input, setInput, contextSource, setContextSource, customContext, setCustomContext,
+    context, contextUnavailable, hasDraft, hasEnhanced, loading, error, notice, send, cancel, clear, ownerKey,
     piiWarning: preflight.piiWarning, piiSendAnyway: preflight.piiSendAnyway,
     piiRedactAndSend: preflight.piiRedactAndSend, piiCancel: preflight.piiCancel };
 }

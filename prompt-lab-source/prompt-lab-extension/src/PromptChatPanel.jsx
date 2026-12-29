@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import MarkdownPreview from './MarkdownPreview.jsx';
 import HostedQuotaBadge from './HostedQuotaBadge.jsx';
 import ProviderModelControl from './ProviderModelControl.jsx';
@@ -6,6 +6,9 @@ import ProviderModelControl from './ProviderModelControl.jsx';
 export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, onUseReply, onOpenSettings }) {
   const end = useRef(null);
   const root = useRef(null);
+  const contextHintId = useId();
+  const contextUnavailableId = useId();
+  const customContextId = useId();
   const [copyFeedback, setCopyFeedback] = useState('');
   useLayoutEffect(() => {
     const node = root.current;
@@ -31,14 +34,40 @@ export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, 
       <div className="pl-chat-context">
         <div className="pl-chat-heading"><strong>Think it through</strong><button type="button" onClick={chat.clear} className="ui-control pl-secondary-button">New chat</button></div>
         <p className={m.textSub}>Chat stays in this page session. Reload clears it.</p>
-        <ProviderModelControl m={m} disabled={chat.loading} />
-        <button type="button" className="pl-text-button" onClick={onOpenSettings}>Provider Settings</button>
-        <label><input type="checkbox" checked={chat.includePrompt} onChange={event => chat.setIncludePrompt(event.target.checked)} /> Include current prompt</label>
-        <p className={m.textSub}>Changing prompt context starts a new chat.</p>
-        {chat.includePrompt && <details><summary>Review prompt context ({prompt.length} characters)</summary><pre className="pl-chat-context-preview">{prompt || 'The current prompt is empty.'}</pre></details>}
+        <label className="pl-chat-source">
+          <span>Prompt source</span>
+          <select
+            value={chat.contextSource}
+            aria-describedby={chat.contextUnavailable ? `${contextHintId} ${contextUnavailableId}` : contextHintId}
+            onChange={event => chat.setContextSource(event.target.value)}
+          >
+            <option value="none">None</option>
+            <option value="draft" disabled={!chat.hasDraft}>Draft</option>
+            <option value="enhanced" disabled={!chat.hasEnhanced}>Enhanced</option>
+            <option value="both" disabled={!chat.hasDraft || !chat.hasEnhanced}>Both</option>
+          </select>
+        </label>
+        <p id={contextHintId} className={m.textSub}>Changing context starts a new chat.</p>
+        {chat.contextUnavailable && <p id={contextUnavailableId} role="status">{chat.contextUnavailable}</p>}
+        <div className="pl-chat-context-details">
+          <details>
+            <summary>{chat.customContext.trim() ? 'Custom context included' : 'Add custom context'}</summary>
+            <label htmlFor={customContextId}>Custom context</label>
+            <textarea id={customContextId} rows={3} value={chat.customContext} onChange={event => chat.setCustomContext(event.target.value)} />
+          </details>
+          <details>
+            <summary>Review context</summary>
+            {chat.context ? <pre className="pl-chat-context-preview">{chat.context}</pre> : <p className={m.textSub}>No prompt or custom context selected.</p>}
+          </details>
+          <details>
+            <summary>Provider and model</summary>
+            <ProviderModelControl m={m} disabled={chat.loading} />
+            <button type="button" className="pl-text-button" onClick={onOpenSettings}>Provider Settings</button>
+          </details>
+        </div>
       </div>
       <div className="pl-chat-transcript" role="log" aria-label="Chat conversation" aria-live="polite" aria-relevant="additions">
-        {!chat.messages.length && !chat.loading && <div className="pl-chat-empty"><h3>A second perspective, beside your draft</h3><p>Ask a question, explore an approach or work through a prompt. Your draft is included only when you choose it above.</p></div>}
+        {!chat.messages.length && !chat.loading && <div className="pl-chat-empty"><h3>A second perspective, beside your draft</h3><p>Ask a question, explore an approach, or work through a prompt.</p></div>}
         {chat.messages.map(message => <article key={message.id} className={`pl-chat-message is-${message.role}`}>
           <header><strong>{message.role === 'user' ? 'You' : 'Assistant'}</strong>{message.model && <small>{message.model}</small>}</header>
           <MarkdownPreview text={message.content} />
@@ -61,7 +90,7 @@ export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, 
         }} />
         <div className="pl-chat-actions"><span className={m.textSub}>Uses your selected provider and normal usage limits.</span>{chat.loading
           ? <button key="cancel" type="button" onClick={chat.cancel} className="ui-control pl-secondary-button">Cancel request</button>
-          : <button key="send" type="submit" disabled={!chat.input.trim()} className="ui-control pl-primary-button">Send message</button>}</div>
+          : <button key="send" type="submit" disabled={!chat.input.trim() || Boolean(chat.contextUnavailable)} className="ui-control pl-primary-button">Send message</button>}</div>
         <HostedQuotaBadge m={m} colorMode={colorMode} onOpenSettings={onOpenSettings} />
       </form>
     </section>

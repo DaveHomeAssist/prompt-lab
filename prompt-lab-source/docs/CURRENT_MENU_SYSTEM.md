@@ -106,6 +106,10 @@ After a run, the result adds:
 
 On a phone, Source and Result buttons switch between the two halves.
 
+In the desktop app, one Generation settings button opens the generation controls in
+a window over Write. Quality and What changed are collapsed until opened, and Refine
+again appears beside Source and Result while the result is showing.
+
 ### Panel beside Write
 
 | Tab | Controls |
@@ -113,7 +117,7 @@ On a phone, Source and Result buttons switch between the two halves.
 | All tabs | Scratch, Prompts, Chat, Close side panel, drag to resize |
 | Scratch | New note, Open in Scratch, note list, Dictate, Insert note into prompt |
 | Prompts | All, Recent, Favorites, search. For each prompt: Open in Write, Insert, Favorite |
-| Chat | New chat, Provider Settings, Include current prompt, message box, Send |
+| Chat | New chat, Prompt source (None, Draft, Enhanced, Both), Add custom context, Review context, Provider and model with Provider Settings, message box, Send |
 
 ## Library
 
