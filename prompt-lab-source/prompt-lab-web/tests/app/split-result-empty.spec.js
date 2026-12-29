@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { switchTheme } from './theme-toggle.js';
+import { openSettings } from './write-screen.js';
 
 async function settle(page, selector) {
   const target = page.locator(selector).first();
@@ -27,8 +28,10 @@ test('default Split Pane shows the result empty state at 1440 and 375', async ({
   await page.addInitScript(() => {
     localStorage.setItem('pl_telemetry_consent', 'denied');
     localStorage.setItem('pl2-palette', JSON.stringify('ember'));
+    // A saved prompt with no result yet keeps its full workspace.
+    localStorage.setItem('pl2-library', JSON.stringify([{ id: 'saved', title: 'Saved draft', original: 'Saved draft text.', enhanced: '', tags: [], versions: [] }]));
     localStorage.setItem('pl2-session-pl2-session', JSON.stringify({
-      raw: '', enhanced: '', tab: 'editor', variants: [], resultMeta: null,
+      raw: 'Saved draft text.', enhanced: '', tab: 'editor', variants: [], resultMeta: null, editingId: 'saved',
     }));
   });
   await page.route('**/api/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
@@ -90,7 +93,7 @@ test('default Split Pane shows the result empty state at 1440 and 375', async ({
 
   await switchTheme(page, 'dark');
   await expect(page.locator('.pl-app-shell')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(page);
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeVisible();
   const darkModal = await surfacePaint(page, '.pl-modal-panel');
@@ -101,7 +104,7 @@ test('default Split Pane shows the result empty state at 1440 and 375', async ({
 
   await switchTheme(page, 'light');
   await expect(page.locator('.pl-app-shell')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(page);
   await expect(dialog).toBeVisible();
   const lightModal = await surfacePaint(page, '.pl-modal-panel');
   expect(lightModal.opacity).toBe('1');

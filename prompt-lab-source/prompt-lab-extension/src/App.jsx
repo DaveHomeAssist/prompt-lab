@@ -721,8 +721,15 @@ export default function App({
   const closeWriteScratch = () => {
     setWriteScratchOpen(false);
     const toggle = writeSideTab === 'chat' ? chatToggleRef : writeSideTab === 'prompts' ? promptsToggleRef : scratchToggleRef;
-    setTimeout(() => toggle.current?.focus(), 0);
+    // Before the first result these toggles are items in the header More menu.
+    setTimeout(() => (toggle.current || settingsButtonRef.current)?.focus(), 0);
   };
+  // Hosted Write opens on one box and one button (Q-043). A result, a run, an
+  // error or a saved prompt brings the full two-pane workspace.
+  const hasWriteResult = Boolean(enhanced || resultMeta?.candidates?.length);
+  const writeFirstScreen = isWeb && splitCreate && writeScratchAvailable && !currentEntry && !hasWriteResult
+    && !loading && !runningCases && !error && !batchProgress.active;
+  const [writeToolsOpen, setWriteToolsOpen] = useState(false);
   const showWriteSideTab = (nextTab) => {
     if (nextTab === 'prompts') setWriteSideView(writePromptsView);
     else setWriteSideView(nextTab === 'chat' ? 'chat' : 'scratch');
@@ -1016,6 +1023,20 @@ export default function App({
     openCreateView('editor');
     setEditorFocusPending(true);
     notify('Template loaded as a new draft. Undo restores the previous prompt.');
+  };
+  // A starter fills the box as a new draft. The saved prompt stays as it is.
+  const handleUseStarter = (entry) => {
+    const text = entry?.original || entry?.enhanced || '';
+    if (!text.trim()) return;
+    trackTelemetry('library.prompt_loaded', { source: 'create', hasCollection: Boolean(entry.collection), plan: billing.plan });
+    if (raw.trim()) preserveDraftForUndo('navigation');
+    dismissSaveReceipt();
+    clearEditor();
+    setRaw(text);
+    setSaveTitle(entry.title || suggestTitleFromText(text));
+    lib.bumpUse?.(entry.id);
+    setMdPreview(false);
+    setEditorFocusPending(true);
   };
   const handleSaveExtractedTemplate = async ({ title, text, kind }) => {
     const body = String(text || '');
@@ -1383,6 +1404,20 @@ export default function App({
         lockedRunsViews={{ compare: !canUseAbTesting }}
         projectProfiles={projectProfiles}
         profileSuggestion={profileSuggestion}
+        grouped={isWeb}
+        writeMenu={writeFirstScreen ? [
+          { label: 'Preview and dictate', icon: 'Eye', pressed: writeToolsOpen || mdPreview, onClick: () => {
+            if (writeToolsOpen || mdPreview) setMdPreview(false);
+            setWriteToolsOpen(!(writeToolsOpen || mdPreview));
+          } },
+          { label: 'Scratch beside Write', icon: 'PanelRight', pressed: writeScratchOpen && writeSideTab === 'scratch', onClick: () => toggleWriteSideTab('scratch') },
+          { label: 'Prompts beside Write', icon: 'Star', pressed: writeScratchOpen && writeSideTab === 'prompts', onClick: () => toggleWriteSideTab('prompts') },
+          { label: 'Chat beside Write', icon: 'Quote', pressed: writeScratchOpen && writeSideTab === 'chat', onClick: () => toggleWriteSideTab('chat') },
+          // Cases belong to a saved prompt, so Pro has none to run from a new draft.
+          { label: canRunBatchCases ? 'Run Cases' : 'Run Cases (Pro)', icon: 'FlaskConical', onClick: handleRunCases, disabled: canRunBatchCases && currentTestCases.length === 0 },
+          { label: 'Save as new prompt', icon: 'Save', onClick: quickSave, disabled: !hasSavablePrompt },
+          { label: 'Reset Draft', icon: 'RotateCcw', onClick: () => requestDraftReset() },
+        ] : []}
       />
 
       <PendingWritesNotice m={m} />
@@ -1481,7 +1516,7 @@ export default function App({
         </div>
       )}
 
-      {primaryView === 'create' && workspaceView === 'editor' && (
+      {primaryView === 'create' && workspaceView === 'editor' && !writeFirstScreen && (
         <div className="px-3 py-1 shrink-0">
           <CreateContextBar m={m} compact={viewportHeight < 500 || viewportWidth < 1100} currentEntry={currentEntry} raw={raw} enhanced={enhanced}
             saving={lib.saving} saveError={lib.saveError}
@@ -1628,6 +1663,9 @@ export default function App({
               onSaveTemplate={handleSaveExtractedTemplate}
               splitLayout={splitCreate}
               contextControls={isWeb}
+              firstScreen={writeFirstScreen}
+              writeToolsOpen={writeToolsOpen}
+              onUseStarter={handleUseStarter}
               saveCollection={saveCollection}
               saveTags={saveTags}
               savedFollowUps={savedFollowUps}

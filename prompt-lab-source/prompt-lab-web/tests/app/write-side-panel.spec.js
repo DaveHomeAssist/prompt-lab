@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { switchTheme } from './theme-toggle.js';
+import { chooseMore } from './write-screen.js';
 
 // Slice 2 of the October intake: Prompts beside Write (All, Recent and
 // Favorites), the resizable Library drawer and the wider inspector.
@@ -55,9 +56,8 @@ test('Prompts beside Write list the same prompts as the Library smart views', as
   for (const theme of ['light', 'dark']) {
     await page.evaluate(() => { location.hash = '/'; });
     if (theme === 'dark') await switchTheme(page, 'dark');
-    const toggle = page.getByRole('button', { name: 'Prompts', exact: true });
-    if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
     const panel = page.getByRole('complementary', { name: 'Prompts beside Write' });
+    if (!(await panel.isVisible())) await chooseMore(page, 'Prompts beside Write');
     await expect(panel).toBeVisible();
     for (const [view, label] of [['all', 'All'], ['recent', 'Recent'], ['favorites', 'Favorites']]) {
       await panel.getByRole('group', { name: 'Prompt list' }).getByRole('button', { name: label, exact: true }).click();
@@ -200,13 +200,12 @@ test('the Library drawer resizes by pointer and keyboard, persists, and resets o
 for (const width of [375, 1440]) {
   test(`Write search survives closing and switching tabs at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 }); await seed(page); await page.goto('/app/');
-    const toggle = page.getByRole('button', { name: 'Prompts', exact: true });
-    await toggle.click();
+    await chooseMore(page, 'Prompts beside Write');
     const panel = page.getByRole('complementary', { name: 'Prompts beside Write' });
     const search = panel.getByRole('searchbox');
     await search.fill('weekly ops');
     await expect.poll(() => sideTitles(page)).toEqual(['Weekly status update']);
-    await panel.getByRole('button', { name: 'Close side panel' }).click(); await toggle.click();
+    await panel.getByRole('button', { name: 'Close side panel' }).click(); await chooseMore(page, 'Prompts beside Write');
     await expect(search).toHaveValue('weekly ops');
     await expect.poll(() => sideTitles(page)).toEqual(['Weekly status update']);
     await panel.getByRole('tab', { name: 'Scratch', exact: true }).click();

@@ -6,6 +6,9 @@ import ProviderModelControl from './ProviderModelControl.jsx';
 export default function GenerationControls({
   m, mode, onModeChange, onTransform, disabled = false,
   draftText = '', enhancedText = '', onLoadTemplate, onSaveTemplate,
+  // Hosted prompt box (Q-043): the four everyday choices in one grid, the rest one step further.
+  grouped = false,
+  footer = null,
 }) {
   const { options, update, error } = useGenerationOptions();
   const effective = resolveGenerationOptions(mode, options);
@@ -19,18 +22,14 @@ export default function GenerationControls({
     update({ strategy });
     onModeChange(strategy);
   };
-  return (
-    <div className="pl-generation-controls w-full min-w-0 basis-full space-y-2" aria-label="Generation settings">
-      <ProviderModelControl m={m} disabled={disabled} />
-      <AuthoringModeControls
-        m={m}
-        disabled={disabled}
-        draftText={draftText}
-        enhancedText={enhancedText}
-        onLoadTemplate={onLoadTemplate}
-        onSaveTemplate={onSaveTemplate}
-        onStrategyReset={() => onModeChange(options.strategy)}
-      />
+  const alternativesNote = (
+        <p className={`text-xs ${m.textMuted}`}>
+          {options.alternatives
+            ? 'Enhance shows Expanded, Refined, and Rebuilt together. Refined keeps the approach. Rebuilt changes the structure and keeps the goal. The highlighted result is primary.'
+            : 'Alternatives are off, so Enhance returns only the primary result. Turn them on to show Expanded, Refined, and Rebuilt together.'}
+        </p>
+  );
+  const taskChoice = (
       <div className="pl-choice-block">
         <p className="pl-eyebrow">Task</p>
         <div role="radiogroup" aria-label="Task type" className="pl-choice-bar" data-testid="task-choices">
@@ -49,29 +48,9 @@ export default function GenerationControls({
           ))}
         </div>
       </div>
-      <div className="pl-choice-block">
-        <p className="pl-eyebrow">Default results</p>
-        <div role="radiogroup" aria-label="Preferred primary candidate" className="pl-choice-bar" data-testid="default-results">
-          {STRATEGIES.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              role="radio"
-              title={item.description}
-              aria-checked={primaryStrategy === item.id}
-              disabled={disabled}
-              onClick={() => chooseStrategy(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <p className={`text-xs ${m.textMuted}`}>
-          {options.alternatives
-            ? 'Enhance shows Expanded, Refined, and Rebuilt together. Refined keeps the approach. Rebuilt changes the structure and keeps the goal. The highlighted result is primary.'
-            : 'Alternatives are off, so Enhance returns only the primary result. Turn them on to show Expanded, Refined, and Rebuilt together.'}
-        </p>
-      </div>
+  );
+  const otherChoices = (
+    <>
       <label className={`min-w-0 text-xs ${m.textSub}`}>Intended destination
         <select aria-label="Intended destination" className={selectClass} value={effective.target} disabled={disabled}
           onChange={event => updateIndependentChoice({ target: event.target.value })}>
@@ -96,7 +75,72 @@ export default function GenerationControls({
           </div>
         </fieldset>
       </details>
-      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+    </>
+  );
+  const authoringProps = {
+    m, disabled, draftText, enhancedText, onLoadTemplate, onSaveTemplate,
+    onStrategyReset: () => onModeChange(options.strategy),
+  };
+  const errorNote = error && <p role="alert" className="text-xs text-red-500">{error}</p>;
+
+  if (grouped) {
+    return (
+      <div className="pl-generation-controls is-grouped" role="group" aria-label="Generation settings">
+        <AuthoringModeControls {...authoringProps} layout={({ choice, rest }) => (
+          <>
+            <div className="pl-write-box-fields">
+              <ProviderModelControl m={m} disabled={disabled} grouped />
+              {choice}
+              <label className={`min-w-0 text-xs ${m.textSub}`}>Rewrite style
+                <select aria-label="Rewrite style" className={selectClass} value={primaryStrategy} disabled={disabled}
+                  onChange={event => chooseStrategy(event.target.value)}>
+                  {STRATEGIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <details className="pl-write-box-more" data-testid="more-generation-settings">
+              <summary className="cursor-pointer text-xs font-semibold">More settings</summary>
+              <div className="space-y-2">
+                {rest}
+                {taskChoice}
+                {alternativesNote}
+                {otherChoices}
+                {footer}
+              </div>
+            </details>
+          </>
+        )} />
+        {errorNote}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pl-generation-controls w-full min-w-0 basis-full space-y-2" aria-label="Generation settings">
+      <ProviderModelControl m={m} disabled={disabled} />
+      <AuthoringModeControls {...authoringProps} />
+      {taskChoice}
+      <div className="pl-choice-block">
+        <p className="pl-eyebrow">Default results</p>
+        <div role="radiogroup" aria-label="Preferred primary candidate" className="pl-choice-bar" data-testid="default-results">
+          {STRATEGIES.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              role="radio"
+              title={item.description}
+              aria-checked={primaryStrategy === item.id}
+              disabled={disabled}
+              onClick={() => chooseStrategy(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {alternativesNote}
+      </div>
+      {otherChoices}
+      {errorNote}
     </div>
   );
 }

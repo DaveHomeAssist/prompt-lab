@@ -5,6 +5,7 @@ import {
   readProductionFreeSmokeConfig,
   isAccountSyncRequest,
 } from './production-auth.mjs';
+import { chooseMore } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Phase 0 guardrail for docs/VIEWPORT_SHELL_OVERHAUL_PLAN.md.
 //
@@ -141,7 +142,7 @@ test('@production signed-in Free account can write, save, and reload a prompt', 
     await input.fill(promptBody);
 
     reportPhase('saving the prompt');
-    await page.getByRole('button', { name: 'Save as new prompt', exact: true }).click();
+    await chooseMore(page, 'Save as new prompt');
 
     reportPhase('confirming the prompt reached storage');
     await expect

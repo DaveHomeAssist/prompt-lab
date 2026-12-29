@@ -134,6 +134,8 @@ export default function AuthoringModeControls({
   onLoadTemplate,
   onSaveTemplate,
   onStrategyReset,
+  // Places the mode picker and the rest separately. Same state, same actions.
+  layout = null,
 }) {
   const theme = { ...EMPTY_THEME, ...m };
   const { options, update } = useGenerationOptions();
@@ -235,11 +237,10 @@ export default function AuthoringModeControls({
   const canExtract = Boolean(String(enhancedText || '').trim() || String(draftText || '').trim());
   const canStructure = canExtract;
 
-  return (
-    <div className="w-full min-w-0 space-y-2" data-testid="authoring-mode-controls">
-      <label className={`min-w-0 text-xs ${theme.textSub}`}>Authoring mode
+  const choice = (
+      <label className={`min-w-0 text-xs ${theme.textSub}`}>{layout ? 'Mode' : 'Authoring mode'}
         <select
-          aria-label="Authoring mode"
+          aria-label={layout ? 'Mode' : 'Authoring mode'}
           className={selectClass}
           value={options.authoringMode}
           disabled={disabled}
@@ -260,6 +261,9 @@ export default function AuthoringModeControls({
           )}
         </select>
       </label>
+  );
+  const rest = (
+    <>
       <p className={`text-xs ${theme.textMuted}`}>{hint}</p>
       {selectedCustom && !form && (
         <div className="flex flex-wrap gap-2" aria-label="Custom mode actions">
@@ -318,6 +322,14 @@ export default function AuthoringModeControls({
         onExtractDraft={review?.draftAvailable ? () => openExtract(draftText, 'current draft', false) : undefined}
         onClose={() => setReview(null)}
       />
+    </>
+  );
+  if (layout) return layout({ choice, rest });
+
+  return (
+    <div className="w-full min-w-0 space-y-2" data-testid="authoring-mode-controls">
+      {choice}
+      {rest}
     </div>
   );
 }

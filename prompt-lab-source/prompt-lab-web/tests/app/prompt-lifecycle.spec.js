@@ -141,7 +141,9 @@ for (const layout of ['stacked', 'split']) for (const width of [1440, 375]) {
 
     await page.getByTestId('global-new-prompt').click();
     await page.getByRole('dialog', { name: 'Start a new prompt?' }).getByRole('button', { name: 'Start new prompt', exact: true }).click();
-    await expect(context).toHaveAttribute('data-editing-mode', 'new');
+    // Split Pane starts a new prompt on the first screen, which has no editing bar.
+    if (layout === 'split') await expect(page.getByTestId('first-screen')).toBeVisible();
+    else await expect(context).toHaveAttribute('data-editing-mode', 'new');
     await expect(page.getByTestId('prompt-input')).toHaveValue('');
     await page.getByRole('button', { name: 'Undo reset', exact: true }).click();
     await expect(context).toHaveAttribute('data-editing-mode', 'editing');

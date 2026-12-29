@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
+import { openMore } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Owner impersonation is explicit and manual; scheduled QA never runs this.
 test('@production owner retains full Pro access without a paid subscription', async ({ page }) => {
@@ -66,11 +67,12 @@ test('@production owner retains full Pro access without a paid subscription', as
     expect(license.customerId === `clerk:${owner.id}`).toBe(true);
     expect(license.clerkUserId === owner.id).toBe(true);
     expect(license.billingDisabled).not.toBe(true);
-    await expect(page.getByText('Owner Pro', { exact: true })).toBeVisible();
+    await expect((await openMore(page)).getByText('Owner Pro', { exact: true })).toBeVisible();
     await expect(page.getByTestId('billing-trigger')).toHaveCount(0);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Owner Pro', { exact: true })).toBeVisible();
+    await expect((await openMore(page)).getByText('Owner Pro', { exact: true })).toBeVisible();
     await expect(page.getByTestId('billing-trigger')).toHaveCount(0);
+    await page.keyboard.press('Escape');
     const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-billing')));
     expect(persisted).toMatchObject({ plan: 'pro', billingPeriod: 'owner', subscriptionId: 'owner-entitlement' });
     await page.getByRole('tab', { name: 'Library', exact: true }).click();

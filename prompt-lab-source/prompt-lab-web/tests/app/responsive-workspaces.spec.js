@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openMore } from './write-screen.js';
 
 const viewports = [
   { name: 'mobile-400', width: 400, height: 860 },
@@ -189,7 +190,10 @@ test.describe('responsive hosted workspaces', () => {
 
       await test.step('verify responsive navigation and initial fit', async () => {
         await expect(page.getByTestId('prompt-input')).toBeVisible();
+        await openMore(page);
         await expect(libraryCountLabel(page)).toHaveText('1 saved');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#pl-header-more-panel')).toBeHidden();
         await expectNavigationContract(page, compact);
         await expectNoHorizontalOverflow(page);
       });
@@ -282,13 +286,14 @@ test('hosted wide shell preserves tab and modal keyboard behavior', async ({ pag
   await expect(shortcuts).toBeHidden();
   await expect(more).toBeFocused();
 
-  const paletteTrigger = page.getByRole('button', { name: 'Command palette ⌘K', exact: true });
+  await more.click();
+  const paletteTrigger = page.getByRole('button', { name: 'Command palette', exact: true });
   await paletteTrigger.focus();
   await paletteTrigger.click();
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(palette.getByRole('textbox', { name: 'Search commands' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(palette).toBeHidden();
-  await expect(paletteTrigger).toBeFocused();
+  await expect(more).toBeFocused();
   await expectNoHorizontalOverflow(page);
 });

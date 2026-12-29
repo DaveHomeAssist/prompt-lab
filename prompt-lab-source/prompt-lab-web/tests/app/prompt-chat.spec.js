@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { switchTheme } from './theme-toggle.js';
+import { chooseMore } from './write-screen.js';
 
 for (const width of [375, 1440]) {
   test(`hosted chat uses selected model, preserves history and reports limits at ${width}px`, async ({ page }) => {
@@ -24,7 +25,7 @@ for (const width of [375, 1440]) {
     });
     await page.goto('/app/');
     await page.getByTestId('prompt-input').fill('Private draft excluded from chat');
-    await page.getByRole('button', { name: 'Chat', exact: true }).click();
+    await chooseMore(page, 'Chat beside Write');
     const panel = page.getByRole('complementary', { name: 'Chat beside Write' });
     const input = panel.getByRole('textbox', { name: 'Message', exact: true });
     await expect(panel.getByRole('combobox', { name: 'Prompt source' })).toHaveValue('none');

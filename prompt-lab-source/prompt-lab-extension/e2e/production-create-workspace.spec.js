@@ -2,6 +2,7 @@ import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { switchTheme } from '../../prompt-lab-web/tests/app/theme-toggle.js';
+import { openGenerationSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 const source = 'Write a launch brief.';
 const expanded = 'Write a launch brief with three measured outcomes. Assume an experienced audience.';
@@ -193,10 +194,12 @@ test('@production Create Slice 1 viewport, editing and accessibility acceptance'
         await pane(page, 'Result');
       }
       await pane(page, 'Source');
-      const options = page.getByText(/Generation options ·/);
+      const settings = await openGenerationSettings(page);
+      const options = settings.getByText(/Generation options ·/);
       await options.click();
       await checkTargets(page, `${width} ${theme} Source with options`);
       await options.click();
+      await page.getByTestId('generation-settings-toggle').click();
       await pane(page, 'Result');
     }
   }

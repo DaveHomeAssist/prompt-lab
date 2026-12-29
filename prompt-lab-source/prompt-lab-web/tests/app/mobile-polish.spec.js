@@ -10,6 +10,10 @@ for (const width of [320, 375]) {
     await page.addInitScript(() => {
       localStorage.setItem('pl2-telemetry', JSON.stringify({ consent: 'denied' }));
       localStorage.setItem('pl_telemetry_consent', 'denied');
+      // The editing bar appears once there is a result to work on.
+      localStorage.setItem('pl2-session-pl2-session', JSON.stringify({
+        raw: 'Review my deploy plan.', enhanced: 'Review the deploy plan and list each risk.', variants: [], tab: 'editor',
+      }));
     });
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/app/#/');

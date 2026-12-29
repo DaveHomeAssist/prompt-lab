@@ -26,6 +26,8 @@ export default function EditorActions({
   // secondary actions move into a "More" menu, Save is hidden while the result
   // pane owns the single primary Save, and Refine reads "Refine again".
   groupSecondary = false,
+  // The hosted prompt box already holds Refine and the generation settings (Q-043).
+  secondaryOnly = false,
   generationInDialog = false,
   generationDetails = null,
   extraActions = null,
@@ -122,7 +124,7 @@ export default function EditorActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {generationInDialog ? (
+      {secondaryOnly ? null : generationInDialog ? (
         <>
           <button type="button" aria-haspopup="dialog" onClick={() => generationDialog.current.showModal()}
             className={`pl-generation-trigger ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${m.btn} ${m.textAlt}`}>
@@ -140,7 +142,7 @@ export default function EditorActions({
           </dialog>
         </>
       ) : generationControls}
-      <button
+      {!secondaryOnly && <button
         type="button"
         data-testid="refine-action"
         onClick={onEnhance}
@@ -161,7 +163,7 @@ export default function EditorActions({
                 {refineLabel} <span className="pl-refine-shortcut">{enhanceShortcutLabel}</span>
               </>
             )}
-      </button>
+      </button>}
       {loading && (
         <button
           type="button"

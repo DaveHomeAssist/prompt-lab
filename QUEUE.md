@@ -422,10 +422,11 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 - [ ] **Q-043** — Reduce the first screen to one box and one button
   - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
   - `design_2026-12-29:` A clickable design for computer (1280 by 800) and phone (390 by 844) is ready and waiting on Dave's approval. No app code has changed. Check overlap with Q-074 before the build starts.
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `approval_2026-12-29:` Dave approved the design in chat ("execute the last discussed actions now"). Built as designed for the hosted web in Split Pane. The desktop app keeps its Q-074 layout and the extension is unchanged. Phones keep the Source and Result buttons.
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-29T13:45:00Z`
+  - `lease_until:` `2026-12-29T17:45:00Z`
   - `branch_or_pr:` `none`
   - `done_when:` The design is live after the project-required UI approval, provider, model and mode remain reachable, Refine is visible without scrolling at 390 px, and browser tests pass.
   - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.

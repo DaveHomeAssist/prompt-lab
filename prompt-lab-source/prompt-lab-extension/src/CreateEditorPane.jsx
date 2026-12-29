@@ -12,6 +12,7 @@ import PostEnhanceResults from './PostEnhanceResults.jsx';
 import HostedQuotaBadge from './HostedQuotaBadge.jsx';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import PromptShortcuts from './PromptShortcuts.jsx';
+import WriteFirstScreen, { WriteBox } from './WriteBox.jsx';
 import usePersistedState from './usePersistedState.js';
 import DictationControl from './DictationControl.jsx';
 import { isDesktopAppSurface } from './lib/billing.js';
@@ -198,6 +199,10 @@ export default function CreateEditorPane({
   // Focus the prompt input once, after New Prompt or Reset draft.
   focusPending = false,
   onFocusHandled,
+  // Hosted web before the first result (Q-043): one box and one button.
+  firstScreen = false,
+  writeToolsOpen = false,
+  onUseStarter,
 }) {
   // ── Scoring strip (inline) ──
   const rawInputRef = useRef(null);
@@ -249,6 +254,9 @@ export default function CreateEditorPane({
   );
   const scrollWithWorkspace = pageScroll || compact;
   const desktopSplit = splitLayout && isDesktopAppSurface();
+  // Hosted Split Pane keeps the first screen's prompt box beside a result (Q-043).
+  const boxed = splitLayout && contextControls && !desktopSplit;
+  const [boxSettingsOpen, setBoxSettingsOpen] = useState(false);
   const shortWrite = useMediaQuery(WRITE_SHORT_QUERY);
   // Wide, short windows keep one scrolling column with Refine pinned. Compact
   // and extension page-scroll already flow as one column.
@@ -372,109 +380,54 @@ export default function CreateEditorPane({
     });
   };
 
-  const sourceSections = (
-    <>
-      {contextControls && (
-        <PromptShortcuts
-          m={m} recentPrompts={recentPrompts} quickInject={quickInject}
-          loadEntry={loadEntry} copy={copy} bumpUse={bumpUse}
-          accentTextClass={accentTextClass} accentHoverTextClass={accentHoverTextClass}
-        />
-      )}
-
-      {/* Split Pane keeps first-run guidance to one compact strip in the source
-          pane, so the action is reachable at every width (the Result pane is a
-          separate tab below 60rem) and it adds no scrolling. The stacked
-          layout keeps its fuller How Write works card below. */}
-      {splitLayout && showOnboardingCards && (
-        <section className="pl-split-runway" data-testid="write-onboarding" aria-label="Activation runway">
-          <div className="pl-split-runway-head">
-            <div className="pl-split-runway-copy">
-              <p className="pl-eyebrow">Activation runway · {completedActivationMilestones}/3</p>
-              <p className="pl-split-runway-helper">
-                {activationPrimaryAction?.helper || 'The first-run loop is complete. Keep iterating, comparing, and saving stronger prompts.'}
-              </p>
-            </div>
-            <div className="pl-split-runway-actions">
-              {activationPrimaryAction && typeof activationPrimaryAction.onClick === 'function' && (
-                <button
-                  type="button"
-                  onClick={activationPrimaryAction.onClick}
-                  className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${accentSolidClass}`}
-                >
-                  <Ic n={activationPrimaryAction.label === 'Open Evaluate' ? 'FlaskConical' : 'Wand2'} size={11} />
-                  {activationPrimaryAction.label}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOnboardingDismissed(true)}
-                className={`ui-control inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold ${m.btn} ${m.textAlt}`}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-          <ol className="pl-split-runway-steps" aria-label="First-run milestones">
-            {activationMilestones.map((step) => (
-              <li key={step.label} data-complete={step.complete ? 'true' : 'false'} title={step.description}>
-                <span aria-hidden="true">{step.complete ? '✓' : '·'}</span> {step.label}
-                <span className="sr-only">{step.complete ? ' (done)' : ' (to do)'}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
-      {/* ── Input ── */}
-      <div className={splitLayout ? 'pl-create-split-input' : undefined}>
-        <div className="flex justify-between items-center mb-1">
-          <div className="flex items-center gap-2">
-            <span id="prompt-input-label" className={`text-xs ${m.textSub} uppercase tracking-widest font-semibold`}>Input</span>
-            <div className="flex rounded-md overflow-visible border" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-              <button type="button" onClick={() => setMdPreview(false)} aria-pressed={!mdPreview}
-                className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${!mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Write</button>
-              <button type="button" onClick={() => setMdPreview(true)} aria-pressed={mdPreview}
-                className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Preview</button>
-            </div>
-          </div>
-          <span className="flex flex-wrap items-center justify-end gap-2">
-            <DictationControl
-              label="Dictate prompt"
-              getText={() => raw}
-              getSelection={() => {
-                const input = rawInputRef.current;
-                const start = input?.selectionStart ?? raw.length;
-                const end = input?.selectionEnd ?? start;
-                return { start, end };
-              }}
-              applyText={applyDictation}
-            />
-            <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
-          </span>
+  const inputTools = (
+    <div className="flex flex-wrap justify-between items-center gap-y-1 mb-1">
+      <div className="flex items-center gap-2">
+        <span id="prompt-input-label" className={`text-xs ${m.textSub} uppercase tracking-widest font-semibold`}>Input</span>
+        <div className="flex rounded-md overflow-visible border" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+          <button type="button" onClick={() => setMdPreview(false)} aria-pressed={!mdPreview}
+            className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${!mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Write</button>
+          <button type="button" onClick={() => setMdPreview(true)} aria-pressed={mdPreview}
+            className={`pl-md-toggle text-[10px] px-2 py-0.5 transition-colors ${mdPreview ? accentSolidClass : `${m.btn} ${m.textAlt}`}`}>Preview</button>
         </div>
-          {mdPreview ? (
-          <div className={`${inp} pl-create-prompt-preview overflow-y-auto`} style={{ minHeight: 'var(--pl-prompt-preview-min-height, 12rem)', maxHeight: '24rem' }}>
-            {raw.trim() ? <MarkdownPreview text={raw} /> : <span className={`text-sm ${m.textSub}`}>Nothing to preview</span>}
-          </div>
-        ) : (
-          <textarea
-            data-testid="prompt-input"
-            aria-labelledby="prompt-input-label"
-            ref={rawInputRef}
-            rows={8}
-            className={splitLayout ? `${inp} pl-create-split-textarea` : inp}
-            placeholder="Paste or write your prompt here…"
-            value={raw}
-            onChange={handleRawChange}
-            onSelect={(event) => syncRawCursor(event.currentTarget)}
-            onClick={(event) => syncRawCursor(event.currentTarget)}
-            onKeyUp={(event) => syncRawCursor(event.currentTarget)}
-          />
-        )}
       </div>
-
+      <span className="flex flex-wrap items-center justify-end gap-2">
+        <DictationControl
+          label="Dictate prompt"
+          getText={() => raw}
+          getSelection={() => {
+            const input = rawInputRef.current;
+            const start = input?.selectionStart ?? raw.length;
+            const end = input?.selectionEnd ?? start;
+            return { start, end };
+          }}
+          applyText={applyDictation}
+        />
+        <span className={`text-xs ${m.textMuted}`}>{wc}w · {raw.length}c{score ? ` · ~${score.tokens} tok` : ''}</span>
+      </span>
+    </div>
+  );
+  const promptField = mdPreview ? (
+    <div className={`${inp} pl-create-prompt-preview overflow-y-auto`} style={{ minHeight: 'var(--pl-prompt-preview-min-height, 12rem)', maxHeight: '24rem' }}>
+      {raw.trim() ? <MarkdownPreview text={raw} /> : <span className={`text-sm ${m.textSub}`}>Nothing to preview</span>}
+    </div>
+  ) : (
+    <textarea
+      data-testid="prompt-input"
+      aria-labelledby={firstScreen ? 'first-screen-title' : 'prompt-input-label'}
+      ref={rawInputRef}
+      rows={8}
+      className={splitLayout ? `${inp} pl-create-split-textarea` : inp}
+      placeholder={firstScreen ? 'Write it roughly. Refine turns it into a clear prompt.' : 'Paste or write your prompt here…'}
+      value={raw}
+      onChange={handleRawChange}
+      onSelect={(event) => syncRawCursor(event.currentTarget)}
+      onClick={(event) => syncRawCursor(event.currentTarget)}
+      onKeyUp={(event) => syncRawCursor(event.currentTarget)}
+    />
+  );
+  const sourceQuality = (
+    <>
       {/* ── Scoring strip + Lint badge (merged single row) ── */}
       {(score || visibleLint.length > 0) && (
         <div className="pl-source-quality flex items-center gap-3 flex-wrap">
@@ -542,7 +495,72 @@ export default function CreateEditorPane({
           })}
         </div>
       )}
+    </>
+  );
+  const onboardingRunway = splitLayout && showOnboardingCards && (
+    <section className="pl-split-runway" data-testid="write-onboarding" aria-label="Activation runway">
+      <div className="pl-split-runway-head">
+        <div className="pl-split-runway-copy">
+          <p className="pl-eyebrow">Activation runway · {completedActivationMilestones}/3</p>
+          <p className="pl-split-runway-helper">
+            {activationPrimaryAction?.helper || 'The first-run loop is complete. Keep iterating, comparing, and saving stronger prompts.'}
+          </p>
+        </div>
+        <div className="pl-split-runway-actions">
+          {activationPrimaryAction && typeof activationPrimaryAction.onClick === 'function' && (
+            <button
+              type="button"
+              onClick={activationPrimaryAction.onClick}
+              className={`ui-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${accentSolidClass}`}
+            >
+              <Ic n={activationPrimaryAction.label === 'Open Evaluate' ? 'FlaskConical' : 'Wand2'} size={11} />
+              {activationPrimaryAction.label}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setOnboardingDismissed(true)}
+            className={`ui-control inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold ${m.btn} ${m.textAlt}`}
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+      <ol className="pl-split-runway-steps" aria-label="First-run milestones">
+        {activationMilestones.map((step) => (
+          <li key={step.label} data-complete={step.complete ? 'true' : 'false'} title={step.description}>
+            <span aria-hidden="true">{step.complete ? '✓' : '·'}</span> {step.label}
+            <span className="sr-only">{step.complete ? ' (done)' : ' (to do)'}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+  const promptShortcuts = contextControls && (
+    <PromptShortcuts
+      m={m} recentPrompts={recentPrompts} quickInject={quickInject}
+      loadEntry={loadEntry} copy={copy} bumpUse={bumpUse}
+      accentTextClass={accentTextClass} accentHoverTextClass={accentHoverTextClass}
+    />
+  );
+  const sourceSections = (
+    <>
+      {promptShortcuts}
 
+      {/* Split Pane keeps first-run guidance to one compact strip in the source
+          pane, so the action is reachable at every width (the Result pane is a
+          separate tab below 60rem) and it adds no scrolling. The stacked
+          layout keeps its fuller How Write works card below. */}
+      {onboardingRunway}
+
+      {draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
+      {/* ── Input ── */}
+      <div className={splitLayout ? 'pl-create-split-input' : undefined}>
+        {inputTools}
+        {promptField}
+      </div>
+
+      {sourceQuality}
     </>
   );
   const generationEstimate = <RunCostEstimate text={raw} />;
@@ -570,6 +588,7 @@ export default function CreateEditorPane({
           enhanceShortcutLabel={`${primaryModKey}+Enter`}
           runCasesLocked={runCasesLocked}
           groupSecondary={splitLayout}
+          secondaryOnly={boxed}
           generationInDialog={desktopSplit}
           generationDetails={desktopSplit ? generationEstimate : null}
           extraActions={desktopSplit ? copyAs : null}
@@ -582,8 +601,8 @@ export default function CreateEditorPane({
         />
 
         {!desktopSplit && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <HostedQuotaBadge m={m} colorMode={colorMode} onOpenSettings={openOptions} />
-          {generationEstimate}
+          {!boxed && <HostedQuotaBadge m={m} colorMode={colorMode} onOpenSettings={openOptions} />}
+          {!boxed && generationEstimate}
           {copyAs}
         </div>}
 
@@ -1031,6 +1050,35 @@ export default function CreateEditorPane({
     </>
   );
 
+  const boxProps = {
+    field: promptField, loading, hasResult: Boolean(enhanced), hasInput: hasDraftInput,
+    onRefine: enhance, shortcutLabel: `${primaryModKey}+Enter`,
+    settings: {
+      mode: enhMode, onModeChange: setEnhMode, onTransform: modeId => enhance(undefined, { modeId }),
+      draftText: raw, enhancedText: enhanced, onLoadTemplate, onSaveTemplate,
+    },
+    settingsFooter: (
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <HostedQuotaBadge m={m} colorMode={colorMode} onOpenSettings={openOptions} />
+        {generationEstimate}
+      </div>
+    ),
+  };
+  if (firstScreen) {
+    return (
+      <div className={shellClass}>
+        <WriteFirstScreen
+          m={m} colorMode={colorMode} titleId="first-screen-title"
+          tools={(writeToolsOpen || mdPreview) && <>{inputTools}{copyAs}</>} quality={sourceQuality}
+          origin={draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
+          onboarding={onboardingRunway}
+          {...boxProps}
+          starters={quickInject} onUseStarter={onUseStarter}
+        />
+      </div>
+    );
+  }
+
   if (splitLayout) {
     return (
       <div className={shellClass}>
@@ -1049,8 +1097,16 @@ export default function CreateEditorPane({
           <div className="pl-create-split-grid">
             <section id="create-source-pane" data-pane="source" aria-label="Source prompt" className="pl-create-split-pane">
               <div className="pl-create-split-source">
-                {sourceSections}
-                {actionRow}
+                {boxed ? (
+                  <>
+                    {onboardingRunway}
+                    {draftFollowUpOrigin && <FollowUpOrigin origin={draftFollowUpOrigin} library={lib.library} onOpenParent={onOpenFollowUpParent} m={m} />}
+                    <WriteBox m={m} {...boxProps} tools={inputTools} settingsOpen={boxSettingsOpen} onSettingsOpenChange={setBoxSettingsOpen} />
+                    {sourceQuality}
+                    {actionRow}
+                    {promptShortcuts}
+                  </>
+                ) : <>{sourceSections}{actionRow}</>}
               </div>
             </section>
             <section id="create-result-pane" data-pane="result" aria-label="Enhanced result" className="pl-create-split-pane">

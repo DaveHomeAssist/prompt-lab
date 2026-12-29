@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
+import { openGenerationSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Fixture teardown has its own budget even when an acceptance action times out.
 const test = base.extend({
@@ -107,21 +108,25 @@ for (const width of [375, 1440]) {
       qaSession.sessionId = sessionId;
       expect(sessionId).toMatch(/^sess_/);
       const editingContext = page.getByRole('region', { name: 'Editing context' });
-      await expect(editingContext).toContainText('New unsaved prompt');
+      await expect(page.getByTestId('first-screen')).toBeVisible();
+      await expect(editingContext).toHaveCount(0);
       phase('verify restored generation defaults');
-      await expect(page.getByRole('radio', { name: 'Expanded' })).toBeChecked();
-      await expect(page.getByRole('radiogroup', { name: 'Preferred primary candidate' }).getByRole('radio')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
+      const settings = await openGenerationSettings(page);
+      const style = settings.getByRole('combobox', { name: 'Rewrite style', exact: true });
+      await expect(style.locator('option:checked')).toHaveText('Expanded');
+      await expect(style.locator('option')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
       await expect(page.getByRole('radio', { name: 'Image' })).toBeVisible();
       await expect(page.getByRole('radio', { name: 'Code' })).toBeVisible();
-      const generationOptions = page.locator('details').filter({ hasText: 'Generation options' });
+      const generationOptions = settings.getByTestId('more-generation-settings').locator('details').filter({ hasText: 'Generation options' });
       await generationOptions.locator('summary').click();
       await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).toBeChecked();
       // The removed control was "Format source as JSON" inside this panel.
-      // Copy as… is a separate Free control in the Write action row. Its
+      // Copy as… is a separate Free control outside these settings. Its
       // accessible name includes "JSON messages", so a page-wide /JSON/i
       // button query matches that control. Keep this check inside the panel.
       await expect(generationOptions.getByRole('button', { name: /JSON/i })).toHaveCount(0);
       await generationOptions.locator('summary').click();
+      await page.getByTestId('generation-settings-toggle').click();
       phase('load and save starter');
       await page.getByRole('button', { name: 'Load Starter Draft', exact: true }).click();
       await expect(page.getByTestId('prompt-input')).not.toHaveValue('');

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fixtureTextFor } from '../../../tests/enhance-followup-matrix.mjs';
+import { openSettings } from './write-screen.js';
 
 // Debug and polish pass (Dec 8, 2026): regressions found walking the hosted
 // app at 375px and 1440px as a fresh user and with a few saved prompts.
@@ -68,7 +69,7 @@ test('Library rail labels fit the 12rem rail at 1440px', async ({ page }) => {
 
 test('Settings fits on one screen in two columns at 1440px and stays one column at 375px', async ({ page }) => {
   await open(page, { width: 1440, height: 900 });
-  await page.getByRole('button', { name: /settings/i }).first().click();
+  await openSettings(page);
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('App font')).toBeVisible();

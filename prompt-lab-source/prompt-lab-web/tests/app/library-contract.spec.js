@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { openSettings } from './write-screen.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../contracts/promptlab-library-v2.json', import.meta.url), 'utf8'));
 const appVersion = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version;
@@ -78,7 +79,7 @@ test('hosted web imports the library contract, reloads it, and exports the same 
   await page.reload();
   await expectStored();
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(page);
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export Library', exact: true }).click();
   const download = await downloadPromise;

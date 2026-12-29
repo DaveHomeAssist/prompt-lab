@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FLAGSHIP_MODELS } from '../../../prompt-lab-extension/extension/lib/modelDefaults.js';
+import { chooseMore } from './write-screen.js';
 
 const hostedResponse = {
   content: [{
@@ -226,11 +227,7 @@ test('Reset Draft requires confirmation and restores the cleared desktop draft',
   const promptInput = page.getByTestId('prompt-input');
   await promptInput.fill('Keep this draft until I explicitly reset it.');
 
-  const resetDraft = async () => {
-    const button = page.getByRole('button', { name: 'Reset Draft' });
-    if (!(await button.isVisible())) await page.getByTestId('editor-more-actions').locator('summary').click();
-    await button.click();
-  };
+  const resetDraft = () => chooseMore(page, 'Reset Draft');
 
   await resetDraft();
   const dialog = page.getByRole('dialog', { name: 'Reset this draft?' });

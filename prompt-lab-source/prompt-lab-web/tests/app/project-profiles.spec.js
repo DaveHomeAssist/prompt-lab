@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { switchTheme } from './theme-toggle.js';
+import { chooseMore } from './write-screen.js';
 
 const INSTRUCTIONS = 'Use field-note terms and do not invent a location.';
 
@@ -10,7 +11,8 @@ test('picking a project profile shows the preamble in the send preview and leave
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
   await page.goto('/app/');
 
-  await page.getByTestId('project-profile-chip').click();
+  // With no profile chosen, the picker opens from More.
+  await chooseMore(page, /^Project profile/);
   await page.getByRole('button', { name: 'Manage profiles' }).click();
   const dialog = page.getByRole('dialog', { name: 'Project profiles' });
   await expect(dialog).toBeVisible();

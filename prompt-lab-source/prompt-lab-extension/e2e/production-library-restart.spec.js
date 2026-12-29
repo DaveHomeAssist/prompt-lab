@@ -6,6 +6,7 @@ import { chromium, expect, test } from '@playwright/test';
 import { createClerkClient } from '@clerk/backend';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace } from './production-export.mjs';
+import { openSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 async function showLibraryDrawer(page) {
   const toggle = page.getByRole('button', { name: 'Show Library drawer', exact: true });
@@ -121,7 +122,7 @@ for (const width of [375, 1440]) {
       await expect(page.getByRole('list', { name: 'Saved prompts' }).getByRole('listitem')).toHaveCount(12 + legacyLibraryFixture.library.length);
       expect(await snapshot(page)).toEqual(before);
       verifyLegacyLibrary((await snapshot(page)).library);
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await openSettings(page);
       const download = await downloadFreeWorkspace(page);
       if (download) {
         const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));

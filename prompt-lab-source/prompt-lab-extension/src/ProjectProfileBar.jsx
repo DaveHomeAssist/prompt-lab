@@ -212,7 +212,7 @@ function ProjectProfilesManager({ state, onClose }) {
   return dialog;
 }
 
-export default function ProjectProfileBar({ state, suggestion, onUseSuggestion }) {
+export default function ProjectProfileBar({ state, suggestion, onUseSuggestion, hideChip = false }) {
   const [query, setQuery] = useState('');
   const [layer, setLayer] = useState({ menu: null, preview: null });
   const searchRef = useRef(null);
@@ -287,6 +287,7 @@ export default function ProjectProfileBar({ state, suggestion, onUseSuggestion }
       <button
         ref={chipRef}
         type="button"
+        hidden={hideChip}
         className="pl-profile-chip"
         data-testid="project-profile-chip"
         aria-haspopup="listbox"

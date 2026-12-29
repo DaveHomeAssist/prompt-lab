@@ -7,6 +7,7 @@ import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { runLifecycle, testCredentials } from '../../scripts/stripe-test-lifecycle.mjs';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
+import { openMore, openSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 const exec = promisify(execFile);
 
@@ -166,7 +167,7 @@ test('@production isolated paid billing transitions and signed webhook replay', 
         if (name.includes('cancellation takes effect')) {
           // Reload retains the intentional six-hour entitlement cache. Exercise
           // the user's explicit refresh before asserting cancellation persists.
-          await page.getByRole('button', { name: 'Settings', exact: true }).click();
+          await openSettings(page);
           await page.getByRole('button', { name: 'Manage Billing', exact: true }).click();
           const refreshed = page.waitForResponse(response => response.url().endsWith('/api/billing/license') && response.request().postData()?.includes('validate'));
           await page.getByRole('button', { name: 'Refresh Status', exact: true }).click();
@@ -177,8 +178,8 @@ test('@production isolated paid billing transitions and signed webhook replay', 
         }
         await page.reload({ waitUntil: 'domcontentloaded' });
         await expect(page.getByRole('tab', { name: 'Library', exact: true })).toBeVisible();
-        if (evidence.plan === 'pro') await expect(page.getByText('Pro Monthly', { exact: true })).toBeVisible();
-        else await expect(page.getByTestId('billing-trigger')).toHaveText('Upgrade');
+        if (evidence.plan === 'pro') await expect((await openMore(page)).getByText('Pro Monthly', { exact: true })).toBeVisible();
+        else await expect((await openMore(page)).getByTestId('billing-trigger')).toHaveText('Plan: Free, upgrade');
         if (!name.includes('cancellation takes effect')) return;
         await expect.poll(() => deliveries.some(({ event }) => event.type === 'customer.subscription.deleted' && event.data.object.customer === monthlyCustomer), { timeout: 30_000 }).toBe(true);
         const active = deliveries.find(({ event }) => event.type === 'customer.subscription.created' && event.data.object.customer === monthlyCustomer);

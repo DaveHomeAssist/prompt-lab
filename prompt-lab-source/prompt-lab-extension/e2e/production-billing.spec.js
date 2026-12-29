@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { forbiddenRequestCategory, isProductionLicenseResponse, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
+import { openMore } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Explicit manual scope only: scheduled Library smoke must never create checkouts.
 test('@production authenticated billing creates unpaid checkout and portal sessions', async ({ page, browser }) => {
@@ -80,7 +81,7 @@ test('@production authenticated billing creates unpaid checkout and portal sessi
     expect(new URL((await portal.json()).url).origin).toBe('https://billing.stripe.com');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tab', { name: 'Library', exact: true })).toBeVisible();
-    await expect(page.getByTestId('billing-trigger')).toHaveText('Upgrade');
+    await expect((await openMore(page)).getByTestId('billing-trigger')).toHaveText('Plan: Free, upgrade');
     const after = await page.request.post(`${appUrl.origin}/api/billing/license`, { headers, data: { action: 'validate' } });
     expect(after.status()).toBe(200);
     expect(await after.json()).toMatchObject({ plan: 'free', customerId: before.customerId, subscriptionId: '' });

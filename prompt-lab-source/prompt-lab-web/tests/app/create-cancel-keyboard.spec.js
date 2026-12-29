@@ -8,6 +8,9 @@ for (const layout of ['stacked', 'split']) for (const theme of ['light', 'dark']
     await page.addInitScript(layout => {
       localStorage.setItem('pl2-create-layout', JSON.stringify(layout));
       localStorage.setItem('pl_telemetry_consent', 'denied');
+      // A saved prompt with no result yet keeps its full workspace.
+      localStorage.setItem('pl2-library', JSON.stringify([{ id: 'saved', title: 'Saved draft', original: 'Saved draft text.', enhanced: '', tags: [], versions: [] }]));
+      localStorage.setItem('pl2-session-pl2-session', JSON.stringify({ raw: 'Saved draft text.', enhanced: '', tab: 'editor', editingId: 'saved' }));
     }, layout);
     await page.route('**/api/**', route => route.fulfill({ status: 503, body: '{}' }));
     await page.goto('/app/');

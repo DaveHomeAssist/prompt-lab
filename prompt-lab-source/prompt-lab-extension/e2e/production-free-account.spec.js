@@ -6,6 +6,7 @@ import {
   readProductionFreeSmokeConfig,
   isAccountSyncRequest,
 } from './production-auth.mjs';
+import { openMore } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 const CLERK_TEARDOWN_TIMEOUT_MS = 15_000;
 
@@ -114,8 +115,8 @@ test('@production signed-in Free account matches the expected billing mode', asy
     }
 
     reportPhase('checking billing UI against the expected deployment mode');
-    const billingTrigger = page.getByTestId('billing-trigger');
-    await expect(billingTrigger).toHaveText(billingEnabled ? 'Upgrade' : 'All Features Open');
+    const billingTrigger = (await openMore(page)).getByTestId('billing-trigger');
+    await expect(billingTrigger).toHaveText(billingEnabled ? 'Plan: Free, upgrade' : 'All Features Open');
     await billingTrigger.click();
     const billingDialog = page.getByRole('dialog', {
       name: billingEnabled ? 'Unlock Prompt Lab Pro' : 'All workflow features are open',

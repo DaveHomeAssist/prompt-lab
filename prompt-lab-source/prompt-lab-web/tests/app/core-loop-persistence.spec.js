@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseMore } from './write-screen.js';
 
 // Phase 0 guardrail for docs/VIEWPORT_SHELL_OVERHAUL_PLAN.md.
 //
@@ -50,7 +51,7 @@ test('a saved prompt survives a reload', async ({ page }) => {
 
   await test.step('write and save a prompt', async () => {
     await page.getByTestId('prompt-input').fill(PROMPT_BODY);
-    await page.getByRole('button', { name: 'Save as new prompt', exact: true }).click();
+    await chooseMore(page, 'Save as new prompt');
   });
 
   const saved = await test.step('the prompt reaches local storage', async () => {

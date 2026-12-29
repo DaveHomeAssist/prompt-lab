@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
 import { downloadFreeWorkspace, isFreeFeatureGated } from './production-export.mjs';
 import { closeLibraryFilters, libraryViewButton, showLibraryFilters } from '../../prompt-lab-web/tests/app/library-toolbar.js';
+import { chooseMore, openSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 test.use({ serviceWorkers: 'block', acceptDownloads: true });
 
@@ -165,9 +166,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
       await reuseDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       expect((await storedState(page)).library.find(row => row.id === 'qa-beta').metadata.artwork.emoji).toBe('👩🏽‍💻');
       await openView(page, 'Write', viewport.width);
-      const promptsToggle = page.getByRole('button', { name: 'Prompts', exact: true });
-      if (await promptsToggle.getAttribute('aria-pressed') !== 'true') await promptsToggle.click();
       const promptPanel = page.getByRole('complementary', { name: 'Prompts beside Write' });
+      if (!(await promptPanel.isVisible())) await chooseMore(page, 'Prompts beside Write');
       await promptPanel.getByRole('searchbox', { name: 'Search prompts beside Write' }).fill('avery navigation');
       await expect(promptPanel.getByRole('button', { name: 'Open QA Alpha in Write', exact: true })).toBeVisible();
       await expect(promptPanel.getByRole('button', { name: 'Open QA Beta in Write', exact: true })).toHaveCount(0);
@@ -303,7 +303,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 
         expect(state.library.find(row => row.id === 'qa-imported-child')?.metadata.followUpOrigin).toMatchObject({ sourcePromptId: alpha.id, sourcePromptVersionId: replaced.currentVersionId, sourceRunId: 'qa-imported-run' });
       };
       verifyImported(await storedState(page));
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await openSettings(page);
       const download = await downloadFreeWorkspace(page);
       if (download) {
         const bytes = fs.readFileSync(await download.path());

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ARTIFACT_DIR } from './artifact-dir.js';
+import { chooseMore, openGenerationSettings } from './write-screen.js';
 
 // Local twin of the generation-defaults check in
 // prompt-lab-extension/e2e/production-activation.spec.js.
@@ -26,18 +27,21 @@ for (const width of [375, 1440]) {
     await page.goto('/app/');
     await expect(page.getByTestId('prompt-input')).toBeVisible();
 
+    const settings = await openGenerationSettings(page);
     await expect(page.getByRole('radio', { name: 'General' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Image' })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Code' })).toBeVisible();
-    await expect(page.getByRole('radiogroup', { name: 'API provider' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Expanded' })).toBeChecked();
-    await expect(page.getByRole('radiogroup', { name: 'Preferred primary candidate' }).getByRole('radio')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
-    const generationOptions = page.locator('details').filter({ hasText: 'Generation options' });
+    await expect(settings.getByRole('combobox', { name: 'Provider', exact: true })).toBeVisible();
+    const style = settings.getByRole('combobox', { name: 'Rewrite style', exact: true });
+    await expect(style.locator('option:checked')).toHaveText('Expanded');
+    await expect(style.locator('option')).toHaveText(['Expanded', 'Refined', 'Rebuilt']);
+    const generationOptions = settings.getByTestId('more-generation-settings').locator('details').filter({ hasText: 'Generation options' });
     await generationOptions.locator('summary').click();
     await expect(generationOptions.getByRole('checkbox', { name: /Generate alternatives/ })).toBeChecked();
     await expect(generationOptions.getByRole('button', { name: 'Shorten source' })).toBeVisible();
     await expect(generationOptions.getByRole('button', { name: /JSON/i })).toHaveCount(0);
 
+    await chooseMore(page, 'Preview and dictate');
     const copyAs = page.getByTestId('copy-as').getByRole('button');
     await expect(copyAs).toHaveAccessibleName(/JSON messages/);
     await expect(page.getByRole('button', { name: /JSON/i })).toHaveCount(1);
@@ -46,7 +50,7 @@ for (const width of [375, 1440]) {
     if (width === 1440 && fs.existsSync('/opt/cursor')) {
       fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
       await copyAs.scrollIntoViewIfNeeded();
-      await page.getByTestId('write-action-row').screenshot({
+      await page.getByTestId('first-screen').screenshot({
         path: path.join(ARTIFACT_DIR, 'generation-options-copy-as.png'),
       });
       await page.screenshot({

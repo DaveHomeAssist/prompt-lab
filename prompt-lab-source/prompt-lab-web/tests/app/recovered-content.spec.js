@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { openSettings } from './write-screen.js';
 
 const seed = JSON.parse(readFileSync(new URL('../../../prompt-lab-extension/src/data/promptlab-seed-libraries.json', import.meta.url), 'utf8'));
 const template = seed.libraries.find((pack) => pack.name === 'Prompt Engineering Meta-Toolkit')
@@ -64,7 +65,7 @@ test('optional published image pack imports through Library review without becom
   const pack = await response.json();
   expect(pack.presets).toHaveLength(34);
   await page.goto('/app/');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(page);
   await page.locator('input[type="file"]').setInputFiles({
     name: 'image-generation.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)),
   });

@@ -26,6 +26,11 @@ export default function AppHeader({
   onNewPrompt, newPromptDisabled = false,
   projectProfiles = null,
   profileSuggestion = null,
+  // Hosted web (Q-043): the bar holds the name, workspaces, New prompt and More.
+  // Everything else on the bar moves into More, once.
+  grouped = false,
+  // Write actions for More while the first screen is showing.
+  writeMenu = [],
 }) {
   const { palette, setPalette } = useThemeTokens();
   // Theme, palette, shortcuts and Report live in More so the logo, workspace
@@ -46,6 +51,19 @@ export default function AppHeader({
       document.removeEventListener('keydown', onKey);
     };
   }, [moreOpen]);
+  // The profile chip shows while a profile adds instructions to every run, or
+  // while its menu is open. When it goes, focus returns to the More item's button.
+  const showProfileChip = !grouped || Boolean(projectProfiles?.active || projectProfiles?.pickerOpen || projectProfiles?.managerOpen);
+  const profileChipShown = useRef(showProfileChip);
+  useEffect(() => {
+    if (profileChipShown.current && !showProfileChip) moreButtonRef.current?.focus();
+    profileChipShown.current = showProfileChip;
+  }, [showProfileChip]);
+  const setMoreButton = (node) => {
+    moreButtonRef.current = node;
+    // Settings opens from More here, so closing it returns focus to More.
+    if (grouped && settingsButtonRef) settingsButtonRef.current = node;
+  };
   // Publish the live header height so fixed drawers (the Library inspector at
   // <=700 px) start below it instead of under a wrapped two- or three-row header.
   const headerRef = useRef(null);
@@ -107,12 +125,12 @@ export default function AppHeader({
               <Ic n="Wand2" size={15} className="text-orange-400" />
               <span className="pl-brand-title font-bold text-sm">Prompt Lab</span>
             </div>
-            <span className={`pl-header-utility text-[10px] font-semibold uppercase tracking-[0.22em] ${m.textMuted}`}>
+            {!grouped && <span className={`pl-header-utility text-[10px] font-semibold uppercase tracking-[0.22em] ${m.textMuted}`}>
               {utilityCopy}
-            </span>
-          <span data-testid="library-count" className={`pl-header-count text-[11px] whitespace-nowrap ${m.textMuted}`}>{libraryCount} saved</span>
-          <span data-testid="header-build" title="Version, build date and revision" className={`pl-header-build font-mono text-[10px] whitespace-nowrap ${m.textMuted}`}>v{BUILD_LABEL}</span>
-          {billingUiEnabled && <span data-testid="billing-plan-chip" className={`pl-header-plan rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${billingPlan === 'pro' ? 'pl-brand-chip' : `${m.btn} ${m.textAlt}`}`}>
+            </span>}
+          {!grouped && <span data-testid="library-count" className={`pl-header-count text-[11px] whitespace-nowrap ${m.textMuted}`}>{libraryCount} saved</span>}
+          {!grouped && <span data-testid="header-build" title="Version, build date and revision" className={`pl-header-build font-mono text-[10px] whitespace-nowrap ${m.textMuted}`}>v{BUILD_LABEL}</span>}
+          {!grouped && billingUiEnabled && <span data-testid="billing-plan-chip" className={`pl-header-plan rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${billingPlan === 'pro' ? 'pl-brand-chip' : `${m.btn} ${m.textAlt}`}`}>
             {billingLabel}
           </span>}
           {billingUiEnabled && desktopPlanLink && (
@@ -126,7 +144,7 @@ export default function AppHeader({
               {DESKTOP_PLAN_LINK_TEXT}
             </a>
           )}
-          {billingUiEnabled && !desktopPlanLink && billingPlan !== 'pro' && (
+          {!grouped && billingUiEnabled && !desktopPlanLink && billingPlan !== 'pro' && (
             <button
               type="button"
               data-testid="billing-trigger"
@@ -145,6 +163,7 @@ export default function AppHeader({
         <div className="pl-header-actions ml-auto flex items-center gap-1" data-header-actions>
           {projectProfiles && (
             <ProjectProfileBar
+              hideChip={!showProfileChip}
               state={projectProfiles}
               suggestion={profileSuggestion}
               onUseSuggestion={(id) => projectProfiles.select(id)}
@@ -155,13 +174,27 @@ export default function AppHeader({
             className="pl-secondary-button pl-header-new-prompt ui-control px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-40">
             <Ic n="Plus" size={13} /> <span className="pl-new-prompt-label">New Prompt</span>
           </button>
-          <button type="button" aria-label="Command palette ⌘K" title="Command palette (⌘K)" onClick={() => { setShowCmdPalette(true); setCmdQuery(''); }} className={`pl-header-command ui-control px-2 py-1 rounded-lg ${m.btn} ${m.textAlt} text-[11px] font-mono hover:text-orange-300 transition-colors`}>⌘K</button>
-          <button ref={settingsButtonRef} type="button" aria-label="Settings" title="Settings" onClick={() => setShowSettings(true)} className={`ui-control p-1.5 rounded-lg ${m.btn} ${m.textAlt} hover:text-orange-300 transition-colors`}><Ic n="Settings" size={13} /></button>
+          {!grouped && <button type="button" aria-label="Command palette ⌘K" title="Command palette (⌘K)" onClick={() => { setShowCmdPalette(true); setCmdQuery(''); }} className={`pl-header-command ui-control px-2 py-1 rounded-lg ${m.btn} ${m.textAlt} text-[11px] font-mono hover:text-orange-300 transition-colors`}>⌘K</button>}
+          {!grouped && <button ref={settingsButtonRef} type="button" aria-label="Settings" title="Settings" onClick={() => setShowSettings(true)} className={`ui-control p-1.5 rounded-lg ${m.btn} ${m.textAlt} hover:text-orange-300 transition-colors`}><Ic n="Settings" size={13} /></button>}
           <div ref={moreRef} className="pl-header-more relative">
-            <button ref={moreButtonRef} type="button" aria-label="More actions" title="More actions" aria-expanded={moreOpen} aria-controls="pl-header-more-panel" onClick={() => setMoreOpen(open => !open)} className={`ui-control p-1.5 rounded-lg ${m.btn} ${m.textAlt} hover:text-orange-300 transition-colors`}><Ic n="MoreHorizontal" size={15} /></button>
+            <button ref={setMoreButton} type="button" aria-label="More actions" title="More actions" aria-expanded={moreOpen} aria-controls="pl-header-more-panel" onClick={() => setMoreOpen(open => !open)} className={`ui-control rounded-lg ${grouped ? 'pl-header-more-text px-3 py-1.5 text-xs font-semibold' : 'p-1.5'} ${m.btn} ${m.textAlt} hover:text-orange-300 transition-colors`}>{grouped ? 'More' : <Ic n="MoreHorizontal" size={15} />}</button>
             {moreOpen && (
               <div id="pl-header-more-panel" role="group" aria-label="More actions" className={`pl-header-more-panel ${m.modal} border rounded-xl p-1.5 shadow-2xl`}>
                 <button type="button" className={moreItemClass} onClick={runMore(() => setColorMode(p => p === 'dark' ? 'light' : 'dark'))}>{colorMode === 'dark' ? <Ic n="Sun" size={13} /> : <Ic n="Moon" size={13} />} {colorMode === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+                {grouped && <>
+                  <button type="button" className={moreItemClass} onClick={runMore(() => setShowSettings(true))}><Ic n="Settings" size={13} /> Settings</button>
+                  <button type="button" title="⌘K" className={moreItemClass} onClick={runMore(() => { setShowCmdPalette(true); setCmdQuery(''); })}><Ic n="Search" size={13} /> Command palette</button>
+                  {projectProfiles && <button type="button" className={moreItemClass} onClick={runMore(() => projectProfiles.setPickerOpen(true))}><Ic n="Folder" size={13} /> Project profile: {projectProfiles.active?.name || 'None'}</button>}
+                  {writeMenu.map(item => (
+                    <button key={item.label} type="button" className={`${moreItemClass} disabled:opacity-50`} disabled={item.disabled}
+                      aria-pressed={item.pressed} onClick={runMore(item.onClick)}><Ic n={item.icon} size={13} /> {item.label}</button>
+                  ))}
+                  {billingUiEnabled && !desktopPlanLink && (billingPlan === 'pro'
+                    ? <p className={`flex min-h-11 items-center px-3 text-sm ${m.textAlt}`}>Plan:&nbsp;<span data-testid="billing-plan-chip">{billingLabel}</span></p>
+                    : <button type="button" data-testid="billing-trigger" className={moreItemClass} onClick={runMore(() => openBilling())}>
+                      <Ic n="Zap" size={13} /> {prelaunchOpenAccess ? 'All Features Open' : <span>Plan: <span data-testid="billing-plan-chip">{billingLabel}</span>, upgrade</span>}
+                    </button>)}
+                </>}
                 <label className={`pl-palette-control flex items-center justify-between gap-2 px-3 py-1 text-sm ${m.textAlt}`}><span>Color palette</span><select aria-label="Color palette" value={palette} onChange={event => setPalette(event.target.value)}>{PALETTES.map(name => <option key={name} value={name}>{name === 'ember' ? 'Violet' : name[0].toUpperCase() + name.slice(1)}</option>)}</select></label>
                 <button type="button" aria-label="Keyboard shortcuts" className={moreItemClass} onClick={runMore(() => setShowShortcuts(true))}><Ic n="Keyboard" size={13} /> Keyboard shortcuts</button>
                 <a
@@ -177,7 +210,7 @@ export default function AppHeader({
                 <button type="button" aria-label="Report a problem" className={moreItemClass} onClick={runMore(openProblemReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
                 {menuAccountActions?.manageAccount && <button type="button" className={moreItemClass} onClick={runMore(accountActions.manageAccount)}><Ic n="User" size={13} /> Manage account</button>}
                 {menuAccountActions?.signOut && <button type="button" className={moreItemClass} onClick={runMore(accountActions.signOut)}><Ic n="LogOut" size={13} /> Sign out</button>}
-                <p data-testid="more-build" className={`border-t px-3 pb-1 pt-2 font-mono text-[11px] ${m.border} ${m.textMuted}`}>v{BUILD_LABEL}</p>
+                <p data-testid="more-build" className={`border-t px-3 pb-1 pt-2 font-mono text-[11px] ${m.border} ${m.textMuted}`}>{grouped && <><span data-testid="library-count">{libraryCount} saved</span> · </>}v{BUILD_LABEL}</p>
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
+import { chooseMore } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Accepted plan K: exercise the deployed, authenticated shell and real storage.
 test.use({ serviceWorkers: 'block' });
@@ -66,7 +67,7 @@ test('@production signed-in follow-up preserves its source and saves independent
     expect(sessionId).toMatch(/^sess_/);
     console.info('[production-follow-up] authenticated; creating synthetic parent');
     await page.getByTestId('prompt-input').fill(`${marker} original instructions`);
-    await page.getByRole('button', { name: 'Save as new prompt', exact: true }).click();
+    await chooseMore(page, 'Save as new prompt');
     await expect.poll(async () => (await library()).find(row => row.original === `${marker} original instructions`)?.currentVersionId).toBeTruthy();
     const parent = (await library()).find(row => row.original === `${marker} original instructions`);
     const source = {

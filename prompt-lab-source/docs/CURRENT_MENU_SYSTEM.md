@@ -48,17 +48,17 @@ the same five names (Write, Library, Compose, Evaluate, Scratch).
 | Control | Purpose | Route or result |
 |---|---|---|
 | Skip to workspace | Lets keyboard users jump past the header | Same screen |
-| Upgrade | Opens the Pro plans. Hidden for Pro users. Reads "All Features Open" when billing is off | Billing window |
+| Upgrade (extension) | Opens the Pro plans. Hidden for Pro users. Reads "All Features Open" when billing is off | Billing window |
 | Plan link (desktop only) | Replaces Upgrade in the desktop app | Web app |
 | Write | Write and refine a prompt | `/` |
 | Library | Find and manage saved prompts | `/library` |
 | Compose | Build a prompt from blocks | `/composer` |
 | Evaluate | Run history and Compare | `/evaluate` |
 | Scratch | Notes | `/scratch` |
-| Project profile | Choose, search, create, preview or manage profiles | Popover, then Project profiles window |
+| Project profile | On the hosted web it shows only while a profile is active. Choose, search, create, preview or manage profiles | Popover, then Project profiles window |
 | New Prompt | Starts a separate prompt. Undo restores the old one | `/` |
-| Command palette | Search actions, prompts and settings | Palette window |
-| Settings | Opens Settings | `/settings` |
+| Command palette (extension, desktop) | Search actions, prompts and settings | Palette window |
+| Settings (extension, desktop) | Opens Settings | `/settings` |
 | More actions | Opens the More menu | Menu |
 | Account button (signed in, web) | Clerk account menu | Account menu |
 
@@ -67,6 +67,9 @@ the same five names (Write, Library, Compose, Evaluate, Scratch).
 | Control | Purpose |
 |---|---|
 | Dark mode or Light mode | Switches the theme |
+| Settings, Command palette, Project profile (web) | The same tools the extension and desktop app keep in the header |
+| Plan, upgrade (web) | Shows the plan and opens the Pro plans |
+| Preview and dictate, Scratch, Prompts and Chat beside Write, Run Cases, Save as new prompt, Reset Draft (web, first screen only) | The Write tools that left the first screen. Preview and dictate also shows Copy as… |
 | Color palette | Chooses the accent colors |
 | Keyboard shortcuts | Opens the shortcut list |
 | Report a problem | Opens the report form |
@@ -75,6 +78,19 @@ the same five names (Write, Library, Compose, Evaluate, Scratch).
 ## Write
 
 Route `/`.
+
+### First screen (hosted web, Split Pane)
+
+A new prompt starts with one box and one Refine prompt button. The settings button
+in the box shows the model and mode. It opens Provider, Model, Mode and Rewrite
+style, with everything else under More settings. Five starters sit under the box and
+fill it as a new draft. The remaining tools are in the header More menu.
+
+The full workspace below appears once there is a result or an error, or when a saved
+prompt is opened. Its Source pane uses the same box. New Prompt returns to the first
+screen. The stacked layout, the extension and the desktop app do not use it.
+
+### Full workspace
 
 | Area | Controls | Purpose |
 |---|---|---|
@@ -86,7 +102,7 @@ Route `/`.
 | Generation settings | Authoring mode, New custom mode | Choose how the prompt is rewritten |
 | Authoring actions | Structure system prompt, Extract template | One step rewrites |
 | Task type | General, Image, Code | Tells the rewriter what the prompt is for |
-| Preferred primary candidate | Expanded, Refined, Rebuilt | Which version comes first |
+| Preferred primary candidate (Rewrite style on the hosted web) | Expanded, Refined, Rebuilt | Which version comes first |
 | Generation settings | Intended destination, Generation options, output budget, Generate alternatives | Finer control of a run |
 | Optional transformations | Shorten source | Trims the prompt |
 | Source prompt | Refine Prompt, Save as new prompt | The two main actions |

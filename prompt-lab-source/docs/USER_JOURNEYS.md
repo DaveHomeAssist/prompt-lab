@@ -55,7 +55,7 @@ Every row was last checked on 2026-12-26. Test paths are listed under
 | 11 | Compare models | Runs two models | Two answers beside each other | 🟨 | Needs Pro. On the web only Anthropic is hosted, so other providers need the user's own key | P11 |
 | 12 | Test a prompt against cases | Saves cases, runs them | Pass or fail per case | 🟨 | Cases save on Free. Batch runs need Pro | P12 |
 | 13 | Try it free | Runs the product before paying | Several runs, with the limit known up front | 🟨 | Free accounts get 10 hosted runs a day, counted per account, and the pricing section says so before sign up (Q-033, updated Dec 27) | P13 |
-| 14 | Use it on a phone | Opens the app on a phone | The same app, smaller | 🟨 | The app fits, but on first open at 375 by 812 Refine starts 1,475 px down. The public mobile page is a prototype (Q-037) | P14 |
+| 14 | Use it on a phone | Opens the app on a phone | The same app, smaller | 🟨 | The app fits. Since Q-043 (Dec 29) the first screen shows Refine without scrolling at 390 by 844. The public mobile page is a prototype (Q-037) | P14 |
 | 15 | Learn from the guide | Reads the guide, returns to the app | Steps that match the screen | 🟨 | The guide names old modes, models and buttons (Q-039), and Write has no Help link (Q-044) | P15 |
 | 16 | Start from a template | Presses a template's button | The chosen template opens in the app | 🟨 | The template now survives sign-in (Q-026). The page still promises "no account required", but the app asks for one (Q-034) | P16 |
 | 17 | Buy Pro while signed out | Chooses a plan, signs up, pays | Pro on the chosen plan | 🟨 | The plan now stays on screen through sign-up (Q-008). A real new account and a real payment were not tested | P17 |
