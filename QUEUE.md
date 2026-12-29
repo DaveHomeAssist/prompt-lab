@@ -230,15 +230,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` A change list since `v1.9.0`, a recommended version number, release-gate results and a list of open blockers are ready in one place. No version bump, tag, Release workflow run or store submission happens.
   - `notes:` Priority P2. Depends on Q-021. Backlog row `43c255fc8f4481a38d67ec1a9beaa19b`. Checked Dec 24: 644 commits since `v1.9.0` and every version field still says 1.9.0. Extension and desktop users only get those changes through a release. Prepared Dec 26 in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`: 673 commits, recommended 1.10.0, gates pass, blockers listed. Nothing was bumped, tagged, released or submitted. The release itself waits for Dave's go.
 
-- [ ] **Q-023** — Test ten favorite Active prompts and recommend which to approve
+- [x] **Q-023** — Test ten favorite Active prompts and recommend which to approve
   - `reconciliation_2026-12-28:` Proceed with free in-session testing and recommendations without waiting. Paid provider use needs a permitted budget; final prompt approval remains the stated product decision. Keep prompt text in Notion.
-  - `status:` `claimed`
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-29T06:35:24-05:00`
   - `lease_until:` `2026-12-29T08:35:24-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `no code change`
   - `done_when:` Each of ten favorite Active prompts from different areas has pass criteria written first and three recorded runs (normal, messy, should fail or refuse) with input, output, model, date and verdict on its own `DB | Prompts` row, plus a recommendation. Dave approves; agents do not.
-  - `notes:` Priority P2. No code. Claude runs inside the session are fine. A paid provider needs Dave's yes on provider, run count and spend limit. Keep prompt text and results in Notion only, because this repository is public.
+  - `notes:` Priority P2. No code. Claude runs inside the session are fine. A paid provider needs Dave's yes on provider, run count and spend limit. Keep prompt text and results in Notion only, because this repository is public. Done Dec 29 by `claude:cloud-thread`: ten favorite Active prompts across the five areas that favorites cover, pass criteria written before the runs, 30 recorded runs on Claude Opus 5.6, 28 pass and 2 fail. Eight are recommended for approval. Two need edits first: one failed a text contrast check in two runs, and one passed but forces a rating its inputs may not support. No prompt text was changed and nothing was marked approved. All ten records were read back. Limits: one run per case, and the same Claude wrote the criteria, ran the prompts and judged them. Dave's approval is still open.
 
 - [ ] **Q-024** — Remove the retired `mobile.promptlab.tools` domain from Vercel if it is still attached
   - `status:` `blocked`
