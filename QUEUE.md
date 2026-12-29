@@ -421,7 +421,8 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 
 - [ ] **Q-043** — Reduce the first screen to one box and one button
   - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
-  - `status:` `open`
+  - `design_2026-12-29:` A clickable design for computer (1280 by 800) and phone (390 by 844) is ready and waiting on Dave's approval. No app code has changed. Check overlap with Q-074 before the build starts.
+  - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
