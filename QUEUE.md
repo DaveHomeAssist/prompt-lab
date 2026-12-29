@@ -232,10 +232,10 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 
 - [ ] **Q-023** — Test ten favorite Active prompts and recommend which to approve
   - `reconciliation_2026-12-28:` Proceed with free in-session testing and recommendations without waiting. Paid provider use needs a permitted budget; final prompt approval remains the stated product decision. Keep prompt text in Notion.
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-29T06:35:24-05:00`
+  - `lease_until:` `2026-12-29T08:35:24-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Each of ten favorite Active prompts from different areas has pass criteria written first and three recorded runs (normal, messy, should fail or refuse) with input, output, model, date and verdict on its own `DB | Prompts` row, plus a recommendation. Dave approves; agents do not.
   - `notes:` Priority P2. No code. Claude runs inside the session are fine. A paid provider needs Dave's yes on provider, run count and spend limit. Keep prompt text and results in Notion only, because this repository is public.
