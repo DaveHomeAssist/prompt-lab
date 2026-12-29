@@ -117,11 +117,14 @@ for (const width of [1440, 375]) {
     await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => { const req = indexedDB.open('prompt_lab_local', 4); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
       const tx = db.transaction('test_cases', 'readwrite');
-      for (let i = 1; i <= 3; i += 1) tx.objectStore('test_cases').put({ id: `case-${i}`, promptId: 'prior', title: `Case ${i}`, input: `Summarize synthetic fixture ${i}`, expectedTraits: [], expectedExclusions: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      // listTestCases runs newest updatedAt first. Stamp Case 1 newest so the
+      // first request is fixture 1 even when the seed loop crosses a millisecond.
+      for (let i = 1; i <= 3; i += 1) tx.objectStore('test_cases').put({ id: `case-${i}`, promptId: 'prior', title: `Case ${i}`, input: `Summarize synthetic fixture ${i}`, expectedTraits: [], expectedExclusions: [], createdAt: `2026-01-01T00:00:0${4 - i}.000Z`, updatedAt: `2026-01-01T00:00:0${4 - i}.000Z` });
       await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
       db.close();
       window.dispatchEvent(new CustomEvent('pl:records-changed'));
     });
+    await expect(page.getByText('3 test cases', { exact: true })).toBeVisible();
     const menu = page.getByTestId('editor-more-actions');
     if (await menu.isVisible()) await menu.locator('summary').click();
     const run = page.getByRole('button', { name: 'Run Cases', exact: true });

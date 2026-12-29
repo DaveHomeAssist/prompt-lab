@@ -714,6 +714,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Both features pass the section 7 checks on current `main` with Node 22, land after `v1.10.0` is published, and are confirmed on the live app.
   - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. Product code is held until Q-073 is published.
 
+- [ ] **Q-076** — Stop the Run Cases browser test from assuming fixture 1 is always first
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:cloud`
+  - `claimed_at:` `2026-12-29T08:10:00-05:00`
+  - `lease_until:` `2026-12-29T10:10:00-05:00`
+  - `branch_or_pr:` `cursor/fix-batch-case-order-flake-f5bc`
+  - `done_when:` Landing CI's 1440px test `batch cancellation remains reachable after navigation` passes because the seed gives Case 1 the newest `updatedAt`, matching `listTestCases` order, and the saved-prompt assertion stays in place.
+  - `notes:` Main went red on `eebfba45` after Q-075. The test stamps each case with `new Date()`, and Run Cases follows newest-first order, so a millisecond boundary makes fixture 2 or 3 the first request.
+
 - [x] **Q-075** — Make Run Cases say what it does, then run the saved prompt
   - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
