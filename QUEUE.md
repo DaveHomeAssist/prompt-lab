@@ -77,15 +77,15 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `done_when:` Confirmed whether working sync runs in Duncan's installed app vs. Sync Test app, and cutover completed if approved.
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation. Read-only check on Dec 26, approved by Dave: the installed app (1.9.0, build d42e4e3) has no sync built in. Only the Sync Test app does, and neither app's saved data shows a completed sync. Unchecked: whether sync works after sign in there, and whether the server holds any prompts. No cutover is approved.
 
-- [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
+- [x] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
   - `reconciliation_2026-12-28:` Proceed with non-destructive reconciliation and current issue evidence. Leave the B row in place; its disposal does not block other work. Health stays accurate; Q-046 is an independent condition for Green.
-  - `status:` `open`
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Non-destructively reconcile the hub and backlog using current evidence; keep health accurate and report the B row disposal and Q-046 as separate outstanding decisions.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Left: the B row and Q-046.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Closed Dec 29: the reconciliation is complete. Two separate decisions stay outstanding and do not belong to this task: trashing the empty B row, and Q-046, which keeps hub Health at Yellow.
 
 ### Phase 3 — Paid path
 
