@@ -31,4 +31,8 @@ describe('packaged options.html assets', () => {
     });
     expect(missing).toEqual([]);
   });
+
+  it('keeps the right-click menu checkbox from inheriting the full-width field style', () => {
+    expect(html).toMatch(/\.check-row input \{[^}]*width: auto;[^}]*flex: none;/);
+  });
 });
