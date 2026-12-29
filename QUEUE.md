@@ -85,7 +85,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Non-destructively reconcile the hub and backlog using current evidence; keep health accurate and report the B row disposal and Q-046 as separate outstanding decisions.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. Left: the hub release line after 1.10.0, the B row, and Q-046.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Left: the B row and Q-046.
 
 ### Phase 3 — Paid path
 
@@ -695,14 +695,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The confirmation names every category the delete removes, and a test compares it with the SQL function and the sync payload.
   - `notes:` The wording landed in `f5d5ceb7`. This adds the test that fails if the delete, the payload and the wording drift apart. No product code changed and no real delete was run.
 
-- [ ] **Q-073** — Release 1.10.0 for the extension and desktop app
-  - `status:` `claimed`
+- [x] **Q-073** — Release 1.10.0 for the extension and desktop app
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-29T06:36:00-05:00`
   - `lease_until:` `2026-12-29T10:36:00-05:00`
   - `branch_or_pr:` direct to `main`
   - `done_when:` `v1.10.0` is published with installers for macOS, Windows and Linux whose hashes were checked, and the Chrome Web Store package is ready for Dave to upload.
   - `notes:` Dave chose "Release 1.10.0" on Dec 29, knowing the installers are unsigned. Steps are in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`. Dave uploads the store package.
+  - `result:` Published Dec 29 from `42f9e569` by release run 52520008551, not a prerelease. The dmg, exe, msi, deb and AppImage were downloaded and their SHA-256 values match the ones GitHub lists. They were not opened on real Mac or Windows machines. The store package from the same commit is ready for Dave to upload.
 
 - [ ] **Q-074** — Land the Chat context choices and the desktop Enhance layout for small windows
   - `status:` `claimed`
