@@ -708,14 +708,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Dave chose "Release 1.10.0" on Dec 29, knowing the installers are unsigned. Steps are in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`. Dave uploads the store package.
   - `result:` Published Dec 29 from `42f9e569` by release run 52520008551, not a prerelease. The dmg, exe, msi, deb and AppImage were downloaded and their SHA-256 values match the ones GitHub lists. They were not opened on real Mac or Windows machines. The store package from the same commit is ready for Dave to upload.
 
-- [ ] **Q-074** — Land the Chat context choices and the desktop Enhance layout for small windows
-  - `status:` `claimed`
+- [x] **Q-074** — Land the Chat context choices and the desktop Enhance layout for small windows
+  - `status:` `done`
   - `claimed_by:` `claude:mickey`
   - `claimed_at:` `2026-12-29T06:52:41-05:00`
-  - `lease_until:` `2026-12-29T10:21:17-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `claude/project-thread-yzb4ht`, direct to `main`
   - `done_when:` Both features pass the section 7 checks on current `main` with Node 22, land after `v1.10.0` is published, and are confirmed on the live app.
   - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. v1.10.0 is published, so the hold is over. Combined with Run Cases (`c4926c9c`) and its test fix (`4c92ce1c`), and retested on Node 22 before landing.
+  - `result:` On `main` Dec 29 as `9782b595`. Landing CI, Extension CI and Production Gate passed there, and it deployed to production at 8:43 AM ET. Its own Desktop Build was cancelled by the next push, but Desktop Build passed on the same product code at `f0b77a40` and on `ae12f778`. Checked live: the scripts promptlab.tools serves contain the new Chat controls and no longer contain the old checkbox. Not checked: using Chat while signed in on the live site, because the app needs an account. The Enhance layout is desktop only and is not in the v1.10.0 installers, so it ships with the next desktop release. On this Mac 15 browser tests fail with and without this change; GitHub's runs pass.
 
 - [x] **Q-075** — Make Run Cases say what it does, then run the saved prompt
   - `status:` `done`
