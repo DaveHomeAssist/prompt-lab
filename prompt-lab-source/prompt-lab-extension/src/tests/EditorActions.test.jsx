@@ -33,6 +33,11 @@ describe('EditorActions', () => {
     expect(screen.getByLabelText('Intended destination')).toBeDisabled();
     expect(screen.getByLabelText('API model')).toBeDisabled();
   });
+  it('says that Run Cases checks the saved prompt answers', () => {
+    render(<EditorActions {...baseProps} />);
+    expect(screen.getByTitle(/case input/).title).toBe('Runs the saved prompt on each case input and checks the answer.');
+  });
+
   it('uses independent clean labels and shared ember/gold action styling', () => {
     render(<EditorActions {...baseProps} />);
     expect(screen.getByRole('radio', { name: 'General' })).toHaveAttribute('aria-checked', 'true');
@@ -47,19 +52,19 @@ describe('EditorActions', () => {
     expect(screen.getByRole('option', { name: 'ChatGPT' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: '⚖️ Balanced' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /refine prompt cmd\+enter/i })).toHaveClass('pl-primary-button');
-    expect(screen.getByRole('button', { name: /test enhancer/i })).toHaveClass('border', 'border-amber-400/35', 'bg-amber-500/15', 'text-amber-100');
+    expect(screen.getByRole('button', { name: /run cases/i })).toHaveClass('border', 'border-amber-400/35', 'bg-amber-500/15', 'text-amber-100');
   });
   it('keeps the locked Pro action inside the warm shared accent system', () => {
     render(<EditorActions {...baseProps} runCasesLocked />);
-    expect(screen.getByRole('button', { name: /test enhancer pro/i })).toHaveClass('border', 'border-orange-400/35', 'bg-orange-500/12', 'text-orange-100');
+    expect(screen.getByRole('button', { name: /run cases pro/i })).toHaveClass('border', 'border-orange-400/35', 'bg-orange-500/12', 'text-orange-100');
     const badge = screen.getByTestId('pro-badge');
     expect(badge).toHaveClass('bg-orange-500/20', 'text-orange-50');
     expect(badge).toHaveTextContent('Pro');
-    expect(screen.getByRole('button', { name: 'Test Enhancer Pro feature' })).toContainElement(badge);
+    expect(screen.getByRole('button', { name: 'Run Cases Pro feature' })).toContainElement(badge);
   });
   it('shows no Pro badge when batch runs are available', () => {
     render(<EditorActions {...baseProps} />);
-    expect(screen.getByRole('button', { name: 'Test Enhancer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run Cases' })).toBeInTheDocument();
     expect(screen.queryByTestId('pro-badge')).not.toBeInTheDocument();
   });
   it('persists independent task, target, strategy and budget choices', () => {
@@ -107,7 +112,7 @@ describe('EditorActions', () => {
     const more = screen.getByTestId('editor-more-actions');
     expect(screen.queryByRole('button', { name: 'Save as new prompt' })).toBeNull();
     expect(screen.getByTestId('refine-action')).toHaveTextContent('Refine again Cmd+Enter');
-    expect(more).toContainElement(screen.getByRole('button', { name: 'Test Enhancer' }));
+    expect(more).toContainElement(screen.getByRole('button', { name: 'Run Cases' }));
     expect(screen.queryByRole('button', { name: /New prompt/ })).not.toBeInTheDocument();
     more.open = true;
     fireEvent.click(screen.getByRole('button', { name: /Reset Draft/ }));
@@ -119,7 +124,7 @@ describe('EditorActions', () => {
     render(<EditorActions {...baseProps} groupSecondary />);
     const more = screen.getByTestId('editor-more-actions');
     more.open = true;
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Test Enhancer' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Run Cases' }), { key: 'Escape' });
     expect(more.open).toBe(false);
   });
 

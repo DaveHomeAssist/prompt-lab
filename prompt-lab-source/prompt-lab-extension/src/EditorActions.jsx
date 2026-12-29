@@ -40,8 +40,8 @@ export default function EditorActions({
   const generationDialog = useRef(null);
   const generationTitle = useId();
   const batchLabel = batchProgress?.active
-    ? `Test Enhancer ${Math.min(batchProgress.completed, batchProgress.total)}/${batchProgress.total}`
-    : 'Test Enhancer';
+    ? `Run Cases ${Math.min(batchProgress.completed, batchProgress.total)}/${batchProgress.total}`
+    : 'Run Cases';
   const refineButtonClass = 'pl-primary-button ui-control min-w-[10rem] flex-[999_1_15rem] px-3 py-2 text-sm';
   const refineLabel = groupSecondary && hasResult ? 'Refine again' : 'Refine Prompt';
   const runCasesButtonClass = runCasesLocked
@@ -66,7 +66,7 @@ export default function EditorActions({
       disabled={loading || runningCases || testCaseCount === 0}
       aria-busy={runningCases}
       aria-label={runCasesLocked ? `${batchLabel} Pro feature` : batchLabel}
-      title={runCasesLocked ? 'Batch runs are part of Prompt Lab Pro.' : 'Test how the enhancer rewrites case inputs, not the downstream answers.'}
+      title={runCasesLocked ? 'Batch runs are part of Prompt Lab Pro.' : 'Runs the saved prompt on each case input and checks the answer.'}
       className={`ui-control min-w-[8rem] flex-[0_1_9rem] flex items-center justify-center gap-1 px-3 rounded-lg py-2 text-xs font-semibold transition-colors ${runCasesButtonClass}`}
     >
       {runningCases

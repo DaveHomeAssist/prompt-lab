@@ -85,7 +85,7 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Non-destructively reconcile the hub and backlog using current evidence; keep health accurate and report the B row disposal and Q-046 as separate outstanding decisions.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Left: the B row and Q-046.
 
 ### Phase 3 — Paid path
 
@@ -247,7 +247,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The Vercel project's domain list is read before and after, `mobile.promptlab.tools` is not on it, `https://promptlab.tools/mobile/` still loads, and the backlog row is closed.
-  - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access. Checked Dec 26 by `claude:cloud-thread`: `https://promptlab.tools/mobile/` returns 200. The connected Vercel tools have no domain list and this environment blocks `vercel.com` and `mobile.promptlab.tools`, so the attachment is unread. Left: in Vercel, project `prompt-lab`, Settings, Domains, remove `mobile.promptlab.tools` if it is listed.
+  - `notes:` Priority P3. Backlog row `f1711de6c89d4a9faf68b9ce6c919a06`. The code side was retired in PR 299 and `ARCHITECTURE.md` L99 records it. Needs Vercel project access. Checked Dec 26 by `claude:cloud-thread`: `https://promptlab.tools/mobile/` returns 200. The connected Vercel tools have no domain list and this environment blocks `vercel.com` and `mobile.promptlab.tools`, so the attachment is unread. Left: in Vercel, project `prompt-lab`, Settings, Domains, remove `mobile.promptlab.tools` if it is listed. Checked Dec 29 by `claude:cloud-thread`: the Vercel connector still has no domain list or remove tool, and the reachable browser is not signed in to Vercel. Same step left.
 
 - [x] **Q-025** — Make desktop app screens scroll again
   - `status:` `done`
@@ -370,15 +370,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` `/mobile/` is either clearly labelled as sample data or absent from the sitemap, matching Dave's choice, and the page still loads.
   - `notes:` Priority P2. Needs Dave: choose which. The page shows seeded prompts with invented usage counts from `mobile/mobileState.js`. User journey audit, Dec 24, approved for the queue by Dave. Dave decided Dec 26: remove it from the sitemap; the page still loads. Done Dec 26: all five `/mobile/` addresses are out of the sitemap and the pages still load.
 
-- [ ] **Q-038** — Link the desktop installers from the site
+- [x] **Q-038** — Link the desktop installers from the site
   - `reconciliation_2026-12-28:` No generic wording approval for accurate routine installer copy. Verify the actual published release and Q-025 first; do not claim installers exist or work before verification. Public UI and release rules remain in force.
-  - `status:` `open`
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` The landing links working installers for each supported system from a verified release containing Q-025, using accurate wording and complying with current public UI and release rules.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P2. Needs Dave: approve the wording. Depends on Q-022 and Q-025. The landing page says no packaged installer is advertised, while release `v1.9.0` has them. User journey audit, Dec 24, approved for the queue by Dave. Done Dec 29 by `claude:cloud-thread` after `v1.10.0` was published: the Desktop card and the installer FAQ link `releases/latest`, which always resolves to a published release, and say the installers are not signed.
 
 - [x] **Q-039** — Rewrite the public guide to match the current app
   - `reconciliation_2026-12-28:` Remove the generic wording-approval wait for accurate non-legal guide maintenance. Recheck the draft against the current app and sources, verify tests and follow normal delivery. Preserve legal, release and public UI rules if affected.
@@ -695,14 +695,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The confirmation names every category the delete removes, and a test compares it with the SQL function and the sync payload.
   - `notes:` The wording landed in `f5d5ceb7`. This adds the test that fails if the delete, the payload and the wording drift apart. No product code changed and no real delete was run.
 
-- [ ] **Q-073** — Release 1.10.0 for the extension and desktop app
-  - `status:` `claimed`
+- [x] **Q-073** — Release 1.10.0 for the extension and desktop app
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2026-12-29T06:36:00-05:00`
   - `lease_until:` `2026-12-29T10:36:00-05:00`
   - `branch_or_pr:` direct to `main`
   - `done_when:` `v1.10.0` is published with installers for macOS, Windows and Linux whose hashes were checked, and the Chrome Web Store package is ready for Dave to upload.
   - `notes:` Dave chose "Release 1.10.0" on Dec 29, knowing the installers are unsigned. Steps are in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`. Dave uploads the store package.
+  - `result:` Published Dec 29 from `42f9e569` by release run 52520008551, not a prerelease. The dmg, exe, msi, deb and AppImage were downloaded and their SHA-256 values match the ones GitHub lists. They were not opened on real Mac or Windows machines. The store package from the same commit is ready for Dave to upload.
 
 - [ ] **Q-074** — Land the Chat context choices and the desktop Enhance layout for small windows
   - `status:` `claimed`
@@ -712,6 +713,16 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `branch_or_pr:` `claude/project-thread-yzb4ht`, direct to `main` after Q-073 publishes
   - `done_when:` Both features pass the section 7 checks on current `main` with Node 22, land after `v1.10.0` is published, and are confirmed on the live app.
   - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. Product code is held until Q-073 is published.
+
+- [x] **Q-075** — Make Run Cases say what it does, then run the saved prompt
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` First, the Run Cases controls say that they check the rewrite of the case input. Then a run sends the saved prompt with the case input and checks the model's answer, with failing tests first, the same sensitive data check before sending, and earlier run records still readable.
+  - `notes:` Priority P2. Backlog row `3f0255fc8f44811d8794c092ba1bb88f`, option TC-C. Start after Q-073. Today `runTestCaseJob` in `useExecutionFlow.js` sends the case input through `buildEnhancePayloadFor`, so the saved prompt is never used.
+  - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run.
 
 ## Scope and deferred items
 

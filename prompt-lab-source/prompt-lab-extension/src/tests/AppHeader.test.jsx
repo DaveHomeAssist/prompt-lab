@@ -162,7 +162,9 @@ it('marks the active workspace with aria-current inside a labelled navigation la
 
 it('shows the build in the header, and in More where the header has no room', () => {
   renderHeader();
-  expect(screen.getByTestId('header-build')).toHaveTextContent(/^v1\.7\.0-test-dev · /);
+  // The Release workflow runs this suite with its tag set, and a release has no "-dev".
+  const label = __PL_RELEASE_BUILD__ ? /^v1\.7\.0-test · / : /^v1\.7\.0-test-dev · /;
+  expect(screen.getByTestId('header-build')).toHaveTextContent(label);
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
   expect(screen.getByTestId('more-build')).toHaveTextContent(screen.getByTestId('header-build').textContent);
 });

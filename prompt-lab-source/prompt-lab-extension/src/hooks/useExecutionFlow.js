@@ -27,6 +27,7 @@ import { nextOutputBudget, responseWasTruncated } from '../../../shared/outputLi
 import useEvalRuns from './useEvalRuns.js';
 import useTestCases from './useTestCases.js';
 import { applyProfilePreamble } from '../lib/projectProfiles.js';
+import { buildTestCaseMessages, savedPromptText } from '../lib/testCasePayload.js';
 
 const nowMs = () => typeof performance !== 'undefined' && typeof performance.now === 'function'
   ? performance.now() : Date.now();
@@ -237,8 +238,21 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
     const inputText = ensureString(testCase?.input);
     const pendingRoute = resolveEnhanceRoute();
     const route = pendingRoute && typeof pendingRoute.then === 'function' ? await pendingRoute : pendingRoute;
-    const payload = withProfile(buildEnhancePayloadFor(inputText, enhMode, {}, route));
     const startedAt = nowMs();
+    const promptText = savedPromptText(lib.library.find(entry => entry.id === testCase.promptId));
+    if (!promptText) {
+      const message = 'The saved prompt for this case was not found.';
+      await saveEvalRun({
+        promptId: testCase.promptId, promptTitle, mode: 'test-case', provider: 'unknown', model: 'unknown',
+        variantLabel: testCase.title, input: inputText, output: message, latencyMs: 0, status: 'error',
+        notes: 'Nothing was sent.', testCaseId: testCase.id,
+      }).catch(error => logWarn('save test case without a prompt', error));
+      throw normalizeError(new Error(message), 'execution');
+    }
+    const payload = withProfile(applyEnhanceRoute(
+      await buildTestCaseMessages(promptText, inputText),
+      route, resolveGenerationOptions(enhMode, generationOptions), `${promptText}\n${inputText}`,
+    ));
     const { matches } = scanSensitiveData({ payload });
     if (matches.length > 0) {
       const message = `PII gate blocked test case: ${testCase.title}`;
@@ -270,8 +284,8 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
       throw caught;
     }
     const text = extractTextFromAnthropic(data);
-    const parsed = parseEnhancedPayload(text, { modern: true, truncated: responseWasTruncated(data) });
-    const outcome = testCaseOutcome(parsed);
+    if (!text.trim()) throw normalizeError(new Error('Model returned empty content. Try again.'), 'execution');
+    const outcome = testCaseOutcome({ enhanced: text, partial: responseWasTruncated(data) });
     if (!outcome.complete) {
       await saveEvalRun({
         promptId: testCase.promptId, promptTitle, mode: 'test-case',
@@ -280,17 +294,17 @@ export default function useExecutionFlow({ ui, lib, editor, persistence, profile
         latencyMs: nowMs() - startedAt, status: 'error', notes: outcome.notes, testCaseId: testCase.id,
         requestedOutputTokens: payload.max_tokens,
       }).catch(error => logWarn('save partial test case run', error));
-      return { parsed, traitResults: outcome.traitResults };
+      return { traitResults: outcome.traitResults };
     }
     const traitResults = checkTraits(outcome.output, testCase.expectedTraits, testCase.expectedExclusions);
     await saveEvalRun({
       promptId: testCase.promptId, promptTitle, mode: 'test-case',
       provider: data?.provider || 'unknown', model: data?.model || payload.model || 'unknown',
       variantLabel: testCase.title, input: inputText, output: outcome.output,
-      latencyMs: nowMs() - startedAt, notes: parsed.notes || '', testCaseId: testCase.id,
+      latencyMs: nowMs() - startedAt, notes: 'Answer from the saved prompt.', testCaseId: testCase.id,
       traitResults, verdict: traitResults.verdict, requestedOutputTokens: payload.max_tokens,
     }).catch(error => logWarn('save test case run', error));
-    return { parsed, traitResults };
+    return { traitResults };
   };
 
   const enhance = async (overridePayload, meta) => {

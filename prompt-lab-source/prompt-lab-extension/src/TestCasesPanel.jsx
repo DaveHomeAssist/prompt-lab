@@ -56,7 +56,7 @@ export default function TestCasesPanel({
             aria-label="Test case prompt input"
             rows={4}
             className={`${m.input} border rounded-lg px-2.5 py-1.5 text-xs resize-none focus:outline-none focus:border-orange-500 ${m.text}`}
-            placeholder="Representative prompt input..."
+            placeholder="Input to give the saved prompt..."
             value={caseInput}
             onChange={(e) => setCaseInput(e.target.value)}
           />

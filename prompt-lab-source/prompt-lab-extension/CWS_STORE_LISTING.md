@@ -28,6 +28,8 @@ Prompt Lab works with Anthropic, OpenAI, Google Gemini, OpenRouter, and Ollama. 
 - Run prompt linting and quality checks while you write
 - Scan for potentially sensitive content before a prompt is sent
 - Capture the selected text, title, and URL of the current page into your draft with one click
+- Select text on a page, right-click, and choose Enhance with Prompt Lab to improve it and put the result back, or send it to your draft
+- Import prompts from CSV, TSV, text, and Markdown files with a preview
 
 ### Who it is for
 
@@ -39,7 +41,7 @@ Click the Prompt Lab toolbar icon to open the side panel. Choose a provider in S
 
 ### Privacy
 
-Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are off until you choose Allow analytics. If you allow them, the extension sends event names and a random device id to promptlab.tools. Prompt text is not included. Page capture runs only when you click Capture Page. Full policy: `https://promptlab.tools/privacy`
+Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are on by default, except in the European Economic Area, the United Kingdom and Switzerland, where they stay off until you choose Allow analytics. You can turn them off at any time in Settings. When they are on, the extension sends event names and a random device id to promptlab.tools. Prompt text is not included. Prompt Lab reads page text only when you click Capture Page or choose a Prompt Lab item in the right-click menu. Full policy: `https://promptlab.tools/privacy`
 
 Prompt Lab also has a hosted web app at `https://promptlab.tools/app/`.
 
@@ -58,6 +60,7 @@ no longer selectable; `Workflow & Planning` is the alternative.
 - Prompt composer for building larger prompts from reusable parts
 - Prompt linting and sensitive-data scanning before send
 - One-click page capture (selection, title, URL) into the draft
+- Right-click Enhance for text selected on a page
 
 ## 5. Permissions Explanation
 
@@ -66,9 +69,10 @@ reviewer text for every permission. In short:
 
 - `storage`: settings, provider keys, and app state persist locally.
 - `sidePanel`: Prompt Lab runs in Chrome's side panel.
-- `activeTab` + `scripting`: the Capture Page button reads the current tab's selection, title, and URL, only when the user clicks it.
+- `activeTab` + `scripting`: Capture Page and the right-click menu items read the current tab only when the user clicks them.
+- `contextMenus`: adds Enhance with Prompt Lab and Send to Prompt Lab to the menu for selected text.
 - Provider host access: requests go only to the AI provider the user selects, plus local Ollama.
-- `promptlab.tools`: opt-in usage analytics only (the extension build has no billing UI).
+- `promptlab.tools`: usage analytics only, on by default outside the EEA, UK and Switzerland, with a visible notice and a switch in Settings (the extension build has no billing UI).
 
 ## 6. Pricing and in-app purchases
 

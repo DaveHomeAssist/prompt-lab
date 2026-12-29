@@ -45,13 +45,18 @@ test('landing hero leads with the outcome and one primary conversion path', () =
   expectLandingNotToMatch(/Improve your first prompt/);
 });
 
-test('landing explains surfaces without promising an unverified desktop download', () => {
+test('landing links the published desktop installers and says they are unsigned', () => {
   expectLandingToMatch(/Web app/i);
   expectLandingToMatch(/recommended/i);
   expectLandingToMatch(/Desktop/i);
-  expectLandingToMatch(/build (?:information|notes)/i);
+  // releases/latest always resolves to a published release, so a version bump
+  // on main cannot point visitors at installers that do not exist yet.
+  assert.match(landingHtml, /href="https:\/\/github\.com\/DaveHomeAssist\/prompt-lab\/releases\/latest"/);
+  expectLandingToMatch(/Mac, Windows (?:and|or) Linux/);
+  expectLandingToMatch(/not signed/i);
 
-  expectLandingNotToMatch(/Download (?:the )?desktop(?: app)?/i);
+  expectLandingNotToMatch(/No packaged installer|does not claim a packaged installer/i);
+  assert.doesNotMatch(landingHtml, /releases\/download\//);
 });
 
 test('landing tells the sample, workflow, privacy, pricing, and FAQ story in order', () => {

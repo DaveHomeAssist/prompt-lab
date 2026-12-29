@@ -169,7 +169,7 @@ test('capture CWS listing screenshots and promo tile', async () => {
     await opt.goto(`chrome-extension://${extensionId}/options.html`);
     await opt.waitForTimeout(900);
     await frame(context, await opt.screenshot(), {
-      title: 'Bring your own key — no account, analytics off by default',
+      title: 'Bring your own key, no account needed',
       body: 'Connect Anthropic, OpenAI, Gemini, OpenRouter, or a local Ollama model. Keys live in your browser storage and go straight to the provider.',
     }, 'screenshot-5-providers.png');
     captured.push('screenshot-5-providers.png');

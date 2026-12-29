@@ -241,7 +241,7 @@ describe('CreateEditorPane', () => {
       expect(saves[0]).toHaveTextContent('Save as new prompt · Improved');
       expect(screen.getByTestId('refine-action')).toHaveTextContent('Refine again');
       const more = screen.getByTestId('editor-more-actions');
-      expect(more).toContainElement(screen.getByRole('button', { name: 'Test Enhancer' }));
+      expect(more).toContainElement(screen.getByRole('button', { name: 'Run Cases' }));
       expect(more).toContainElement(screen.getByRole('button', { name: /Reset Draft/ }));
     });
 

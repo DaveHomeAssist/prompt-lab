@@ -267,7 +267,7 @@ test('landing conversion controls have unique stable analytics identifiers', () 
     'landing.pricing.monthly',
     'landing.pricing.pro',
     'landing.privacy.open_policy',
-    'landing.surface.desktop_source',
+    'landing.surface.desktop_download',
     'landing.surface.web',
   ]);
 
