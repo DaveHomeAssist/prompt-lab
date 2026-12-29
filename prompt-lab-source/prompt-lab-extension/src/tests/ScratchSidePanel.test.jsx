@@ -196,8 +196,8 @@ describe('ScratchSidePanel', () => {
     fireEvent.change(editor(), { target: { value: 'Keep this note text' } });
     const writes = failWrites();
     act(() => { vi.advanceTimersByTime(600); });
-    expect(screen.getByTestId('scratch-side-save-status')).toHaveTextContent('Save failed. Your text is still here.');
-    expect(screen.getByTestId('scratch-side-save-status')).toHaveTextContent(STORAGE_FULL_MESSAGE);
+    expect(screen.getByTestId('scratch-side-save-status')).toHaveTextContent('Save failed. Your text is still here; keep typing or retry.');
+    expect(screen.getByTestId('scratch-side-storage-full')).toHaveTextContent(STORAGE_FULL_MESSAGE);
     expect(editor()).toHaveValue('Keep this note text');
     writes.mockRestore();
   });
