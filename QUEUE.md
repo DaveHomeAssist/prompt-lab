@@ -77,15 +77,15 @@ Git-backed lock flow for Grok Bots, Codex, and Claude:
   - `done_when:` Confirmed whether working sync runs in Duncan's installed app vs. Sync Test app, and cutover completed if approved.
   - `notes:` needs Dave: saved allow rule excludes installed app data on Duncan; awaiting confirmation. Read-only check on Dec 26, approved by Dave: the installed app (1.9.0, build d42e4e3) has no sync built in. Only the Sync Test app does, and neither app's saved data shows a completed sync. Unchecked: whether sync works after sign in there, and whether the server holds any prompts. No cutover is approved.
 
-- [ ] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
+- [x] **Q-007** — Reconcile Notion Canonical Hub (`31f255fc`) and Issue Backlog (`177c6bc5`)
   - `reconciliation_2026-12-28:` Proceed with non-destructive reconciliation and current issue evidence. Leave the B row in place; its disposal does not block other work. Health stays accurate; Q-046 is an independent condition for Green.
-  - `status:` `open`
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Non-destructively reconcile the hub and backlog using current evidence; keep health accurate and report the B row disposal and Q-046 as separate outstanding decisions.
-  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Left: the B row and Q-046.
+  - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Reopened Dec 24. Dave said there was no Dec 20 Notion write hold. Q-011 proved rows `3f0255fc8f4481ed9dacfe608a61e14e` and `40b255fc8f4481c3a4eaddbc51035604` fixed; close them here. Worked Dec 26: Hub Health set to Yellow, not Green, because Q-046 is a live privacy gap; the two fixed rows are Done; the rows for #393 and #400 to #402 were already Done; the #403 row stays open for Q-021. Left: Dave confirms trashing the empty "B" row, and Health goes Green after Q-046. Dec 29 by `claude:cloud-thread`: backlog rows for the smoke count bug and Q-051 closed with evidence; the Q-050, bug report, Terms, test case and mobile domain rows carry dated notes; hub lines for Skydive and Duncan closed. The hub release line was updated after 1.10.0. Closed Dec 29: the reconciliation is complete. Two separate decisions stay outstanding and do not belong to this task: trashing the empty B row, and Q-046, which keeps hub Health at Yellow.
 
 ### Phase 3 — Paid path
 
@@ -421,7 +421,8 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
 
 - [ ] **Q-043** — Reduce the first screen to one box and one button
   - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
-  - `status:` `open`
+  - `design_2026-12-29:` A clickable design for computer (1280 by 800) and phone (390 by 844) is ready and waiting on Dave's approval. No app code has changed. Check overlap with Q-074 before the build starts.
+  - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
@@ -722,7 +723,7 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `branch_or_pr:` `none`
   - `done_when:` First, the Run Cases controls say that they check the rewrite of the case input. Then a run sends the saved prompt with the case input and checks the model's answer, with failing tests first, the same sensitive data check before sending, and earlier run records still readable.
   - `notes:` Priority P2. Backlog row `3f0255fc8f44811d8794c092ba1bb88f`, option TC-C. Start after Q-073. Today `runTestCaseJob` in `useExecutionFlow.js` sends the case input through `buildEnhancePayloadFor`, so the saved prompt is never used.
-  - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run.
+  - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run. The first release attempt, `eebfba45`, was stopped by the gate: a browser test seeded three cases in the same instant and assumed their order. The test now gives them fixed times.
 
 ## Scope and deferred items
 

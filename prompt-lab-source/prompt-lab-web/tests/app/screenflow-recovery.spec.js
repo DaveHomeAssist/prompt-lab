@@ -117,7 +117,9 @@ for (const width of [1440, 375]) {
     await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => { const req = indexedDB.open('prompt_lab_local', 4); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
       const tx = db.transaction('test_cases', 'readwrite');
-      for (let i = 1; i <= 3; i += 1) tx.objectStore('test_cases').put({ id: `case-${i}`, promptId: 'prior', title: `Case ${i}`, input: `Summarize synthetic fixture ${i}`, expectedTraits: [], expectedExclusions: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      // Cases run newest first, so give each a distinct time and make case 1 the newest.
+      const at = i => new Date(Date.UTC(2026, 0, 1, 0, 0, 10 - i)).toISOString();
+      for (let i = 1; i <= 3; i += 1) tx.objectStore('test_cases').put({ id: `case-${i}`, promptId: 'prior', title: `Case ${i}`, input: `Summarize synthetic fixture ${i}`, expectedTraits: [], expectedExclusions: [], createdAt: at(i), updatedAt: at(i) });
       await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
       db.close();
       window.dispatchEvent(new CustomEvent('pl:records-changed'));
