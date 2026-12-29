@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import SettingsModal from '../modals/SettingsModal.jsx';
+import { APP_VERSION } from '../constants.js';
 
 vi.mock('../icons.jsx', () => ({ default: () => null }));
 
@@ -30,7 +31,7 @@ describe('SettingsModal two-pane Create toggle', () => {
   it('shows the installed build beside the Settings title', () => {
     renderSettings();
     expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
-    expect(screen.getByTestId('app-build')).toHaveTextContent(/^Prompt Lab v1\.9\.0/);
+    expect(screen.getByTestId('app-build')).toHaveTextContent(`Prompt Lab v${APP_VERSION}`);
   });
 
   it('is absent when the surface does not offer the two-pane workspace', () => {

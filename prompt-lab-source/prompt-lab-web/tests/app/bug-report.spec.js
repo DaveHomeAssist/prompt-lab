@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ARTIFACT_DIR } from './artifact-dir.js';
 
+const APP_VERSION = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const ARTIFACTS = ARTIFACT_DIR;
 const PROMPT = 'Draft prompt that must stay on this device.';
 const LIBRARY = 'Library item that must stay on this device.';
@@ -81,7 +82,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     await expect(dialog).not.toContainText(LIBRARY);
     await expect(dialog).not.toContainText(FAKE_KEY);
     await expect(dialog.getByText('web', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('1.9.0', { exact: true })).toBeVisible();
+    await expect(dialog.getByText(APP_VERSION, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await saveShot(page, `bug-report-dialog-${width}`, dialog);
 
