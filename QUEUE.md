@@ -419,17 +419,18 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Five interviews are recorded without personal details, and the invented users in `USER_JOURNEYS.md` are replaced or corrected from them.
   - `notes:` Priority P2. Documentation. Needs Dave: choose and contact the people. An agent can prepare the interview guide. Depends on Q-030. User journey audit, Dec 24, approved for the queue by Dave. Dec 29: the guide, who to look for and the recording form are in `prompt-lab-source/docs/INTERVIEW_GUIDE.md`. Left: Dave chooses and contacts the people.
 
-- [ ] **Q-043** — Reduce the first screen to one box and one button
+- [x] **Q-043** — Reduce the first screen to one box and one button
   - `reconciliation_2026-12-28:` Proceed with an isolated design, prototype and tests before approval. AGENTS.md still requires Dave's go for a public UI redesign; do not ship or mark live acceptance complete without it.
   - `design_2026-12-29:` A clickable design for computer (1280 by 800) and phone (390 by 844) is ready and waiting on Dave's approval. No app code has changed. Check overlap with Q-074 before the build starts.
   - `approval_2026-12-29:` Dave approved the design in chat ("execute the last discussed actions now"). Built as designed for the hosted web in Split Pane. The desktop app keeps its Q-074 layout and the extension is unchanged. Phones keep the Source and Result buttons.
-  - `status:` `claimed`
-  - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2026-12-29T13:45:00Z`
-  - `lease_until:` `2026-12-29T17:45:00Z`
-  - `branch_or_pr:` `none`
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`, `ae12f778`
   - `done_when:` The design is live after the project-required UI approval, provider, model and mode remain reachable, Refine is visible without scrolling at 390 px, and browser tests pass.
   - `notes:` Historical note; the dated reconciliation above supersedes any generic approval hold: Priority P3. Needs Dave: approve the design before the build starts. Do after Q-019. User journey audit, Dec 24, approved for the queue by Dave.
+  - `outcome:` Live on promptlab.tools since 2026-12-29 about 14:30 UTC, commit `ae12f778`. Checks on the change: 169 browser tests, 2,457 unit tests, 41 landing, 15 desktop, 395 API. production-gate passed and the live bundle carries `ae12f778`. The signed-in live page was not opened from the cloud. The live site smoke specs were updated for the new layout but not run. `e2e/five-features.spec.js` (extension, not in CI) fails at 400 and 768 px looking for Capture Page, and fails the same way on `9782b595`, so it predates this change.
 
 - [x] **Q-044** — Add an in-app Help link, then text and CSV import
   - `reconciliation_2026-12-28:` The Help link depends on an accurate published guide, not generic wording approval. Check Q-039 delivery before linking. Prepare and test without taking over another active claim.
