@@ -108,9 +108,17 @@
     font-size: 0.75rem;
   }
 
+  /* Wider system fonts, as on Linux, must wrap the label inside the button.
+     Wrapping Copy as onto a third row takes that height from the editor. */
   .pl-app-shell .pl-create-split-source .pl-editor-save-action {
-    flex: 1 1 auto;
+    flex: 1 1 6rem;
     min-width: 0;
+    padding-inline: 0.4rem;
+  }
+
+  .pl-app-shell .pl-create-split-source :is(.pl-generation-trigger, .pl-editor-save-action) {
+    padding-block: 0.25rem;
+    line-height: 1.2;
   }
 
   .pl-app-shell .pl-create-split .pl-create-split-source :is(button, summary),
