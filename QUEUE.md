@@ -710,10 +710,10 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `status:` `claimed`
   - `claimed_by:` `claude:mickey`
   - `claimed_at:` `2026-12-29T06:52:41-05:00`
-  - `lease_until:` `2026-12-29T08:52:41-05:00`
-  - `branch_or_pr:` `claude/project-thread-yzb4ht`, direct to `main` after Q-073 publishes
+  - `lease_until:` `2026-12-29T10:21:17-05:00`
+  - `branch_or_pr:` `claude/project-thread-yzb4ht`, direct to `main`
   - `done_when:` Both features pass the section 7 checks on current `main` with Node 22, land after `v1.10.0` is published, and are confirmed on the live app.
-  - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. Product code is held until Q-073 is published.
+  - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. v1.10.0 is published, so the hold is over. Combined with Run Cases (`c4926c9c`) and its test fix (`4c92ce1c`), and retested on Node 22 before landing.
 
 - [x] **Q-075** — Make Run Cases say what it does, then run the saved prompt
   - `status:` `done`
