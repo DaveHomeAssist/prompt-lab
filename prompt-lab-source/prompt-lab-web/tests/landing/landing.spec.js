@@ -376,14 +376,14 @@ test('landing controls purge poisoned attribution and store only allowlisted fun
       ],
     }));
 
-    for (const analyticsId of ['landing.privacy.open_policy', 'landing.surface.desktop_source']) {
+    for (const analyticsId of ['landing.privacy.open_policy', 'landing.surface.desktop_download']) {
       document.querySelector(`[data-analytics-id="${analyticsId}"]`)
         .addEventListener('click', (event) => event.preventDefault(), { capture: true });
     }
   });
 
   await page.locator('[data-analytics-id="landing.privacy.open_policy"]').click();
-  await page.locator('[data-analytics-id="landing.surface.desktop_source"]').click();
+  await page.locator('[data-analytics-id="landing.surface.desktop_download"]').click();
   await page.locator('#demoRun').click();
   await expect(page.locator('#demoStatus')).toHaveText('Example ready. No provider was called.');
   // Annual is the default, so switching to Monthly is the recorded change.
