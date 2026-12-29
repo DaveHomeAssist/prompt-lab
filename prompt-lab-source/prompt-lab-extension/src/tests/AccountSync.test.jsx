@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor, cleanup } from '@testing-library/react';
 import { AccountSyncBar, AccountSyncPanel, describeSyncStatus } from '../AccountSync.jsx';
@@ -9,6 +11,14 @@ import { T } from '../constants.js';
 const m = T.dark;
 const base = { enabled: true, signedIn: true, pending: 0, conflicts: 0, listConflicts: async () => [], restoreConflict: vi.fn(), syncNow: vi.fn() };
 afterEach(() => { cleanup(); window.localStorage.clear(); });
+
+// What the engine reads for upload. A new kind, state or field needs a name here and in the panel.
+const categoryNames = { active: 'prompts', trash: 'trash', collections: 'collections', folders: 'folders', loadedPacks: 'loaded packs', projectProfiles: 'project profiles' };
+function readSentCategories() {
+  window.localStorage.setItem('pl2-library', JSON.stringify([{ id: 'live', title: 'Live' }]));
+  window.localStorage.setItem('pl2-library-trash', JSON.stringify([{ id: 'gone', title: 'Gone' }]));
+  return [...readLocalItems(window.localStorage).values()].flatMap(({ kind, payload }) => (kind === 'prompt' ? [payload.state] : Object.keys(payload)));
+}
 
 describe('account sync UI', () => {
   it('renders nothing while the flag is off', () => {
@@ -38,13 +48,9 @@ describe('account sync UI', () => {
   it('names every category sync sends, and none that stays on the device', () => {
     render(<AccountSyncPanel sync={{ ...base, status: 'synced', at: Date.now() }} m={m} open onClose={() => {}} />);
     const [, synced, local] = screen.getByText(/^Synced: /).textContent.match(/^Synced: ([^.]+)\. Not synced: ([^.]+)\.$/);
-    window.localStorage.setItem('pl2-library', JSON.stringify([{ id: 'live', title: 'Live' }]));
-    window.localStorage.setItem('pl2-library-trash', JSON.stringify([{ id: 'gone', title: 'Gone' }]));
-    // What the engine reads for upload. A new kind, state or field needs a name here and in the panel.
-    const names = { active: 'prompts', trash: 'trash', collections: 'collections', folders: 'folders', loadedPacks: 'loaded packs', projectProfiles: 'project profiles' };
-    const sent = [...readLocalItems(window.localStorage).values()].flatMap(({ kind, payload }) => (kind === 'prompt' ? [payload.state] : Object.keys(payload)));
-    expect([...sent].sort()).toEqual(Object.keys(names).sort());
-    expect(synced.split(/, | and /).sort()).toEqual(sent.map((key) => names[key]).sort());
+    const sent = readSentCategories();
+    expect([...sent].sort()).toEqual(Object.keys(categoryNames).sort());
+    expect(synced.split(/, | and /).sort()).toEqual(sent.map((key) => categoryNames[key]).sort());
     expect(local.split(/, | and /).sort()).toEqual(['Scratch', 'evaluations', 'provider keys', 'runs', 'settings']);
   });
 
@@ -151,6 +157,22 @@ describe('account sync UI', () => {
     expect(deleteSyncedData.mock.calls[0]).toEqual([]);
     expect(JSON.parse(window.localStorage.getItem('pl2-library'))[0].title).toBe('Stay');
     expect(screen.getByText(/This device's Library was not changed/)).toBeTruthy();
+  });
+
+  it('names everything the delete removes before asking to confirm', () => {
+    // The last migration that defines the function is the one in force.
+    const dir = resolve(process.cwd(), '../supabase/migrations');
+    const bodies = readdirSync(dir).sort().map((file) => readFileSync(resolve(dir, file), 'utf8')
+      .match(/create or replace function public\.sync_delete_my_data\(\)[\s\S]*?\nend \$\$;/)?.[0]).filter(Boolean);
+    const removed = [...bodies.at(-1).matchAll(/delete from ([^;]+);/g)].map((match) => match[1]);
+    // Every row of the account goes, whatever its kind, so every synced category is named.
+    expect(removed).toEqual(['public.sync_items where user_id = uid', 'public.sync_conflicts where user_id = uid']);
+    const deleteSyncedData = vi.fn();
+    render(<AccountSyncPanel sync={{ ...base, status: 'synced', deleteSyncedData }} m={m} open onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my synced data' }));
+    const [, listed] = screen.getByTestId('sync-delete-confirm').textContent.match(/, including (.+?)\. /);
+    expect(listed.split(/, | and /).sort()).toEqual([...readSentCategories().map((key) => categoryNames[key]), 'conflict copies'].sort());
+    expect(deleteSyncedData).not.toHaveBeenCalled();
   });
 
   it('downloads the synced Library for the signed-in account', async () => {

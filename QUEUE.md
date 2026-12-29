@@ -684,7 +684,16 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `lease_until:` `none`
   - `branch_or_pr:` `main`
   - `done_when:` The sync panel lists every category the sync payload carries, and a test fails when the two differ.
-  - `notes:` Asked for by Dave on Dec 28. One line in `AccountSync.jsx` changed, and sync behavior did not. The delete confirmation in the same panel also leaves out project profiles; it was left alone because deletion was out of scope.
+  - `notes:` Asked for by Dave on Dec 28. One line in `AccountSync.jsx` changed, and sync behavior did not. The delete confirmation is Q-072.
+
+- [x] **Q-072** — Name everything "Delete my synced data" removes
+  - `status:` `done`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
+  - `done_when:` The confirmation names every category the delete removes, and a test compares it with the SQL function and the sync payload.
+  - `notes:` The wording landed in `f5d5ceb7`. This adds the test that fails if the delete, the payload and the wording drift apart. No product code changed and no real delete was run.
 
 ## Scope and deferred items
 
