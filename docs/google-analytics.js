@@ -138,7 +138,7 @@
       prompt.setAttribute('aria-label', 'Analytics preference');
 
       var message = document.createElement('p');
-      message.append('Usage analytics are off until you allow them. Allowing them sends event names and a random id. Prompt text is not included. ');
+      message.append('Google Analytics is off until you allow it. Allowing it sends event names and a random id. Prompt text is not included. ');
       var privacyLink = document.createElement('a');
       privacyLink.href = '/privacy.html';
       privacyLink.textContent = 'Privacy policy';
