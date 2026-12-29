@@ -2,7 +2,7 @@
 
 Native SwiftUI Prompt Lab workbench for iOS and iPadOS 17 and later.
 
-Bundle identifier: `com.davehomeassist.promptlab`. Marketing version and build number are both `1.9.0`, the shared `major.minor.patch` product version in `prompt-lab-source/package.json`.
+Bundle identifier: `com.davehomeassist.promptlab`. Marketing version and build number are both `1.10.0`, the shared `major.minor.patch` product version in `prompt-lab-source/package.json`.
 
 This remains a focused native v1 rather than a replacement for every React feature. It implements the universal native direction recorded in `prompt-lab-source/docs/DECISIONS.md` [D-011], with shared JSON contracts for enhancement and Library transfer as the compatibility boundary.
 

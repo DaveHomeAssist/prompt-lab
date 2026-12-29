@@ -2,7 +2,7 @@
 
 Status: canonical
 
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 ## Scope
 
@@ -13,10 +13,10 @@ app. The iOS marketing version and build number move with the shared version, an
 
 ## Accepted release decision
 
-- The latest published release is `v1.9.0` (2026-10-28). Dave chooses the next
+- The latest published release is `v1.10.0` (2026-12-29). Dave chooses the next
   version number and when it ships.
-- Shared source stays at `1.9.0` until that bump. Untagged builds display
-  `1.9.0-dev` plus the source revision; this is not a claim of a published
+- Shared source stays at `1.10.0` until that bump. Untagged builds display
+  `1.10.0-dev` plus the source revision; this is not a claim of a published
   tagged release.
 - A local or CI build does not become a release merely because it compiles or
   carries the next version number. A release also requires a matching source

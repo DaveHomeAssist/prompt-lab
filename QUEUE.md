@@ -695,6 +695,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` The confirmation names every category the delete removes, and a test compares it with the SQL function and the sync payload.
   - `notes:` The wording landed in `f5d5ceb7`. This adds the test that fails if the delete, the payload and the wording drift apart. No product code changed and no real delete was run.
 
+- [ ] **Q-073** — Release 1.10.0 for the extension and desktop app
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2026-12-29T06:36:00-05:00`
+  - `lease_until:` `2026-12-29T10:36:00-05:00`
+  - `branch_or_pr:` direct to `main`
+  - `done_when:` `v1.10.0` is published with installers for macOS, Windows and Linux whose hashes were checked, and the Chrome Web Store package is ready for Dave to upload.
+  - `notes:` Dave chose "Release 1.10.0" on Dec 29, knowing the installers are unsigned. Steps are in `prompt-lab-source/docs/RELEASE_PREP_2026-12-26.md`. Dave uploads the store package.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.

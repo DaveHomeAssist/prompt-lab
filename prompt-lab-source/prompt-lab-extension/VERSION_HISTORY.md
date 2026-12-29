@@ -7,12 +7,13 @@
 - Extend Node response completion and starter/import regression coverage.
 - Recover a sanitized April incident lesson and current acceptance mappings without restoring the old runtime or feedback service.
 
-## Current state (2026-12-20)
+## Current state (2026-12-29)
 
-Every distributed manifest is `1.9.0` (`npm run version:check`). `v1.9.0` is
-tagged and published as a GitHub Release with desktop installers (2026-10-28).
+Every distributed manifest is `1.10.0` (`npm run version:check`). `v1.10.0`
+(2026-12-29) follows `v1.9.0` (2026-10-28) as the GitHub Release with desktop
+installers. The installers are unsigned.
 The version-bump script, CI parity check and release tag guard described in
-`../docs/release-versioning.md` exist. Changes merged after 2026-10-28 are live
+`../docs/release-versioning.md` exist. Changes merged after 2026-12-29 are live
 on the hosted web app and ship to the extension and desktop in the next tagged
 release. `1.8.0` was a source version only; it was never tagged.
 

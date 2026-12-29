@@ -448,8 +448,8 @@ final class PromptLabTests: XCTestCase {
     func testAppIdentityAndAnthropicKeychainPath() throws {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "com.davehomeassist.promptlab")
         let info = Bundle.main.infoDictionary
-        XCTAssertEqual(info?["CFBundleShortVersionString"] as? String, "1.9.0")
-        XCTAssertEqual(info?["CFBundleVersion"] as? String, "1.9.0")
+        XCTAssertEqual(info?["CFBundleShortVersionString"] as? String, "1.10.0")
+        XCTAssertEqual(info?["CFBundleVersion"] as? String, "1.10.0")
         XCTAssertEqual(info?["CFBundleDisplayName"] as? String, "Prompt Lab")
         XCTAssertEqual(info?["ITSAppUsesNonExemptEncryption"] as? Bool, false)
         let privacyURL = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))

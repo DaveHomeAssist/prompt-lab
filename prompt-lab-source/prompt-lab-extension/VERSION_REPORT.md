@@ -1,14 +1,14 @@
 # Prompt Lab Version Report
 
-- Date: 2026-12-20
-- Shared package/source version: `1.9.0` (all distributed manifests, including the native app)
-- Latest source tag and GitHub Release: `v1.9.0` (2026-10-28, desktop installers)
-- Native app: `1.9.0`, not yet uploaded to TestFlight or the App Store
+- Date: 2026-12-29
+- Shared package/source version: `1.10.0` (all distributed manifests, including the native app)
+- Latest source tag and GitHub Release: `v1.10.0` (2026-12-29, unsigned desktop installers)
+- Native app: `1.10.0`, not yet uploaded to TestFlight or the App Store
 - Scope: shared React surfaces, React mobile prototype, native SwiftUI app, CI, and packaging
 
 ## Release state
 
-`v1.9.0` is tagged and released. The hosted web app deploys from `main` and
+`v1.10.0` is tagged and released. The hosted web app deploys from `main` and
 runs newer source; the extension and desktop get those changes in the next
 tagged release, which needs the owner's release go. The version-bump command,
 cross-surface consistency check and release tag guard in

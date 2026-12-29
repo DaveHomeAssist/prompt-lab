@@ -161,7 +161,7 @@ test('privacy matches telemetry rows, bug reports, hosted processors, and the cu
 
   assert.match(privacy, new RegExp(`Prompt Lab v${pkg.version}`));
   assert.doesNotMatch(privacy, /v1\.7\.1/);
-  assert.equal(pkg.version, '1.9.0');
+  assert.equal(pkg.version, '1.10.0');
   assert.doesNotMatch(privacy, /\bnever\b/i);
 });
 

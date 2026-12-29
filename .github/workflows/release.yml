@@ -198,7 +198,7 @@ jobs:
 
             ### Installation notes
             - **Windows:** SmartScreen may warn because the app is not code-signed. Click "More info" → "Run anyway."
-            - **macOS:** Gatekeeper may block the app. Right-click → "Open" to bypass, or allow in System Settings → Privacy & Security.
+            - **macOS:** The app is not signed or notarized, so macOS will block the first launch. Try to open it once, then choose "Open Anyway" in System Settings → Privacy & Security.
             - **Linux:** Make the AppImage executable with `chmod +x` before running.
 
             ### First launch

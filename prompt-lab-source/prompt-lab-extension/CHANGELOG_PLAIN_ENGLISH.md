@@ -1,5 +1,22 @@
 # Prompt Lab Changelog (Plain English)
 
+## Version 1.10.0 (2026-12-29)
+
+Brings two months of web app changes to the extension and desktop app.
+
+- Highlight text in another page or app, enhance it, and paste the result
+  back. Password fields are refused.
+- Chat beside Write, Scratch beside the editor, and autosave for finished
+  prompts and Library edits.
+- Project profiles, variables, versions, writing modes and a command palette.
+- Import CSV, TSV, text and Markdown files into the Library with a preview.
+- One menu name per place. Dual Pane is retired and its work moved into Write.
+- The desktop app keeps provider keys in the system keychain.
+- Desktop screens scroll to their last control, and imported collections no
+  longer disappear at startup.
+- More API key, secret and passphrase formats are hidden before sending.
+- The sections below marked unreleased or pending are part of this version.
+
 ## Send-time checks catch current keys and pasted env files (unreleased)
 
 - A prompt is checked before it is sent. Current Anthropic keys (`sk-ant-…`),

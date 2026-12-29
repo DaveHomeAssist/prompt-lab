@@ -6,7 +6,7 @@ Bundle ID: `com.davehomeassist.promptlab`
 
 Display name: Prompt Lab
 
-Marketing version and build number: `1.9.0`, the same product version as `prompt-lab-source/package.json`. `npm run version:bump` updates both `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`. App Store Connect rejects a second upload that reuses a build number, so the next archive needs a higher build.
+Marketing version and build number: `1.10.0`, the same product version as `prompt-lab-source/package.json`. `npm run version:bump` updates both `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`. App Store Connect rejects a second upload that reuses a build number, so the next archive needs a higher build.
 
 ## On the Mac
 

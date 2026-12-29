@@ -103,8 +103,8 @@ The GitHub Pages workflow still builds the generated `docs/` mirror, but product
 
 - Landing: <https://promptlab.tools/>
 - Web app: <https://promptlab.tools/app/>
-- Current shared package/source version: `1.9.0` (canonical value: `prompt-lab-source/package.json`)
-- Latest source tag and GitHub Release: [`v1.9.0`](https://github.com/DaveHomeAssist/prompt-lab/releases/tag/v1.9.0) (2026-10-28, desktop installers)
+- Current shared package/source version: `1.10.0` (canonical value: `prompt-lab-source/package.json`)
+- Latest source tag and GitHub Release: [`v1.10.0`](https://github.com/DaveHomeAssist/prompt-lab/releases/tag/v1.10.0) (2026-12-29, unsigned desktop installers)
 - The hosted web app deploys from `main`, so it runs newer source than the latest tagged release.
 
 ## License
