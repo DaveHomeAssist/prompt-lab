@@ -58,7 +58,7 @@ test('Free accounts can save test cases but batch runs open the Pro dialog', asy
   await expect(page.getByTestId('prompt-input')).toBeVisible();
   const more = page.getByTestId('editor-more-actions');
   if (await more.isVisible()) await more.locator('summary').click();
-  const runCases = page.getByRole('button', { name: 'Test Enhancer Pro feature', exact: true });
+  const runCases = page.getByRole('button', { name: 'Run Cases Pro feature', exact: true });
   await expect(runCases).toBeEnabled();
   await runCases.click();
   const gate = page.getByRole('dialog', { name: 'Batch runs is a Pro feature', exact: true });

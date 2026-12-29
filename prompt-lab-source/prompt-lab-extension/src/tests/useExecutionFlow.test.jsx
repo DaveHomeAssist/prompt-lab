@@ -58,7 +58,8 @@ vi.mock('../piiScanner.js', () => ({
   redactPayload,
 }));
 
-vi.mock('../promptUtils', () => ({
+vi.mock('../promptUtils', async (importOriginal) => ({
+  ...(await importOriginal()),
   extractTextFromAnthropic,
   parseEnhancedPayload,
   suggestTitleFromText,
@@ -114,7 +115,7 @@ function renderExecutionFlow({
   editingId = 'entry-1',
   saveTitle = 'Existing Prompt',
   recordSuiteResult = vi.fn(),
-  library = [{ id: 'entry-1', goldenResponse: { text: 'Golden baseline' } }],
+  library = [{ id: 'entry-1', original: 'Draft text', enhanced: 'Answer as a careful editor.', goldenResponse: { text: 'Golden baseline' } }],
 } = {}) {
   const notify = vi.fn();
   const setTab = vi.fn();
@@ -221,6 +222,67 @@ describe('useExecutionFlow', () => {
       text: 'Enhanced output',
     });
     scanSensitiveData.mockReturnValue({ matches: [], settings: {} });
+  });
+
+  it('runs the saved prompt on the case input and checks the answer, not a rewrite of the input', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Quarterly outage report', expectedTraits: ['bullets'], expectedExclusions: ['jargon'] }];
+    callModel.mockResolvedValue({ text: '- plain answer', provider: 'fixture', model: 'selected-model' });
+    checkTraits.mockReturnValueOnce({ passedTraits: ['bullets'], failedTraits: [], excludedHits: [], verdict: 'pass' });
+    const { result } = renderExecutionFlow({ raw: 'Unsaved edit' });
+    await act(async () => { await result.current.runAllCases(); });
+    const payload = callModel.mock.calls[0][0];
+    expect(payload.system).toBe('Answer as a careful editor.');
+    expect(payload.messages).toEqual([{ role: 'user', content: 'Quarterly outage report' }]);
+    expect(payload.responseFormat).toBeUndefined();
+    expect(parseEnhancedPayload).not.toHaveBeenCalled();
+    expect(checkTraits).toHaveBeenCalledWith('- plain answer', ['bullets'], ['jargon']);
+    expect(savedRuns[0]).toMatchObject({ mode: 'test-case', input: 'Quarterly outage report', output: '- plain answer', verdict: 'pass', notes: 'Answer from the saved prompt.' });
+  });
+
+  it('puts the case input into a saved prompt that has one variable', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Costs $& more' }];
+    const { result } = renderExecutionFlow({ library: [{ id: 'entry-1', enhanced: 'Summarize: {{report}}' }] });
+    await act(async () => { await result.current.runAllCases(); });
+    const payload = callModel.mock.calls[0][0];
+    expect(payload.system).toBeUndefined();
+    expect(payload.messages).toEqual([{ role: 'user', content: 'Summarize: Costs $& more' }]);
+  });
+
+  it('scans the saved prompt and the case input before sending, and sends nothing on a match', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Input' }];
+    scanSensitiveData.mockReturnValue({ matches: [{ type: 'API_KEY' }], settings: {} });
+    const { result } = renderExecutionFlow();
+    await act(async () => { await result.current.runAllCases(); });
+    expect(scanSensitiveData.mock.calls[0][0].payload).toMatchObject({ system: 'Answer as a careful editor.', messages: [{ content: 'Input' }] });
+    expect(callModel).not.toHaveBeenCalled();
+    expect(savedRuns[0]).toMatchObject({ status: 'blocked' });
+  });
+
+  it('records an error and sends nothing when the saved prompt is gone', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Input' }];
+    const { result } = renderExecutionFlow({ library: [] });
+    await act(async () => { await result.current.runAllCases(); });
+    expect(callModel).not.toHaveBeenCalled();
+    expect(savedRuns[0]).toMatchObject({ status: 'error', output: 'The saved prompt for this case was not found.' });
+    expect(result.current.batchProgress).toMatchObject({ completed: 1, failed: 1 });
+  });
+
+  it('counts an empty answer as a failed case, not a completed one', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Input' }];
+    callModel.mockResolvedValue({ text: '  ', provider: 'fixture', model: 'm' });
+    const { result } = renderExecutionFlow();
+    await act(async () => { await result.current.runAllCases(); });
+    expect(checkTraits).not.toHaveBeenCalled();
+    expect(result.current.batchProgress).toMatchObject({ completed: 1, failed: 1 });
+  });
+
+  it('excludes an answer cut off at the output limit from the verdict', async () => {
+    testCasesByPrompt['entry-1'] = [{ id: 'case-1', promptId: 'entry-1', title: 'Case', input: 'Input' }];
+    callModel.mockResolvedValue({ text: 'Half an ans', provider: 'anthropic', model: 'm', stop_reason: 'max_tokens' });
+    const { result } = renderExecutionFlow();
+    await act(async () => { await result.current.runAllCases(); });
+    expect(checkTraits).not.toHaveBeenCalled();
+    expect(savedRuns[0]).toMatchObject({ status: 'error', output: 'Half an ans' });
   });
 
   it('stops an active batch, ignores late success, retains earlier results and releases the run gate', async () => {

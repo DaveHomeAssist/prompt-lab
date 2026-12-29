@@ -713,14 +713,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Both features pass the section 7 checks on current `main` with Node 22, land after `v1.10.0` is published, and are confirmed on the live app.
   - `notes:` Uncommitted December work on `fix/enhance-split-native`, not on `main` before this. Product code is held until Q-073 is published.
 
-- [ ] **Q-075** — Make Run Cases say what it does, then run the saved prompt
-  - `status:` `open`
-  - `claimed_by:` `none`
+- [x] **Q-075** — Make Run Cases say what it does, then run the saved prompt
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` First, the Run Cases controls say that they check the rewrite of the case input. Then a run sends the saved prompt with the case input and checks the model's answer, with failing tests first, the same sensitive data check before sending, and earlier run records still readable.
   - `notes:` Priority P2. Backlog row `3f0255fc8f44811d8794c092ba1bb88f`, option TC-C. Start after Q-073. Today `runTestCaseJob` in `useExecutionFlow.js` sends the case input through `buildEnhancePayloadFor`, so the saved prompt is never used.
+  - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run.
 
 ## Scope and deferred items
 

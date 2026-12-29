@@ -90,7 +90,7 @@ Route `/`.
 | Generation settings | Intended destination, Generation options, output budget, Generate alternatives | Finer control of a run |
 | Optional transformations | Shorten source | Trims the prompt |
 | Source prompt | Refine Prompt, Save as new prompt | The two main actions |
-| Source prompt, More | Test Enhancer (Pro), Reset Draft, Copy as… | Less used actions |
+| Source prompt, More | Run Cases (Pro), Reset Draft, Copy as… | Less used actions |
 
 After a run, the result adds:
 

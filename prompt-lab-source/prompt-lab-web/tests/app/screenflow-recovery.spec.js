@@ -102,11 +102,13 @@ for (const width of [1440, 375]) {
     await prepare(page);
     await page.addInitScript(() => localStorage.setItem('pl2-billing', JSON.stringify({ plan: 'pro', status: 'active', lastVerifiedAt: new Date().toISOString(), lastValidatedAt: new Date().toISOString() })));
     let requests = 0;
+    let firstBody;
     let releaseSecond;
     const second = new Promise(resolve => { releaseSecond = resolve; });
     await page.route('**/api/proxy', async route => {
       if (route.request().method() !== 'POST') return route.fulfill({ json: { models: [{ id: 'claude-sonnet-4-6', label: 'Fixture model' }] } });
       requests += 1;
+      if (requests === 1) firstBody = route.request().postDataJSON();
       if (requests === 2) await second;
       await route.fulfill({ json: { model: 'claude-sonnet-4-6', content: [{ type: 'text', text: JSON.stringify({ enhanced: 'Completed fixture output', variants: [], notes: '' }) }] } }).catch(() => {});
     });
@@ -122,10 +124,16 @@ for (const width of [1440, 375]) {
     });
     const menu = page.getByTestId('editor-more-actions');
     if (await menu.isVisible()) await menu.locator('summary').click();
-    const run = page.getByRole('button', { name: 'Test Enhancer', exact: true });
+    const run = page.getByRole('button', { name: 'Run Cases', exact: true });
     await expect(run).toBeEnabled();
     await run.click();
     await expect.poll(() => requests).toBe(2);
+    // A case runs the saved prompt itself, not a rewrite of the case input.
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-library')).find(row => row.id === 'prior'));
+    const sent = JSON.stringify(firstBody);
+    expect(sent).toContain(JSON.stringify(saved.enhanced || saved.original).slice(1, -1));
+    expect(sent).toContain('Summarize synthetic fixture 1');
+    expect(sent).not.toContain('enhanced');
     await page.evaluate(() => { window.location.hash = '#/library'; });
     await expect(page.getByTestId('library-search')).toBeVisible();
     await page.getByRole('button', { name: 'Stop batch', exact: true }).click();

@@ -105,7 +105,7 @@ for (const surface of surfaces) for (const width of [400, 1180]) {
       await expect(cases).toContainText('Test Cases (1)');
       await expect(cases).toContainText('Avoid: jargon');
 
-      // Test Enhancer (batch case runs) in Create stays disabled with no cases; with this one it runs. No
+      // Run Cases (batch case runs) in Create stays disabled with no cases; with this one it runs. No
       // provider is configured here, so the batch records the case as failed; what
       // matters is that it accepted and attempted the saved case.
       await page.getByRole('button', { name: 'Open in Write' }).click();
@@ -113,7 +113,7 @@ for (const surface of surfaces) for (const width of [400, 1180]) {
       const more = page.getByTestId('editor-more-actions');
       await expect(more).toBeVisible();
       await more.locator('summary').click();
-      const runCases = more.getByRole('button', { name: 'Test Enhancer', exact: true });
+      const runCases = more.getByRole('button', { name: 'Run Cases', exact: true });
       await expect(runCases).toBeEnabled();
       await runCases.click();
       await expect(page.getByText('Batch finished: 1/1 completed, 1 failed.', { exact: true })).toBeVisible({ timeout: 20_000 });

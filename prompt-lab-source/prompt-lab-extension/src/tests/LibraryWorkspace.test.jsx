@@ -616,7 +616,7 @@ describe('LibraryWorkspace test cases', () => {
 
     renderCases({ testCasesByPrompt: { favorite: [boardCase] }, testCaseControls: makeControls() });
     openTestsTab('Favorite prompt');
-    expect(screen.getByText('Run all cases from Write: choose Open in Write, then Test Enhancer.')).toBeInTheDocument();
+    expect(screen.getByText('Run all cases from Write: choose Open in Write, then Run Cases.')).toBeInTheDocument();
     // The control it names exists in the same inspector.
     expect(screen.getByRole('button', { name: 'Open in Write' })).toBeInTheDocument();
   });
