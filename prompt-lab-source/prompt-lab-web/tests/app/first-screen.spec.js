@@ -210,6 +210,24 @@ test('cancelling the first refine returns to the box with the prompt kept', asyn
   await expect(page.getByTestId('refine-action')).toBeEnabled();
 });
 
+for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 }]) {
+  test(`saving a reused draft from the first screen goes through More at ${viewport.width}px`, async ({ page }) => {
+    await open(page, viewport);
+    const reused = 'Write a concise launch brief with three measured outcomes and a named owner.';
+    await page.getByTestId('prompt-input').fill('Synthetic draft to discard before reusing the selected run.');
+    await page.getByTestId('global-new-prompt').click();
+    await page.getByRole('dialog', { name: 'Start a new prompt?' }).getByRole('button', { name: 'Start new prompt', exact: true }).click();
+    await expect(page.getByTestId('first-screen')).toBeVisible();
+    await page.getByTestId('prompt-input').fill(reused);
+    // The first screen keeps Save in More. A page-level button is gone, which
+    // is what production-activation.spec.js used to wait on after reuse.
+    await expect(page.getByRole('button', { name: 'Save as new prompt', exact: true })).toHaveCount(0);
+    await chooseMore(page, 'Save as new prompt');
+    await expect.poll(() => page.evaluate((text) => JSON.parse(localStorage.getItem('pl2-library') || '[]').some((row) => row.original === text), reused)).toBe(true);
+    await expect(page.getByRole('region', { name: 'Editing context' })).toContainText('No unsaved changes');
+  });
+}
+
 test('New prompt returns to the first screen from the result workspace', async ({ page }) => {
   await open(page);
   await page.getByTestId('prompt-input').fill('Write a release note about the export button.');

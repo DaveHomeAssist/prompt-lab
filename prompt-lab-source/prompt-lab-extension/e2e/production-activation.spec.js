@@ -1,7 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { expect, test as base } from '@playwright/test';
 import { forbiddenRequestCategory, readProductionFreeSmokeConfig, isAccountSyncRequest } from './production-auth.mjs';
-import { openGenerationSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
+import { chooseMore, openGenerationSettings } from '../../prompt-lab-web/tests/app/write-screen.js';
 
 // Fixture teardown has its own budget even when an acceptance action times out.
 const test = base.extend({
@@ -178,7 +178,12 @@ for (const width of [375, 1440]) {
       await page.getByTestId('global-new-prompt').click();
       await page.getByRole('dialog', { name: 'Start a new prompt?' }).getByRole('button', { name: 'Start new prompt', exact: true }).click();
       await page.getByTestId('prompt-input').fill(reused);
-      await page.getByRole('button', { name: 'Save as new prompt', exact: true }).click();
+      // After New Prompt the hosted Write screen is the first screen again.
+      // Save as new prompt lives in the header More menu there, the same
+      // path production-core-loop.spec.js already uses.
+      await expect(page.getByTestId('first-screen')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save as new prompt', exact: true })).toHaveCount(0);
+      await chooseMore(page, 'Save as new prompt');
       await expect.poll(() => page.evaluate(output => JSON.parse(localStorage.getItem('pl2-library') || '[]').some(row => row.original === output), outputs[1])).toBe(true);
       await expect(editingContext).toContainText('No unsaved changes');
       phase('verify slice 2A in both hosted layouts');
