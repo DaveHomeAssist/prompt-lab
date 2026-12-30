@@ -728,6 +728,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `3f0255fc8f44811d8794c092ba1bb88f`, option TC-C. Start after Q-073. Today `runTestCaseJob` in `useExecutionFlow.js` sends the case input through `buildEnhancePayloadFor`, so the saved prompt is never used.
   - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run. The first release attempt, `eebfba45`, was stopped by the gate: a browser test seeded three cases in the same instant and assumed their order. The test now gives them fixed times.
 
+- [ ] **Q-076** — Fix Production Smoke activation save after the first-screen change
+  - `status:` `claimed`
+  - `claimed_by:` `grok:cloud-agent`
+  - `claimed_at:` `2026-12-30T13:10:00Z`
+  - `lease_until:` `2026-12-30T15:10:00Z`
+  - `branch_or_pr:` `cursor/fix-activation-smoke-save-2fb8`
+  - `done_when:` Production Smoke's activation tests save the reused draft through the header More menu at 375px and 1440px, a local first-screen test covers that path, and the change is merged with green CI.
+  - `notes:` Four scheduled Production Smoke runs failed from Dec 29 1:00 PM ET through Dec 30 7:00 AM ET. Last pass was Dec 29 7:00 AM ET on `73facaf7`. After Q-043 (`ae12f778`) the hosted first screen no longer shows a page-level Save as new prompt button. `production-activation.spec.js` still clicked that button after New Prompt. The Google Analytics banner is not on `/app/` and did not intercept the click.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
