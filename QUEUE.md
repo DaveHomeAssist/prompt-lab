@@ -737,6 +737,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Production Smoke's activation tests save the reused draft through the header More menu at 375px and 1440px, a local first-screen test covers that path, and the change is merged with green CI.
   - `notes:` Four scheduled Production Smoke runs failed from Dec 29 1:00 PM ET through Dec 30 7:00 AM ET. Last pass was Dec 29 7:00 AM ET on `73facaf7`. After Q-043 (`ae12f778`) the hosted first screen no longer shows a page-level Save as new prompt button. `production-activation.spec.js` still clicked that button after New Prompt. The Google Analytics banner is not on `/app/` and did not intercept the click.
 
+- [ ] **Q-078** — Reconcile Chrome Web Store support-report disclosure
+  - `status:` `claimed`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2026-12-31T14:53:17.846Z`
+  - `lease_until:` `2026-12-31T16:53:17.846Z`
+  - `branch_or_pr:` direct to `main`
+  - `done_when:` Listing and reviewer justification match the v1.10.0 extension's explicitly submitted bug-report request and optional attachment, without editing public privacy policy, product behavior, or store submission. Docs checks and no-send fixtures pass.
+  - `notes:` Priority P2. Q-073 desktop release is complete; actual CWS upload and submission remain Dave's. Record package evidence independently.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
