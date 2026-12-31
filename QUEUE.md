@@ -737,14 +737,16 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `done_when:` Production Smoke's activation tests save the reused draft through the header More menu at 375px and 1440px, a local first-screen test covers that path, and the change is merged with green CI.
   - `notes:` Four scheduled Production Smoke runs failed from Dec 29 1:00 PM ET through Dec 30 7:00 AM ET. Last pass was Dec 29 7:00 AM ET on `73facaf7`. After Q-043 (`ae12f778`) the hosted first screen no longer shows a page-level Save as new prompt button. `production-activation.spec.js` still clicked that button after New Prompt. The Google Analytics banner is not on `/app/` and did not intercept the click.
 
-- [ ] **Q-078** — Reconcile Chrome Web Store support-report disclosure
-  - `status:` `claimed`
+- [x] **Q-078** — Reconcile Chrome Web Store support-report disclosure
+  - `status:` `done`
   - `claimed_by:` `codex:dot`
   - `claimed_at:` `2026-12-31T14:53:17.846Z`
-  - `lease_until:` `2026-12-31T16:53:17.846Z`
+  - `lease_until:` `none`
   - `branch_or_pr:` direct to `main`
   - `done_when:` Listing and reviewer justification match the v1.10.0 extension's explicitly submitted bug-report request and optional attachment, without editing public privacy policy, product behavior, or store submission. Docs checks and no-send fixtures pass.
   - `notes:` Priority P2. Q-073 desktop release is complete; actual CWS upload and submission remain Dave's. Record package evidence independently.
+  - `result:` Dec 31: corrected the two store documents in `669260a90dd446c8d6e092626d37540ef6cbfecb`, verified Node 22.24 docs checks (30 files, 0 lint issues; 4/4 contracts) and 5/5 mocked reporter tests. Candidate Docs CI 52985660832; exact main Docs CI 52985744229, API Safety 52985744180, Version 52985744295, Extension CI 52985744136 and Production Gate 52985744150 all succeeded. Vercel commit status confirms deployment completed. Separate exact-tag v1.10.0 candidate rebuilt and saved privately (Q-073 release receipt): manifest/ZIP/personal-data scanner and 9 compiled no-send assertions passed; unpacked browser and screenshots unverified because Chromium unavailable. No privacy policy, product, store upload or report submission changed.
+
 
 ## Scope and deferred items
 
