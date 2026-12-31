@@ -41,7 +41,9 @@ Click the Prompt Lab toolbar icon to open the side panel. Choose a provider in S
 
 ### Privacy
 
-Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are on by default, except in the European Economic Area, the United Kingdom and Switzerland, where they stay off until you choose Allow analytics. You can turn them off at any time in Settings. When they are on, the extension sends event names and a random device id to promptlab.tools. Prompt text is not included. Prompt Lab reads page text only when you click Capture Page or choose a Prompt Lab item in the right-click menu. Full policy: `https://promptlab.tools/privacy`
+Your prompts, library, settings, and API keys are stored locally in your browser. Prompts go directly from your browser to the AI provider you choose. Prompt Lab has no account requirement for the extension. Usage analytics are on by default, except in the European Economic Area, the United Kingdom and Switzerland, where they stay off until you choose Allow analytics. You can turn them off at any time in Settings. When they are on, the extension sends event names and a random device id to promptlab.tools. Prompt text is not included in analytics. Prompt Lab reads page text only when you click Capture Page or choose a Prompt Lab item in the right-click menu.
+
+If you explicitly submit a bug report, the extension sends the entered summary and steps, app version, shell, browser user-agent and in-app route to Prompt Lab. A reply email is optional. The current prompt, enhanced text and open Library item are excluded unless you select the attachment option. Report fields are checked for sensitive patterns before sending; the optional reply email is preserved. Reports may be filed as GitHub issues, including that reply email if provided; if the hosted report cannot be filed, the app can offer a prefilled GitHub issue for you to submit separately. Full policy: `https://promptlab.tools/privacy`
 
 Prompt Lab also has a hosted web app at `https://promptlab.tools/app/`.
 
@@ -72,7 +74,7 @@ reviewer text for every permission. In short:
 - `activeTab` + `scripting`: Capture Page and the right-click menu items read the current tab only when the user clicks them.
 - `contextMenus`: adds Enhance with Prompt Lab and Send to Prompt Lab to the menu for selected text.
 - Provider host access: requests go only to the AI provider the user selects, plus local Ollama.
-- `promptlab.tools`: usage analytics only, on by default outside the EEA, UK and Switzerland, with a visible notice and a switch in Settings (the extension build has no billing UI).
+- `promptlab.tools`: consent-controlled usage analytics and explicitly submitted bug reports. Analytics have a visible notice and a switch in Settings; the report attachment is optional and off by default. The extension build has no billing UI.
 
 ## 6. Pricing and in-app purchases
 
