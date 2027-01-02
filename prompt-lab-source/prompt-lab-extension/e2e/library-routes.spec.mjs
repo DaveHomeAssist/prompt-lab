@@ -282,7 +282,7 @@ test('R25 inspector opens with all seven tabs and closes', async () => withPanel
   await inspect(page, 'Alpha handoff');
   await expect(page.locator('#prompt-inspector-title')).toHaveText('Alpha handoff');
   const tabs = await page.getByRole('tablist', { name: 'Prompt details' }).getByRole('tab').allTextContents();
-  expect(tabs).toEqual(['Details', 'Content', 'Variables', 'Variants', 'Notes', 'Tests', 'Version history']);
+  expect(tabs).toEqual(['Content', 'Details', 'Variables', 'Variants', 'Notes', 'Tests', 'Version history']);
   await page.getByRole('button', { name: 'Close prompt inspector' }).click();
   await expect(page.locator('#prompt-inspector-title')).toBeHidden();
 }));
@@ -377,8 +377,10 @@ test('R31 Open in Write loads the prompt and shows it stays linked', async () =>
   await page.getByRole('button', { name: 'Open in Write' }).click();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId('prompt-input')).toHaveValue('List the load-in checks.');
-  // The extension shows the compact breadcrumb; the full context bar is hosted web only.
-  await expect(page.getByText('Editing', { exact: true })).toBeVisible();
+  // The editing context bar names the saved prompt that Save will add a version to.
+  const context = page.getByRole('region', { name: 'Editing context' });
+  await expect(context.getByText('Editing saved prompt:', { exact: true })).toBeVisible();
+  await expect(context.getByText('Bravo checklist', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save new version' }).first()).toBeVisible();
 }));
 
