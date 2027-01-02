@@ -1,6 +1,7 @@
 import { noteStorageWrite } from './storageHealth.js';
 import { logWarn } from './logger.js';
 import { storageKeys } from './storage.js';
+import { FEEDBACK_NOTE_ID, mergeFeedbackText } from './feedbackEntries.js';
 import { assertScratchJournalReady, commitScratchSave } from './scratchJournal.js';
 
 export const LEGACY_SCRATCH_KEY = storageKeys.pad;
@@ -8,6 +9,10 @@ export const LEGACY_SCRATCH_META_KEY = `${storageKeys.pad}_meta`;
 export const SCRATCH_KEY = storageKeys.scratch;
 export const SCRATCH_SCHEMA_VERSION_KEY = storageKeys.scratchSchemaVersion;
 export const SCRATCH_SCHEMA_VERSION = '4';
+
+// Sent on window after something other than a Scratch editor saves notes in
+// this tab. Other tabs hear about it through the browser's storage event.
+export const SCRATCH_CHANGED_EVENT = 'promptlab:scratch-changed';
 
 export const DEFAULT_SCRATCH_ID = 'default';
 export const DEFAULT_SCRATCH_NAME = 'Scratchpad';
@@ -210,7 +215,10 @@ export function migrateScratchStorage(storage = localStorage, now = Date.now()) 
   }
 }
 
-export function mergeScratchPayloads(local, stored, { preferLocalIds = [], removedIds = [] } = {}) {
+// `base` is the state the caller last read or saved. With it, entries appended
+// to the feedback note since then are added to the caller's text, so an open
+// editor cannot drop them.
+export function mergeScratchPayloads(local, stored, { preferLocalIds = [], removedIds = [], base = null } = {}) {
   const preferred = new Set(preferLocalIds);
   const removed = new Set(removedIds);
   const tombstones = { ...(stored.tombstones || {}), ...(local.tombstones || {}) };
@@ -223,7 +231,16 @@ export function mergeScratchPayloads(local, stored, { preferLocalIds = [], remov
   local.pads.forEach((pad) => {
     const external = byId.get(pad.id);
     if (!external || preferred.has(pad.id) || pad.updatedAt >= external.updatedAt) {
-      byId.set(pad.id, pad);
+      byId.set(pad.id, base && external && pad.id === FEEDBACK_NOTE_ID
+        ? {
+          ...pad,
+          content: mergeFeedbackText({
+            base: base.pads.find(({ id }) => id === pad.id)?.content,
+            local: pad.content,
+            external: external.content,
+          }),
+        }
+        : pad);
     }
   });
 
@@ -246,6 +263,7 @@ export function persistScratchState(nextState, {
   lastKnownRevision = 0,
   preferLocalIds = [],
   removedIds = [],
+  base = null,
 } = {}) {
   try {
     if (storage === globalThis.localStorage) assertScratchJournalReady();
@@ -253,7 +271,7 @@ export function persistScratchState(nextState, {
     if (!normalized) throw new Error('Scratch state must contain at least one note');
     const stored = readScratchPayload(storage);
     const candidate = stored && stored.revision !== lastKnownRevision
-      ? mergeScratchPayloads(normalized, stored, { preferLocalIds, removedIds })
+      ? mergeScratchPayloads(normalized, stored, { preferLocalIds, removedIds, base })
       : mergeScratchPayloads(normalized, normalized, { preferLocalIds, removedIds });
     const payload = {
       ...candidate,

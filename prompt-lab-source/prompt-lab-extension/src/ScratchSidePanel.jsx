@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Ic from './icons';
 import ScratchNoteRow from './ScratchNoteRow.jsx';
 import DictationControl from './DictationControl.jsx';
 import useScratchDurability from './hooks/useScratchDurability.js';
 import { getScratchDurability, startScratchJournal } from './lib/scratchJournal.js';
+import { FEEDBACK_NOTE_ID, mergeFeedbackText } from './lib/feedbackEntries.js';
+import { useShownError } from './lib/shownErrors.js';
 import {
+  SCRATCH_CHANGED_EVENT,
   SCRATCH_KEY,
   buildDefaultScratchPayload,
   migrateScratchStorage,
@@ -58,6 +61,7 @@ export default function ScratchSidePanel({
   const timerRef = useRef(null);
   const textareaRef = useRef(null);
   const stopDictationRef = useRef(() => {});
+  const caretRef = useRef(null);
 
   const activePad = padsState.pads.find((pad) => pad.id === padsState.activePadId) || padsState.pads[0];
   const orderedPads = useMemo(() => orderPads(padsState.pads), [padsState.pads]);
@@ -75,10 +79,30 @@ export default function ScratchSidePanel({
     setSelection({ start: 0, end: 0 });
   };
 
+  // Show text that gained an entry elsewhere without moving the caret.
+  const showMergedText = (value) => {
+    if (value === textRef.current) return;
+    const field = textareaRef.current;
+    caretRef.current = field ? { start: field.selectionStart, end: field.selectionEnd } : null;
+    textRef.current = value;
+    setText(value);
+  };
+  useLayoutEffect(() => {
+    const caret = caretRef.current;
+    caretRef.current = null;
+    if (caret) textareaRef.current?.setSelectionRange(caret.start, caret.end);
+  }, [text]);
+
   const persist = (nextState, preferLocalIds = []) => {
     if (readFailedRef.current) return { ok: false };
-    const result = persistScratchState(nextState, { lastKnownRevision: revisionRef.current, preferLocalIds });
-    if (result.ok) applyState(result.state);
+    const result = persistScratchState(nextState, { lastKnownRevision: revisionRef.current, preferLocalIds, base: padsRef.current });
+    if (result.ok) {
+      applyState(result.state);
+      // The save can add a feedback entry that another tab appended.
+      const sent = nextState.pads.find((pad) => pad.id === nextState.activePadId);
+      const saved = result.state.pads.find((pad) => pad.id === nextState.activePadId);
+      if (sent && saved && sent.id === FEEDBACK_NOTE_ID && sent.content === textRef.current) showMergedText(saved.content);
+    }
     return result;
   };
 
@@ -142,8 +166,12 @@ export default function ScratchSidePanel({
       // on its own note (restored if another tab removed it), and retry.
       const pads = payload.pads.some((pad) => pad.id === unsaved.pad.id) ? payload.pads : [...payload.pads, unsaved.pad];
       applyState({ ...payload, pads, activePadId: unsaved.pad.id });
-      showPad(pads.find((pad) => pad.id === unsaved.pad.id), unsaved.text);
-      commit(unsaved.text);
+      const target = pads.find((pad) => pad.id === unsaved.pad.id);
+      // Entries added to the feedback note while the panel was closed stay.
+      const value = target.id === FEEDBACK_NOTE_ID
+        ? mergeFeedbackText({ base: unsaved.pad.content, local: unsaved.text, external: target.content }) : unsaved.text;
+      showPad(target, value);
+      commit(value);
       return;
     }
     applyState(payload);
@@ -164,10 +192,9 @@ export default function ScratchSidePanel({
   useEffect(() => () => { saveOrKeepRef.current(); }, []);
 
   useEffect(() => {
-    const onStorage = (event) => {
-      if (event.key !== SCRATCH_KEY || !event.newValue) return;
+    const adoptStored = (raw) => {
       let incoming = null;
-      try { incoming = normalizeScratchPayload(JSON.parse(event.newValue)); } catch { return; }
+      try { incoming = normalizeScratchPayload(JSON.parse(raw)); } catch { return; }
       if (!incoming) return;
       const current = padsRef.current;
       const stored = current.pads.find((pad) => pad.id === current.activePadId);
@@ -179,10 +206,17 @@ export default function ScratchSidePanel({
       const nextActive = incoming.pads.find((pad) => pad.id === keepId) || incoming.pads[0];
       if (!nextActive) return;
       applyState({ ...incoming, activePadId: nextActive.id });
-      if (nextActive.content !== textRef.current) showPad(nextActive);
+      if (nextActive.id === FEEDBACK_NOTE_ID && keepId === current.activePadId && nextActive.content.startsWith(textRef.current)) showMergedText(nextActive.content);
+      else if (nextActive.content !== textRef.current) showPad(nextActive);
     };
+    const onStorage = (event) => { if (event.key === SCRATCH_KEY && event.newValue) adoptStored(event.newValue); };
+    const onLocalChange = () => adoptStored(localStorage.getItem(SCRATCH_KEY));
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener(SCRATCH_CHANGED_EVENT, onLocalChange);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(SCRATCH_CHANGED_EVENT, onLocalChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -276,6 +310,7 @@ export default function ScratchSidePanel({
         : saveState === 'error' ? 'Save failed. Your text is still here; keep typing or retry.'
           : saveState === 'dirty' ? 'Unsaved changes'
           : 'Saved locally';
+  useShownError(readFailed || saveState === 'error' ? status : '');
 
   return (
     <div className="pl-write-scratch">

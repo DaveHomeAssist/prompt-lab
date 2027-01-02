@@ -5,7 +5,7 @@ import { DESKTOP_PLAN_LINK_TEXT, DESKTOP_PLAN_URL, isPrelaunchOpenAccess } from 
 import { SUBVIEWS } from './lib/navigationRegistry.js';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import MobileNavigation from './MobileNavigation.jsx';
-import { openProblemReport } from './lib/diagnostics.js';
+import { openBugReport } from './lib/openFeedback.js';
 import { BUILD_LABEL } from './buildIdentity.js';
 import { helpGuideHref } from './lib/helpGuide.js';
 import ProjectProfileBar from './ProjectProfileBar.jsx';
@@ -207,7 +207,7 @@ export default function AppHeader({
                 >
                   <Ic n="FileText" size={13} /> Help / User Guide
                 </a>
-                <button type="button" aria-label="Report a problem" className={moreItemClass} onClick={runMore(openProblemReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
+                <button type="button" aria-label="Report a problem" title="⌘/" className={moreItemClass} onClick={runMore(openBugReport)}><Ic n="AlertTriangle" size={13} /> Report a problem</button>
                 {menuAccountActions?.manageAccount && <button type="button" className={moreItemClass} onClick={runMore(accountActions.manageAccount)}><Ic n="User" size={13} /> Manage account</button>}
                 {menuAccountActions?.signOut && <button type="button" className={moreItemClass} onClick={runMore(accountActions.signOut)}><Ic n="LogOut" size={13} /> Sign out</button>}
                 <p data-testid="more-build" className={`border-t px-3 pb-1 pt-2 font-mono text-[11px] ${m.border} ${m.textMuted}`}>{grouped && <><span data-testid="library-count">{libraryCount} saved</span> · </>}v{BUILD_LABEL}</p>

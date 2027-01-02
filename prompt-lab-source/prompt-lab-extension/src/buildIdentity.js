@@ -1,6 +1,6 @@
 import { APP_VERSION } from './constants.js';
 
-const revision = typeof __PL_BUILD_REVISION__ === 'string' ? __PL_BUILD_REVISION__ : 'unknown';
+export const BUILD_REVISION = typeof __PL_BUILD_REVISION__ === 'string' ? __PL_BUILD_REVISION__ : 'unknown';
 const date = typeof __PL_BUILD_DATE__ === 'string' ? __PL_BUILD_DATE__ : '';
 const release = typeof __PL_RELEASE_BUILD__ === 'boolean' && __PL_RELEASE_BUILD__;
 
@@ -18,4 +18,4 @@ export function formatBuildLabel(build) {
     .join(' · ');
 }
 
-export const BUILD_LABEL = formatBuildLabel({ version: APP_VERSION, release, date, revision });
+export const BUILD_LABEL = formatBuildLabel({ version: APP_VERSION, release, date, revision: BUILD_REVISION });

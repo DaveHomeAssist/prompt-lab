@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { readHighlightSettings } from '../../prompt-lab-extension/src/lib/highlight/shortcutSettings.js';
+import { openProblemReport } from '../../prompt-lab-extension/src/lib/diagnostics.js';
+import { openBugReport } from '../../prompt-lab-extension/src/lib/openFeedback.js';
 import { connectNativeProviderKeys } from '../../prompt-lab-extension/src/lib/providerKeyStore.js';
 import { nativeProviderKeys } from './nativeProviderKeys.js';
 import { startDesktopAccountSync } from './desktopAccountSync.js';
@@ -28,7 +30,9 @@ globalThis.PromptLabDiagnosticsNative = {
   openIssue: reportId => invoke('diagnostics_open_issue', { reportId }),
   export: report => invoke('diagnostics_export', { report }),
 };
-listen('promptlab:report-problem', () => window.dispatchEvent(new Event('promptlab:report-problem'))).catch(() => {});
+// Help > Report a problem opens the same dialog as the app's own menus. The
+// diagnostic report is the fallback while the app itself is not running.
+listen('promptlab:report-problem', () => { if (!openBugReport()) openProblemReport(); }).catch(() => {});
 listen('promptlab:native-export', event => window.dispatchEvent(new CustomEvent('promptlab:native-export', { detail: event.payload }))).catch(() => {});
 // The app opens without waiting: anything that needs a key waits for the keychain.
 connectNativeProviderKeys(nativeProviderKeys);

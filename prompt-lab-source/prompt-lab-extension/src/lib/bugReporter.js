@@ -18,11 +18,6 @@ export function redactReportField(value, { keepEmail = false } = {}) {
   if (!text) return '';
   return redactText(text, keepEmail ? { patterns: { email: false } } : undefined);
 }
-export const BUG_REPORT_EVENT = 'promptlab:report-bug';
-
-export function openBugReport() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(BUG_REPORT_EVENT));
-}
 
 export function detectBugReportShell() {
   if (isExtension) return 'extension';

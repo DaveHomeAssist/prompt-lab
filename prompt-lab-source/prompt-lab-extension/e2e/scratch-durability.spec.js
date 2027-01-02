@@ -42,6 +42,53 @@ test('Scratch toolbar formats a selection and a caret inside the extension shell
   }
 });
 
+test('feedback reaches its Scratch note from the narrow extension panel', async ({}, testInfo) => {
+  test.setTimeout(60_000);
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'scratch-feedback-'));
+  const extension = path.resolve('dist');
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium', headless: true,
+    viewport: { width: 400, height: 860 },
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('pl_telemetry_consent', 'denied'));
+    await page.route('**/api/**', route => route.abort());
+    await page.goto(`chrome-extension://${new URL(worker.url()).host}/panel.html`);
+    const more = page.getByRole('button', { name: 'More actions', exact: true });
+    const dialog = page.getByTestId('bug-report-dialog');
+    const summary = dialog.getByRole('textbox', { name: 'Summary' });
+    await more.click();
+    await page.getByRole('button', { name: 'Report a problem', exact: true }).click();
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+
+    await page.keyboard.press('Control+/');
+    await expect(summary).toBeFocused();
+    await dialog.getByRole('radio', { name: 'Feature request' }).check();
+    await expect(dialog.getByRole('button', { name: 'Send report' })).toHaveCount(0);
+    await summary.fill('Pin the panel');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const shot = testInfo.outputPath('feedback-extension-400.png');
+    await page.screenshot({ path: shot });
+    await testInfo.attach('feedback-extension-400', { path: shot, contentType: 'image/png' });
+    await dialog.getByRole('button', { name: 'Add to feedback note' }).click();
+    await expect(page.getByText('Added to Feedback in Scratch.')).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('.pl-app-shell')).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pl2-pads')).pads.find(pad => pad.id === 'feedback-note').content);
+    expect(saved).toContain('## Feature request: Pin the panel');
+    expect(saved).toContain('- Shell: extension');
+  } finally {
+    await context.close();
+    await fs.rm(profile, { recursive: true, force: true });
+  }
+});
+
 // Fast shared-UI coverage. Installed Windows acceptance owns WebView2 and installer proof.
 test('Scratch strict save failure, retry and three browser restarts', async ({}, testInfo) => {
   test.setTimeout(60_000);

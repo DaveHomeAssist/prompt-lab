@@ -134,8 +134,9 @@ export function startDiagnostics() {
   d.record('renderer_ready');
 }
 
-export function openProblemReport() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('promptlab:report-problem'));
+// Also used directly as a click handler, so only a string is a description.
+export function openProblemReport(description) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('promptlab:report-problem', { detail: { description: typeof description === 'string' ? description : '' } }));
 }
 
 export async function collectReport(description = '') {

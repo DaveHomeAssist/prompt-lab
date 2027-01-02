@@ -75,7 +75,13 @@ describe('AppHeader', () => {
     expect(within(panel).getByLabelText('Color palette')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Help / User Guide' }).getAttribute('href')).toMatch(/guide\.html$/);
-    expect(within(panel).getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
+    const report = within(panel).getByRole('button', { name: 'Report a problem' });
+    const opened = vi.fn(); const diagnostics = vi.fn();
+    window.addEventListener('promptlab:report-bug', opened); window.addEventListener('promptlab:report-problem', diagnostics);
+    fireEvent.click(report);
+    expect(opened).toHaveBeenCalledOnce();
+    expect(diagnostics).not.toHaveBeenCalled();
+    window.removeEventListener('promptlab:report-bug', opened); window.removeEventListener('promptlab:report-problem', diagnostics);
   });
 
   it('shows one unified set of workspace destinations', () => {

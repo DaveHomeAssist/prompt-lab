@@ -3,6 +3,7 @@ import Ic from './icons';
 import useEvalRuns from './hooks/useEvalRuns.js';
 import usePersistedState from './usePersistedState.js';
 import { wordDiff } from './promptUtils';
+import { useShownError } from './lib/shownErrors.js';
 
 const VERDICT_CYCLE = [null, 'pass', 'fail', 'mixed'];
 const VERDICT_STYLES = {
@@ -483,6 +484,7 @@ export default function RunTimelinePanel({
     ? `Showing ${evalRuns.length} of ${totalRuns} runs`
     : `${totalRuns} run${totalRuns === 1 ? '' : 's'}`;
   const hasAnyRuns = historyProbe.totalRuns > 0 || (historyProbe.evalRuns?.length || 0) > 0;
+  useShownError(error);
   const historyKnown = !loading && !historyProbe.loading && !historyProbe.error;
   const showEmptyState = historyKnown && !error && evalRuns.length === 0 && !hasActiveFilters && !hasAnyRuns;
   const showNoMatches = historyKnown && !error && evalRuns.length === 0 && !showEmptyState;

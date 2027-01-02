@@ -4,6 +4,7 @@ import {
   retryPendingWrites,
   subscribeToPendingWrites,
 } from './lib/writeRecovery.js';
+import { useShownError } from './lib/shownErrors.js';
 
 export default function PendingWritesNotice({ m }) {
   const count = useSyncExternalStore(subscribeToPendingWrites, getPendingWriteCount, () => 0);
@@ -19,11 +20,14 @@ export default function PendingWritesNotice({ m }) {
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
   }, [count]);
 
+  const message = count ? `${count} local ${count === 1 ? 'record has' : 'records have'} not been saved. Keep this tab open and retry saving after freeing browser storage.` : '';
+  useShownError(message);
+
   if (!count) return null;
   return (
     <aside role="alert" className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 ${m.surface} ${m.border}`}>
       <p className="min-w-0 text-sm">
-        {count} local {count === 1 ? 'record has' : 'records have'} not been saved. Keep this tab open and retry saving after freeing browser storage.
+        {message}
       </p>
       <button
         type="button"

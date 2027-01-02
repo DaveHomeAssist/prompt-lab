@@ -11,8 +11,8 @@ export function issueDraftUrl(report) {
   return url.href;
 }
 
-function ReportDialog({ onClose }) {
-  const [description, setDescription] = useState('');
+function ReportDialog({ onClose, initialDescription }) {
+  const [description, setDescription] = useState(initialDescription);
   const [report, setReport] = useState(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -87,13 +87,14 @@ function ReportDialog({ onClose }) {
 
 export default function ReportProblemHost({ launcher = false }) {
   const [open, setOpen] = useState(false);
+  const [initialDescription, setInitialDescription] = useState('');
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = event => { setInitialDescription(String(event.detail?.description || '').slice(0, 4000)); setOpen(true); };
     window.addEventListener('promptlab:report-problem', show);
     return () => window.removeEventListener('promptlab:report-problem', show);
   }, []);
   return <>
-    {launcher && !open && <button type="button" className="pl-report-launcher" onClick={() => setOpen(true)}>Report a problem</button>}
-    {open && <ReportDialog onClose={() => setOpen(false)} />}
+    {launcher && !open && <button type="button" className="pl-report-launcher" onClick={() => { setInitialDescription(''); setOpen(true); }}>Report a problem</button>}
+    {open && <ReportDialog initialDescription={initialDescription} onClose={() => setOpen(false)} />}
   </>;
 }

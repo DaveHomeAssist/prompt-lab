@@ -72,7 +72,7 @@ the same five names (Write, Library, Compose, Evaluate, Scratch).
 | Preview and dictate, Scratch, Prompts and Chat beside Write, Run Cases, Save as new prompt, Reset Draft (web, first screen only) | The Write tools that left the first screen. Preview and dictate also shows Copy as… |
 | Color palette | Chooses the accent colors |
 | Keyboard shortcuts | Opens the shortcut list |
-| Report a problem | Opens the report form |
+| Report a problem | Opens the report form for a bug or a feature request: Add to feedback note, Copy as Markdown, and for bugs Open diagnostic report and Send report |
 | Manage account, Sign out (signed in, phones) | Opens the account window, signs out. Wide screens use the account button instead |
 
 ## Write
@@ -228,7 +228,7 @@ such as Create, Composer and Enhance, still find the renamed actions.
 | Open Settings | `/settings` |
 | Open project profiles | Profile popover |
 | Show Keyboard Shortcuts | Shortcut list |
-| Report a problem | Report form |
+| Report a problem | The same report form. Also found by feedback, bug and feature request |
 | Manage Account, Sign Out (signed in) | Account window, signs out |
 
 Four settings also appear by name: Show enhancement notes, Density, Fonts and
@@ -244,6 +244,7 @@ Mod means ⌘ on a Mac and Ctrl elsewhere.
 | Mod+S | Save prompt |
 | Mod+K | Command palette |
 | Mod+\ | Toggle the panel beside Write |
+| Mod+/ | Report a problem or request a feature |
 | Alt+P | Open project profiles |
 | ? | Show keyboard shortcuts |
 | Escape | Close dialog or panel |

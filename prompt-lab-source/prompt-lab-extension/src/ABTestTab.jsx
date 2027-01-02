@@ -5,6 +5,7 @@ import { getConfiguredProviders } from './lib/platform.js';
 import { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import { OUTPUT_BUDGETS, DEFAULT_COMPARE_BUDGET } from './lib/generationOptions.js';
 import ProviderModelControl from './ProviderModelControl.jsx';
+import { useShownError } from './lib/shownErrors.js';
 
 export default function ABTestTab({
   m,
@@ -48,6 +49,8 @@ export default function ABTestTab({
   const baseline = arenaVariants.find((variant) => variant.id === baselineId) || arenaVariants[0];
   const diffTarget = arenaVariants.find((variant) => variant.id !== baseline.id && variant.response && !variant.error);
   const canDiff = Boolean(baseline?.response && !baseline.error && diffTarget);
+  const failedVariant = arenaVariants.filter((variant) => variant.error && (!compact || variant.label === activeSide)).pop();
+  useShownError(failedVariant?.response, failedVariant?.prompt);
   const anyLoading = arenaVariants.some((variant) => variant.loading);
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import {
   matchShortcut,
   buildCommandActions,
   filterCommands,
+  viewLabel,
 } from '../lib/navigationRegistry.js';
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -30,6 +31,13 @@ function fakeKeyEvent(key, { meta = false, ctrl = false, alt = false, target = '
 // ── Tests ──────────────────────────────────────────────────────────
 
 describe('navigationRegistry', () => {
+  it('names the current view the way the menus do', () => {
+    expect(viewLabel('create', 'editor', 'history')).toBe('Write');
+    expect(viewLabel('create', 'library', 'history')).toBe('Library');
+    expect(viewLabel('runs', 'editor', 'history')).toBe('Evaluate: History');
+    expect(viewLabel('notebook', 'editor', 'history')).toBe('Scratch');
+  });
+
   it('PRIMARY_VIEWS and SUBVIEWS are consistent', () => {
     const primaryIds = PRIMARY_VIEWS.map((v) => v.id);
     expect(primaryIds).toContain('create');
@@ -199,8 +207,9 @@ describe('navigationRegistry', () => {
       'Go to Write', 'Go to Library', 'Go to Evaluate', 'Go to Compare', 'Go to Compose', 'Go to Scratch',
     ]);
     const first = (query) => filterCommands(actions, query)[0]?.label;
-    expect([first('create'), first('composer'), first('enhance'), first('clear editor'), first('bug')])
-      .toEqual(['Go to Write', 'Go to Compose', 'Refine Prompt', 'Reset Draft', 'Report a problem']);
+    expect([first('create'), first('composer'), first('enhance'), first('clear editor'), first('bug'), first('feature request'), first('feedback')])
+      .toEqual(['Go to Write', 'Go to Compose', 'Refine Prompt', 'Reset Draft', 'Report a problem', 'Report a problem', 'Report a problem']);
+    expect(actions.filter(({ label }) => /problem|feedback|feature/i.test(label))).toHaveLength(1);
   });
 
   it('buildCommandActions omits entries with missing handlers', () => {

@@ -16,6 +16,7 @@ import WriteFirstScreen, { WriteBox } from './WriteBox.jsx';
 import usePersistedState from './usePersistedState.js';
 import DictationControl from './DictationControl.jsx';
 import { isDesktopAppSurface } from './lib/billing.js';
+import { useShownError } from './lib/shownErrors.js';
 import './CreateGraphite.css';
 
 // Short desktop windows (1366x768, 1024x768) clip Refine inside a nested
@@ -724,6 +725,7 @@ export default function CreateEditorPane({
       )}
     </div>
   );
+  useShownError(error?.userMessage);
   const resultSections = (
     <>
       {/* Error (moved into scroll area so it doesn't eat fixed space) */}
