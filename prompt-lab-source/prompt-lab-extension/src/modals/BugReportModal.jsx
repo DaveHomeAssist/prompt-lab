@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import useDialogA11y, { openAfterDialogCloses } from '../hooks/useDialogA11y.js';
 import { BUILD_REVISION } from '../buildIdentity.js';
 import { copyTextToClipboard } from '../lib/copyText.js';
@@ -71,7 +71,8 @@ export default function BugReportModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   } : {}), [show]);
 
-  useEffect(() => {
+  // Before the dialog is painted. Later would wipe text typed straight away.
+  useLayoutEffect(() => {
     if (!show) return;
     setForm(EMPTY);
     setSubmitting(false);
