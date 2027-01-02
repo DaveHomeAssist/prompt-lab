@@ -284,6 +284,22 @@ describe('DesktopSettingsModal', () => {
   });
 
 
+  it('takes no input until the stored settings have loaded, so a late load cannot undo a choice', async () => {
+    vi.stubEnv('VITE_WEB_MODE', 'true');
+    let finishLoad;
+    loadProviderSettings.mockReturnValue(new Promise((resolve) => { finishLoad = resolve; }));
+    await renderModal();
+    const model = await screen.findByLabelText('Model');
+    await waitFor(() => expect(model).toHaveValue('claude-sonnet-4-6'));
+    expect(model).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close provider settings' })).toBeEnabled();
+
+    finishLoad({ provider: 'anthropic', anthropicModel: 'claude-sonnet-5-5' });
+    await waitFor(() => expect(model).toBeEnabled());
+    expect(model).toHaveValue('claude-sonnet-5-5');
+  });
+
   it('hosted picker lists only live providers and keeps Anthropic as the default', async () => {
     vi.stubEnv('VITE_WEB_MODE', 'true');
     const anthropicModels = [{ id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', input: 3, output: 15 }];

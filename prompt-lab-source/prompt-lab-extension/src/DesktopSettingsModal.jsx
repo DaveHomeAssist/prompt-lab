@@ -57,6 +57,9 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
   const [isTestingConnection, setIsTestingConnection] = useState(false);
   const [hostedCatalogue, setHostedCatalogue] = useState(null);
   const [hostedModelsError, setHostedModelsError] = useState('');
+  // The form takes no input until the stored settings are in it. A late load
+  // would undo a choice, and an early Save would write defaults over stored keys.
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const desktopSurface = isDesktopAppSurface();
   const [highlightEnabled, setHighlightEnabled] = useState(true);
   const [highlightAccelerator, setHighlightAccelerator] = useState('');
@@ -127,9 +130,11 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
         if (!cancelled) {
           setSettings(isHostedWeb ? applyHostedCatalogue(DEFAULT_SETTINGS, hostedCatalogueRef.current) : DEFAULT_SETTINGS);
         }
-      });
+      })
+      .finally(() => { if (!cancelled) setSettingsLoaded(true); });
     return () => {
       cancelled = true;
+      setSettingsLoaded(false);
     };
   }, [isHostedWeb, show]);
 
@@ -353,7 +358,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
           Configure the model provider and test its connection. API keys are stored using the current Prompt Lab platform settings.
         </p>
 
-        <div className="space-y-4">
+        <fieldset disabled={!settingsLoaded} aria-busy={!settingsLoaded} className="min-w-0 space-y-4">
           {isHostedWeb ? (
             <>
               <div className={`space-y-2 rounded-xl border p-3 ${m.border} ${m.btn}`}>
@@ -669,7 +674,7 @@ export default function DesktopSettingsModal({ show, onClose, m, colorMode, noti
               </button>
             </div>
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
   );

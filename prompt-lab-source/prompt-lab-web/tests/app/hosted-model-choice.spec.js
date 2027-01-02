@@ -33,6 +33,7 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole('combobox', { name: 'Model', exact: true })).toHaveValue('claude-sonnet-4-6');
     await page.getByRole('combobox', { name: 'Model', exact: true }).selectOption('claude-haiku-5-5');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Settings saved.', { exact: true })).toBeVisible();
     await page.reload();
     await openProviders(page);
     await expect(page.getByRole('combobox', { name: 'Model', exact: true })).toHaveValue('claude-haiku-5-5');
