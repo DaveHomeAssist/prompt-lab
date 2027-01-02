@@ -70,6 +70,13 @@ describe('matching', () => {
     expect(matchShortcut(key('S', { meta: true, shift: true }))).toBe(null);
   });
 
+  it('Cmd/Ctrl+/ opens feedback, also while typing and on layouts where / needs Shift', () => {
+    expect(matchShortcut(key('/', { ctrl: true, tagName: 'TEXTAREA' }))?.id).toBe('feedback');
+    expect(matchShortcut(key('/', { meta: true, shift: true, code: 'Digit7' }))?.id).toBe('feedback');
+    expect(matchShortcut(key('/'))).toBe(null);
+    expect(matchShortcut(key('?', { meta: true, shift: true }))).toBe(null);
+  });
+
   it('Scratch pad shortcuts need the exact modifiers', () => {
     expect(matchPadShortcut(key('D', { meta: true, shift: true }))?.id).toBe('insertDate');
     expect(matchPadShortcut(key('d', { ctrl: true }))).toBe(null);

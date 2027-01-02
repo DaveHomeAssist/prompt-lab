@@ -30,6 +30,7 @@ export const SHORTCUT_MAP = Object.freeze([
   { id: 'toggleScratchPanel', group: 'Global', scope: 'global', key: '\\', mod: true, label: 'Toggle the panel beside Write' },
   { id: 'projectProfiles', group: 'Global', scope: 'global', key: 'p', alt: true, excludeInputs: true, label: 'Open project profiles' },
   { id: 'shortcuts', group: 'Global', scope: 'global', key: '?', excludeInputs: true, label: 'Show keyboard shortcuts' },
+  { id: 'feedback', group: 'Global', scope: 'global', key: '/', mod: true, label: 'Report a problem' },
   { id: 'escape', group: 'Global', scope: 'global', key: 'Escape', label: 'Close dialog or panel' },
   { id: 'navWrite', group: 'Navigation', scope: 'global', key: '1', code: 'Digit1', alt: true, label: 'Open Write' },
   { id: 'navLibrary', group: 'Navigation', scope: 'global', key: '2', code: 'Digit2', alt: true, label: 'Open Library' },

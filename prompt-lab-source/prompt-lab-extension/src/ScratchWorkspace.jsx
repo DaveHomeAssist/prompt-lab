@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ProBadge from './ProBadge.jsx';
 import Ic from './icons';
 import MarkdownPreview from './MarkdownPreview.jsx';
 import useDialogA11y, { handleTabArrowKeys } from './hooks/useDialogA11y.js';
 import { logWarn } from './lib/logger.js';
+import { copyTextToClipboard } from './lib/copyText.js';
+import { FEEDBACK_NOTE_ID, mergeFeedbackText } from './lib/feedbackEntries.js';
+import { useShownError } from './lib/shownErrors.js';
 import { matchPadShortcut } from './lib/padShortcuts.js';
 import usePersistedState from './usePersistedState.js';
 import PanelResizer from './PanelResizer.jsx';
@@ -14,6 +17,7 @@ import DictationControl from './DictationControl.jsx';
 import { SCRATCH_TEXT_COLORS } from './lib/scratchFormatting.js';
 import { matchShortcutIn } from './lib/shortcutMap.js';
 import {
+  SCRATCH_CHANGED_EVENT,
   SCRATCH_KEY,
   buildDefaultScratchPayload,
   mergeScratchPayloads,
@@ -189,6 +193,7 @@ export default function ScratchWorkspace({
   const saveState = durability.status === 'saving' && localSaveState !== 'dirty' ? 'saving' : localSaveState;
   const saveError = localSaveError || (durability.status === 'error'
     ? (durability.bootFailed ? 'Notes could not be restored. Retry loading before editing.' : 'Save failed. Your draft remains in this editor for retry.') : '');
+  useShownError(saveError);
   const [lastSavedAt, setLastSavedAt] = useState(initialPad?.updatedAt || 0);
   const [relativeSavedAt, setRelativeSavedAt] = useState('');
   const [nameDialog, setNameDialog] = useState(null);
@@ -218,6 +223,7 @@ export default function ScratchWorkspace({
   const padsStateRef = useRef(initialPayload);
   const textRef = useRef(text);
   const lastOpenNoteIdRef = useRef('');
+  const caretRef = useRef(null);
 
   const activePad = padsState.pads.find((pad) => pad.id === padsState.activePadId) || padsState.pads[0];
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -259,10 +265,30 @@ export default function ScratchWorkspace({
     setPadsState(state);
   };
 
+  // Show text that gained an entry elsewhere without moving the caret.
+  const showMergedText = (value) => {
+    if (value === textRef.current) return;
+    const field = textareaRef.current;
+    caretRef.current = field ? { start: field.selectionStart, end: field.selectionEnd } : null;
+    textRef.current = value;
+    setText(value);
+  };
+  useLayoutEffect(() => {
+    const caret = caretRef.current;
+    caretRef.current = null;
+    if (caret) textareaRef.current?.setSelectionRange(caret.start, caret.end);
+  }, [text]);
+
   const persistPads = (nextState, options = {}) => {
     if (migrationReadFailedRef.current) return { ok: false, state: nextState };
-    const result = persistScratchState(nextState, { lastKnownRevision: revisionRef.current, ...options });
-    if (result.ok) applyState(result.state);
+    const result = persistScratchState(nextState, { lastKnownRevision: revisionRef.current, base: padsStateRef.current, ...options });
+    if (result.ok) {
+      applyState(result.state);
+      // The save can add a feedback entry that another tab appended.
+      const sent = nextState.pads.find((pad) => pad.id === nextState.activePadId);
+      const saved = result.state.pads.find((pad) => pad.id === nextState.activePadId);
+      if (sent && saved && sent.id === FEEDBACK_NOTE_ID && sent.content === textRef.current) showMergedText(saved.content);
+    }
     return result;
   };
 
@@ -365,11 +391,10 @@ export default function ScratchWorkspace({
   }, []);
 
   useEffect(() => {
-    const onStorage = (event) => {
-      if (event.key !== SCRATCH_KEY || !event.newValue) return;
+    const adoptStored = (raw) => {
       let incoming;
       try {
-        incoming = normalizeScratchPayload(JSON.parse(event.newValue));
+        incoming = normalizeScratchPayload(JSON.parse(raw));
       } catch {
         return;
       }
@@ -381,6 +406,7 @@ export default function ScratchWorkspace({
       const currentStillExists = incoming.pads.some((pad) => pad.id === current.activePadId);
       const merged = mergeScratchPayloads(current, incoming, {
         preferLocalIds: pendingEdits && currentStillExists ? [current.activePadId] : [],
+        base: current,
       });
       merged.revision = incoming.revision;
       applyState(merged);
@@ -391,16 +417,35 @@ export default function ScratchWorkspace({
         notify?.('This scratch note was removed in another tab.');
       } else if (!pendingEdits) {
         const refreshed = merged.pads.find((pad) => pad.id === current.activePadId);
-        if (refreshed && refreshed.content !== textRef.current) loadPadView(refreshed, { focus: false });
+        if (refreshed?.id === FEEDBACK_NOTE_ID && refreshed.content.startsWith(textRef.current)) {
+          showMergedText(refreshed.content);
+          setLastSavedAt(refreshed.updatedAt);
+        } else if (refreshed && refreshed.content !== textRef.current) loadPadView(refreshed, { focus: false });
       } else {
         const external = incoming.pads.find((pad) => pad.id === current.activePadId);
-        if (external && external.content !== currentPad?.content) {
+        const base = currentPad?.content || '';
+        const next = external?.id === FEEDBACK_NOTE_ID
+          ? mergeFeedbackText({ base, local: textRef.current, external: external.content }) : textRef.current;
+        if (next !== textRef.current) {
+          // Replaces the pending autosave, which would write the older text.
+          showMergedText(next);
+          scheduleSave(next);
+        }
+        const onlyAppended = external?.id === FEEDBACK_NOTE_ID
+          && mergeFeedbackText({ base, local: base, external: external.content }) === external.content;
+        if (external && external.content !== currentPad?.content && !onlyAppended) {
           notify?.('This note changed in another tab. Your unsaved editor text is preserved for an explicit retry.');
         }
       }
     };
+    const onStorage = (event) => { if (event.key === SCRATCH_KEY && event.newValue) adoptStored(event.newValue); };
+    const onLocalChange = () => adoptStored(localStorage.getItem(SCRATCH_KEY));
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener(SCRATCH_CHANGED_EVENT, onLocalChange);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(SCRATCH_CHANGED_EVENT, onLocalChange);
+    };
   }, [notify]);
 
   useEffect(() => {
@@ -684,22 +729,8 @@ export default function ScratchWorkspace({
 
   const copyText = async (value, label = 'Note') => {
     if (!value.trim()) return;
-    const previousFocus = document.activeElement;
     try {
-      try { await navigator.clipboard.writeText(value); }
-      catch {
-        const element = document.createElement('textarea');
-        element.value = value;
-        element.style.cssText = 'position:fixed;top:-9999px;opacity:0';
-        document.body.appendChild(element);
-        try {
-          element.focus(); element.select();
-          if (document.execCommand('copy') !== true) throw new Error('Clipboard rejected the copy.');
-        } finally {
-          element.remove();
-          if (previousFocus?.isConnected) previousFocus.focus();
-        }
-      }
+      await copyTextToClipboard(value);
       notify?.(`${label} copied.`);
     } catch {
       notify?.('Copy failed. Select the note text and copy it manually, or try Copy again.');

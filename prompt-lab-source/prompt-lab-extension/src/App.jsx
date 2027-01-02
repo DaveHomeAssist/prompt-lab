@@ -84,6 +84,9 @@ import {
 } from './lib/landingAttribution.js';
 import { getPrimarySaveLabel } from './lib/promptLifecycle.js';
 import { readGenerationOptions, restoreEditorMode } from './lib/generationOptions.js';
+import { useShownError } from './lib/shownErrors.js';
+import { openBugReport } from './lib/openFeedback.js';
+import { openAfterDialogCloses } from './hooks/useDialogA11y.js';
 import { STORAGE_FULL_MESSAGE, storageQuotaFull } from './lib/storageHealth.js';
 
 const EVALUATE_QUICK_START_PROMPT = `Write a concise product update about Prompt Lab's Evaluate workspace.
@@ -853,6 +856,11 @@ export default function App({
     setShowNewColl(false);
   };
 
+  // Banner errors a bug entry can attach while they are on screen.
+  useShownError(lib.saveError);
+  useShownError(libraryAutosave.status === 'failed' && !lib.saveError ? 'Library autosave failed. Your draft is still available.' : '');
+  useShownError(persistenceFlow.draftCheckpoint?.status === 'failed' ? 'Draft recovery could not be saved.' : '');
+
   // ── Keyboard shortcuts (driven by navigationRegistry) ──
   useEffect(() => {
     const h = e => {
@@ -880,6 +888,8 @@ export default function App({
         case 'cmdPalette': setShowCmdPalette(p => !p); setCmdQuery(''); break;
         case 'shortcuts': setShowShortcuts(p => !p); break;
         case 'projectProfiles': projectProfiles.togglePicker(); break;
+        // One dialog at a time: an open one keeps its own focus and Escape.
+        case 'feedback': if (!document.querySelector('[role="dialog"][aria-modal="true"]')) openBugReport(); break;
         case 'escape':
           projectProfiles.closePicker();
           setShowCmdPalette(false);
@@ -1345,7 +1355,7 @@ export default function App({
     exportLib: () => { handleExportLibrary(); closePalette(); },
     openSettings: () => { setShowSettings(true); closePalette(); },
     showShortcuts: () => { setShowShortcuts(true); closePalette(); },
-    reportBug: () => { closePalette(); window.dispatchEvent(new Event('promptlab:report-bug')); },
+    reportBug: () => { closePalette(); openAfterDialogCloses(openBugReport); },
     openProfiles: () => { projectProfiles.togglePicker(); closePalette(); },
     manageAccount: clerkUser && clerkAccountActions?.manageAccount ? () => { closePalette(); clerkAccountActions.manageAccount(); } : undefined,
     signOut: clerkUser && clerkAccountActions?.signOut ? () => { closePalette(); clerkAccountActions.signOut(); } : undefined,
@@ -2012,7 +2022,9 @@ export default function App({
 
       <BugReportHost
         m={m}
+        colorMode={colorMode}
         notify={notify}
+        view={{ primaryView, workspaceView, runsView }}
         prompt={raw}
         enhanced={enhanced}
         libraryItem={currentEntry ? {

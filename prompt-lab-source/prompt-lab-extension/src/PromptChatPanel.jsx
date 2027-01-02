@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import MarkdownPreview from './MarkdownPreview.jsx';
 import HostedQuotaBadge from './HostedQuotaBadge.jsx';
 import ProviderModelControl from './ProviderModelControl.jsx';
+import { useShownError } from './lib/shownErrors.js';
 
 export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, onUseReply, onOpenSettings }) {
   const end = useRef(null);
@@ -10,6 +11,7 @@ export default function PromptChatPanel({ chat, prompt = '', m = {}, colorMode, 
   const contextUnavailableId = useId();
   const customContextId = useId();
   const [copyFeedback, setCopyFeedback] = useState('');
+  useShownError(chat.error, chat.error ? [chat.input, chat.context, ...chat.messages.map(message => message.content)].join('\n') : '');
   useLayoutEffect(() => {
     const node = root.current;
     // The extension's editor can scroll independently of the viewport. Keep

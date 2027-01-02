@@ -113,6 +113,12 @@ export default function useDialogA11y({ open = true, onClose, initialFocusRef, r
   return dialogRef;
 }
 
+// Runs `open` after a closing dialog has given focus back, so the next dialog
+// remembers the same control and returns focus there.
+export function openAfterDialogCloses(open) {
+  requestAnimationFrame(() => requestAnimationFrame(() => open()));
+}
+
 export function handleTabArrowKeys(event, activeId, setActiveId) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')]

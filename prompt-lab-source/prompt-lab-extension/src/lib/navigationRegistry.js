@@ -7,6 +7,7 @@
  */
 
 import { formatShortcut, matchShortcutIn, shortcutsInScope } from './shortcutMap.js';
+import { openBugReport } from './openFeedback.js';
 
 // ── Primary views ────────────────────────────────────────────────────
 
@@ -42,6 +43,13 @@ export function deriveTab(primaryView, workspaceView, runsView) {
   if (primaryView === 'runs') return runsView === 'compare' ? 'abtest' : 'history';
   if (workspaceView === 'composer') return 'composer';
   return 'editor';
+}
+
+/** The name people see for the current view, for example "Library" or "Evaluate: History". */
+export function viewLabel(primaryView, workspaceView, runsView) {
+  const primary = PRIMARY_VIEWS.find(({ id }) => id === primaryView)?.label || '';
+  const sub = (SUBVIEWS[primaryView] || []).find(({ id }) => id === (primaryView === 'runs' ? runsView : workspaceView))?.label;
+  return primaryView === 'create' ? sub || primary : sub ? `${primary}: ${sub}` : primary;
 }
 
 /**
@@ -140,7 +148,7 @@ export function stateToRoute(primaryView, workspaceView, runsView) {
 // Shortcut descriptors now live in ./shortcutMap.js (the single shortcut
 // config shared by the web app, extension and desktop app). SHORTCUTS keeps
 // its old shape for callers: global-scope entries with a display hint.
-const HINT_OVERRIDES = { enhance: '⌘↵', save: '⌘S', cmdPalette: '⌘K', shortcuts: '?', escape: 'Esc', toggleScratchPanel: '⌘\\' };
+const HINT_OVERRIDES = { enhance: '⌘↵', save: '⌘S', cmdPalette: '⌘K', shortcuts: '?', escape: 'Esc', toggleScratchPanel: '⌘\\', feedback: '⌘/' };
 export const SHORTCUTS = Object.freeze(shortcutsInScope('global').map((shortcut) => Object.freeze({
   ...shortcut,
   hint: HINT_OVERRIDES[shortcut.id] || formatShortcut(shortcut, { mac: false }).join(' '),
@@ -163,10 +171,6 @@ export function matchShortcut(event) {
  * Returns an array of { label, hint, action } entries. `keywords` holds the
  * other words people search for, including names used before menus were tidied.
  */
-function openBugReport() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('promptlab:report-bug'));
-}
-
 export function buildCommandActions(handlers = {}) {
   const {
     enhance, save, saveLabel, clear, newPrompt,
@@ -191,7 +195,7 @@ export function buildCommandActions(handlers = {}) {
     { label: 'Open Settings', hint: '', action: openSettings },
     { label: 'Open project profiles', hint: 'Alt+P', action: openProfiles },
     { label: 'Show Keyboard Shortcuts', hint: '?', keywords: 'settings help', action: showShortcuts },
-    { label: 'Report a problem', hint: '', keywords: 'bug', action: typeof reportBug === 'function' ? reportBug : openBugReport },
+    { label: 'Report a problem', hint: '⌘/', keywords: 'bug feedback feature request idea suggestion', action: typeof reportBug === 'function' ? reportBug : openBugReport },
     { label: 'Manage Account', hint: '', action: manageAccount },
     { label: 'Sign Out', hint: '', action: signOut },
   ].filter((entry) => typeof entry.action === 'function');

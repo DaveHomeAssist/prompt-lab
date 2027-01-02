@@ -36,6 +36,7 @@ import { APP_VERSION, DEFAULT_GOLDEN_THRESHOLD } from './constants.js';
 import { getVersionCount } from './lib/promptSchema.js';
 import { IMPORT_ACCEPT } from './lib/textImport.js';
 import { suggestProjectProfile } from './lib/projectProfiles.js';
+import { useShownError } from './lib/shownErrors.js';
 
 const SMART_VIEWS = Object.freeze([
   { id: 'all', icon: 'FolderOpen', label: 'All prompts' },
@@ -368,6 +369,7 @@ export default function LibraryWorkspace({
   const recordArtwork = artwork => setArtworkHistoryError(rememberArtwork(artwork).error);
   const [folderSaving, setFolderSaving] = useState(false);
   const [folderError, setFolderError] = useState('');
+  useShownError(folderError);
   const workspaceRef = useRef(null);
   const folderRecords = useMemo(() => lib.folders || reconcileFolders([], lib.collections), [lib.folders, lib.collections]);
   const folderRows = useMemo(() => folderTree(folderRecords), [folderRecords]);
@@ -426,6 +428,7 @@ export default function LibraryWorkspace({
   const [announcement, setAnnouncement] = useState('');
   const [rename, setRename] = useState(null);
   const [renameError, setRenameError] = useState('');
+  useShownError(renameError);
   const renameInputRef = useRef(null);
   const renameSessionRef = useRef(null);
   const renameSavingRef = useRef(false);
