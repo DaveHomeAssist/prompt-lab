@@ -207,6 +207,15 @@ destination follows D-INT-3.
 Acceptance: an appended entry appears in the feedback note with a timestamp and
 the attached context; the dialog works offline; nothing leaves the device.
 
+As built (Q-080, D-INT-3 option A): the problem text above predates PR 368,
+which shipped Send report for bugs. The same dialog now also takes feature
+requests. It opens from More, the command palette, the desktop Help menu and
+Mod+/. Add to feedback note and Copy as Markdown stay on the device. Send
+report is a separate section, for bugs only. The note is the Scratch note with
+the id `feedback-note`, so a rename keeps it and a deletion starts a new one.
+No storage key was added. Open Scratch editors merge a new entry with unsaved
+typing.
+
 ## Slice 5: Finish notifications
 
 Change: an opt-in Settings switch. When an enhance, run or test batch finishes

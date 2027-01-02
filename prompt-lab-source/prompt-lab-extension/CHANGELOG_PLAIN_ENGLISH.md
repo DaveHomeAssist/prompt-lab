@@ -1,5 +1,17 @@
 # Prompt Lab Changelog (Plain English)
 
+## Keep bugs and feature requests in a note (unreleased)
+
+- Report a problem now takes feature requests too. Open it from More, the
+  command palette, or with Ctrl+/ (⌘/ on a Mac).
+- Add to feedback note saves the entry in a Scratch note on your device. Copy
+  as Markdown puts the same text on your clipboard. Neither sends anything.
+- Each entry has the time, version, build and current view. A bug also gets the
+  error on screen, with keys and personal details removed. Your prompt is
+  not added.
+- Send report works as before, for bugs only. Pressing Enter in Summary no
+  longer sends the report.
+
 ## Version 1.10.0 (2026-12-29)
 
 Brings two months of web app changes to the extension and desktop app.
