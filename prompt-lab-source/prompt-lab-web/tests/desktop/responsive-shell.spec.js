@@ -5,6 +5,7 @@ const viewports = [
   { name: 'mobile-560', width: 560, height: 900 },
   { name: 'tablet-768', width: 768, height: 900 },
   { name: 'desktop-1180', width: 1180, height: 900 },
+  { name: 'desktop-1440', width: 1440, height: 900 },
 ];
 
 const compactNavigationLabels = ['Write', 'Library', 'Compose', 'Evaluate', 'Scratch'];
@@ -121,7 +122,11 @@ for (const viewport of viewports) {
     await prepareDesktop(page, viewport);
 
     await expect(page.getByTestId('prompt-input')).toBeVisible();
-    await expect(page.getByRole('banner').getByText('1 saved', { exact: true })).toBeVisible();
+    // At 1280px and below the header drops the saved count to stay on one row.
+    // The Library heading below shows the count at every width.
+    if (viewport.width > 1280) {
+      await expect(page.getByRole('banner').getByText('1 saved', { exact: true })).toBeVisible();
+    }
     await expectNavigationContract(page, compact);
     await expectNoHorizontalOverflow(page);
 
@@ -131,7 +136,9 @@ for (const viewport of viewports) {
           await expect(page.getByRole('dialog', { name: 'Library views' })).toBeVisible();
           await page.keyboard.press('Escape');
         } else await expect(page.getByRole('complementary', { name: 'Library views' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Prompt index' })).toBeVisible();
+    const promptIndex = page.getByRole('region', { name: 'Prompt index' });
+    await expect(promptIndex).toBeVisible();
+    await expect(promptIndex.getByRole('heading', { name: '1 prompt', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('list', { name: 'Saved prompts' })).toContainText('Desktop release checklist');
     await expectNoHorizontalOverflow(page);
 

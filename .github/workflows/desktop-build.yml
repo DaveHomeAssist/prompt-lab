@@ -9,6 +9,7 @@ on:
       - prompt-lab-source/scripts/diagnostic-sourcemaps*
       - prompt-lab-source/prompt-lab-desktop/**
       - prompt-lab-source/prompt-lab-extension/src/**
+      - prompt-lab-source/prompt-lab-extension/e2e/library-routes.spec.mjs
       - prompt-lab-source/prompt-lab-web/tests/desktop/**
       - prompt-lab-source/prompt-lab-web/playwright.desktop.config.js
       - prompt-lab-source/scripts/desktop-fixture-server.mjs
@@ -20,6 +21,7 @@ on:
       - prompt-lab-source/scripts/diagnostic-sourcemaps*
       - prompt-lab-source/prompt-lab-desktop/**
       - prompt-lab-source/prompt-lab-extension/src/**
+      - prompt-lab-source/prompt-lab-extension/e2e/library-routes.spec.mjs
       - prompt-lab-source/prompt-lab-web/tests/desktop/**
       - prompt-lab-source/prompt-lab-web/playwright.desktop.config.js
       - prompt-lab-source/scripts/desktop-fixture-server.mjs
@@ -59,16 +61,16 @@ jobs:
       - name: Install Chromium for scenario development checks
         run: npx playwright install --with-deps chromium
 
-      - name: Verify native scenario logic, Library layout and overlap, and Library test cases
-        run: node ../prompt-lab-desktop/tests/native-script-syntax.test.mjs && npx playwright test e2e/highlight-enhance.spec.js e2e/native-acceptance-development.spec.js e2e/scratch-durability.spec.js e2e/code-block-copy.spec.js e2e/prompt-chat.spec.js e2e/library-compatibility.spec.js e2e/library-artifact.spec.js e2e/library-test-cases.spec.js e2e/library-deletion.spec.js e2e/persistence-recovery.spec.js e2e/import-preview.spec.js e2e/follow-up-provenance.spec.js e2e/library-layout-overlap.spec.js e2e/library-workspace-controls.spec.js e2e/save-state-visibility.spec.js e2e/library-artwork.spec.js
+      - name: Verify native scenario logic, Library layout and overlap, Library routes, and Library test cases
+        run: node ../prompt-lab-desktop/tests/native-script-syntax.test.mjs && npx playwright test e2e/highlight-enhance.spec.js e2e/native-acceptance-development.spec.js e2e/scratch-durability.spec.js e2e/code-block-copy.spec.js e2e/prompt-chat.spec.js e2e/library-compatibility.spec.js e2e/library-artifact.spec.js e2e/library-test-cases.spec.js e2e/library-deletion.spec.js e2e/persistence-recovery.spec.js e2e/import-preview.spec.js e2e/follow-up-provenance.spec.js e2e/library-layout-overlap.spec.js e2e/library-workspace-controls.spec.js e2e/save-state-visibility.spec.js e2e/library-artwork.spec.js e2e/library-routes.spec.mjs
 
       - name: Install desktop and browser-test dependencies
         working-directory: prompt-lab-source
         run: npm ci --prefix prompt-lab-desktop && npm ci --prefix prompt-lab-web
 
-      - name: Verify desktop workspaces scroll and Enhance fits small windows
+      - name: Verify desktop workspaces scroll, fit every width and keep Enhance in small windows
         working-directory: prompt-lab-source/prompt-lab-web
-        run: npx playwright test --config=playwright.desktop.config.js desktop-scroll.spec.js enhance-viewport.spec.js
+        run: npx playwright test --config=playwright.desktop.config.js desktop-scroll.spec.js enhance-viewport.spec.js responsive-shell.spec.js
 
   desktop-build:
     needs: extension-tests
