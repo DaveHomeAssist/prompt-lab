@@ -74,7 +74,7 @@ Root (`prompt-lab-source/package.json`):
 | `npm run preflight` / `preflight:quick` | Full / build-only checks before a push |
 | `npm run build:landing` | Builds the landing and writes the `docs/` mirror, including `docs/prototypes/` |
 | `npm run test:e2e:landing` | Landing Playwright (web package) |
-| `npm run deploy:preview`, `deploy:prod` | **Don't run.** Vercel deploys are Dave's |
+| `npm run deploy:preview`, `deploy:prod` | **Don't run.** A green push to `main` deploys through Vercel and waits for `production-gate`; these commands would skip that gate |
 
 Extension (`prompt-lab-extension/`):
 

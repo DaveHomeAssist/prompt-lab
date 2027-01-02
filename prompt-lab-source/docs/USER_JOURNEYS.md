@@ -98,7 +98,7 @@ Test runs behind this check:
 | --- | --- |
 | Hosted app browser tests | 169 passed, 1 skipped, 1 failed. The failure, a browser Back step in `hosted-surfaces.spec.js`, passed twice when run alone. Its cause was not investigated |
 | Extension unit tests | 2,283 passed |
-| Desktop browser tests | All 14 scroll tests passed. 4 older tests in `responsive-shell.spec.js`, which CI does not run, failed because they expect a saved count that the header now hides |
+| Desktop browser tests | All 14 scroll tests passed. 4 older tests in `responsive-shell.spec.js`, which CI does not run, failed because they expect a saved count that the header now hides. Fixed on Jan 2, 2027 (Q-079): all 5 tests in that file now pass and Desktop Build runs them |
 
 Not checked: signed-in production, sync between two devices, a real checkout,
 real model quality, the installed extension and the installed desktop app.

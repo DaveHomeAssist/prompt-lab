@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -271,4 +271,19 @@ test('production smoke secrets stay off workflow and job env and appear only on 
   assert.doesNotMatch(remainder, /STRIPE_TEST_SECRET_KEY:/);
   assert.doesNotMatch(remainder, /CLERK_SECRET_KEY:/);
   assert.doesNotMatch(remainder, /PROMPTLAB_QA_FREE_USER_ID:/);
+});
+
+test('every workflow uses the same major version of checkout and setup-node', async () => {
+  const names = (await readdir(workflowDir)).filter((name) => /\.ya?ml$/.test(name));
+  for (const action of ['actions/checkout', 'actions/setup-node']) {
+    const majors = new Map();
+    for (const name of names) {
+      const uses = (await readWorkflow(name)).matchAll(new RegExp(`uses: ${action}@(\\S+)(?: # (v\\d+)\\S*)?`, 'g'));
+      for (const [, ref, pinnedMajor] of uses) {
+        majors.set(name, PINNED_SHA.test(ref) ? pinnedMajor : ref);
+      }
+    }
+    assert.ok(majors.size > 1, `${action} was not found`);
+    assert.equal(new Set(majors.values()).size, 1, `${action}: ${JSON.stringify([...majors])}`);
+  }
 });

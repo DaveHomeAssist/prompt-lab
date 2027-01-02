@@ -1,7 +1,7 @@
 # Release Gates
 
-Last verified: 2026-12-26 against `main` at `615b630f`. Every version field reads
-1.9.0, the latest published release (`v1.9.0`, 2026-10-28).
+Last verified: 2027-01-02 against `main` at `b6c83601`. Every version field reads
+1.10.0, the latest published release (`v1.10.0`, 2026-12-29).
 
 This supersedes and retires the 2026-08-05 release checklist. That checklist
 was pinned to commit `07e2964` and to the five-stage monolith branch
@@ -23,11 +23,11 @@ node scripts/release-gates.mjs
 Exit 0 means every gate passed (warnings allowed); exit 1 means at least one
 gate failed. The script asserts verified facts, not guesses.
 
-Output on 2026-12-26 (exit 0):
+Output on 2027-01-02 (exit 0):
 
 ```text
 G1 version uniformity
-  PASS  all 8 version declarations agree at 1.9.0
+  PASS  all 8 version declarations agree at 1.10.0
 G2 dependency hygiene
   PASS  no @upstash dependency in 5 package.json files
 G3 telemetry consent defaults
@@ -63,9 +63,10 @@ PR. Never add a gate for an identifier you have not confirmed exists.
 
 - Desktop artifacts at the tagged version are signed, or the release notes
   state they are unsigned. Version numbers alone do not prove signing. Checked
-  2026-12-26: `release.yml` passes no signing certificate and `tauri.conf.json`
-  sets no signing identity, so its installers are unsigned. The release text
-  says so for Windows, but for macOS only warns that Gatekeeper may block the app.
+  2027-01-02: `release.yml` passes no signing certificate and `tauri.conf.json`
+  sets no signing identity, so its installers are unsigned. The published
+  `v1.10.0` notes say so for both Windows and macOS, so this gate is met by
+  disclosure, not by signing.
 - Installer smoke test runs in a separate Windows user account only; never
   the primary profile.
 - `docs-links` and `markdown-lint` are green on the release PR. Local lint
