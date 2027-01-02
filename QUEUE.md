@@ -748,6 +748,46 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `result:` Dec 31: corrected the two store documents in `669260a90dd446c8d6e092626d37540ef6cbfecb`, verified Node 22.24 docs checks (30 files, 0 lint issues; 4/4 contracts) and 5/5 mocked reporter tests. Candidate Docs CI 52985660832; exact main Docs CI 52985744229, API Safety 52985744180, Version 52985744295, Extension CI 52985744136 and Production Gate 52985744150 all succeeded. Vercel commit status confirms deployment completed. Separate exact-tag v1.10.0 candidate rebuilt and saved privately (Q-073 release receipt): manifest/ZIP/personal-data scanner and 9 compiled no-send assertions passed; unpacked browser and screenshots unverified because Chromium unavailable. No privacy policy, product, store upload or report submission changed.
 
 
+### Phase 6 — Sprint from the Issue Backlog (Jan 2, 2027)
+
+Every task above was done or waiting on Dave, so these came from open backlog rows that need nothing from him.
+
+- [ ] **Q-079** — Fix the six browser tests no workflow runs, then run them in CI
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-02T04:25:00Z`
+  - `lease_until:` `2027-01-02T06:25:00Z`
+  - `branch_or_pr:` `claude/q079-browser-tests`, direct to `main`
+  - `done_when:` For each of the six failures the cause is recorded as app or test, the right side is fixed without weakening a check, both spec files pass in full, and a workflow that runs on matching changes includes them.
+  - `notes:` Priority P2. Backlog row `442255fc8f448139a7ace1da51d67709`. `responsive-shell.spec.js` (4 tests) and `library-routes.spec.mjs` (R25, R31).
+
+- [ ] **Q-080** — Capture feature requests and feedback without sending them
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-02T04:25:00Z`
+  - `lease_until:` `2027-01-02T06:25:00Z`
+  - `branch_or_pr:` `claude/q080-feedback-note`, direct to `main`
+  - `done_when:` Help menu, command palette and a shortcut open one dialog for a bug or a feature request; it appends a dated entry with version, revision, shell and view to a Scratch feedback note or copies Markdown; nothing leaves the device on those paths; the existing bug report send still works.
+  - `notes:` Priority P2. Backlog row `402255fc8f448100b411f4a4a101b4a9`. Approved by Dave in D-017 (D-INT-3 option A), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 4. The bug report send shipped in PR 368; this is the part left open.
+
+- [ ] **Q-081** — Check that General enhance mode makes no coding or agent assumptions
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-02T04:25:00Z`
+  - `lease_until:` `2027-01-02T06:25:00Z`
+  - `branch_or_pr:` `claude/q081-general-mode`, direct to `main`
+  - `done_when:` The instructions sent for General mode, General task and General target are read and covered by tests that fail if coding or agent wording appears; any gap is fixed in the smallest way.
+  - `notes:` Priority P2. Backlog row `402255fc8f4481778c27fbf01684fe2e`. Approved by Dave in D-017 (D-INT-4 option A): verify first, build only what is missing.
+
+- [ ] **Q-082** — Bring the docs agent workflow and the release records back in line
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-02T04:25:00Z`
+  - `lease_until:` `2027-01-02T06:25:00Z`
+  - `branch_or_pr:` `claude/q082-records`, direct to `main`
+  - `done_when:` `notion-docs-agent.yml` uses the same action versions as the other workflows, `RELEASE_GATES.md` is re-verified at 1.10.0, `AGENTS.md` no longer contradicts itself on deploys, stale backlog rows are closed with evidence, and `project-progress/` is refreshed.
+  - `notes:` Priority P3. Backlog rows `424255fc8f4481d48c84eb20b42a4f8b` and `43c255fc8f44817b8c33defb1bef2820`. No release, tag or store submission.
+
 ## Scope and deferred items
 
 Scope is a 2-week estimate (capacity not fixed). Deferred out of this window: Tauri Mobile per ADR D-011, Prompt Lab Server, Dave-gated live DaveLLM run, CWS/TestFlight submissions, buyer metrics page pending data.
