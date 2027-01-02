@@ -728,14 +728,15 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Backlog row `3f0255fc8f44811d8794c092ba1bb88f`, option TC-C. Start after Q-073. Today `runTestCaseJob` in `useExecutionFlow.js` sends the case input through `buildEnhancePayloadFor`, so the saved prompt is never used.
   - `result:` The control had already been relabelled Test Enhancer, so the first step was met. It is Run Cases again and now sends the saved prompt (improved text, or the original) with the case input, then checks the plain answer. A prompt with one variable takes the input in that variable; otherwise the prompt goes as instructions. The sensitive data check covers both. Cut off, empty and missing prompt cases never count as a pass. No record format change, so earlier runs stay readable. Checked with unit tests and stubbed browser tests, not with a paid model run. The first release attempt, `eebfba45`, was stopped by the gate: a browser test seeded three cases in the same instant and assumed their order. The test now gives them fixed times.
 
-- [ ] **Q-076** — Fix Production Smoke activation save after the first-screen change
-  - `status:` `claimed`
+- [x] **Q-076** — Fix Production Smoke activation save after the first-screen change
+  - `status:` `done`
   - `claimed_by:` `grok:cloud-agent`
   - `claimed_at:` `2026-12-30T13:10:00Z`
-  - `lease_until:` `2026-12-30T15:10:00Z`
-  - `branch_or_pr:` `cursor/fix-activation-smoke-save-2fb8`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [PR 424](https://github.com/DaveHomeAssist/prompt-lab/pull/424)
   - `done_when:` Production Smoke's activation tests save the reused draft through the header More menu at 375px and 1440px, a local first-screen test covers that path, and the change is merged with green CI.
   - `notes:` Four scheduled Production Smoke runs failed from Dec 29 1:00 PM ET through Dec 30 7:00 AM ET. Last pass was Dec 29 7:00 AM ET on `73facaf7`. After Q-043 (`ae12f778`) the hosted first screen no longer shows a page-level Save as new prompt button. `production-activation.spec.js` still clicked that button after New Prompt. The Google Analytics banner is not on `/app/` and did not intercept the click.
+  - `result:` Merged as `e09cb47f`. The scheduled Production Smoke runs have passed since Dec 30. Notion tracks this task as Q-077; its Q-076 is a different, finished row. Closed Jan 2, 2027 from that evidence, not by the agent that claimed it.
 
 - [x] **Q-078** — Reconcile Chrome Web Store support-report disclosure
   - `status:` `done`
@@ -747,46 +748,86 @@ Take these by the priority in `notes:`, P1 first. IDs in `notes:` are rows in th
   - `notes:` Priority P2. Q-073 desktop release is complete; actual CWS upload and submission remain Dave's. Record package evidence independently.
   - `result:` Dec 31: corrected the two store documents in `669260a90dd446c8d6e092626d37540ef6cbfecb`, verified Node 22.24 docs checks (30 files, 0 lint issues; 4/4 contracts) and 5/5 mocked reporter tests. Candidate Docs CI 52985660832; exact main Docs CI 52985744229, API Safety 52985744180, Version 52985744295, Extension CI 52985744136 and Production Gate 52985744150 all succeeded. Vercel commit status confirms deployment completed. Separate exact-tag v1.10.0 candidate rebuilt and saved privately (Q-073 release receipt): manifest/ZIP/personal-data scanner and 9 compiled no-send assertions passed; unpacked browser and screenshots unverified because Chromium unavailable. No privacy policy, product, store upload or report submission changed.
 
-
 ### Phase 6 — Sprint from the Issue Backlog (Jan 2, 2027)
 
 Every task above was done or waiting on Dave, so these came from open backlog rows that need nothing from him.
 
-- [ ] **Q-079** — Fix the six browser tests no workflow runs, then run them in CI
-  - `status:` `claimed`
+- [x] **Q-079** — Fix the six browser tests no workflow runs, then run them in CI
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2027-01-02T04:25:00Z`
-  - `lease_until:` `2027-01-02T06:25:00Z`
-  - `branch_or_pr:` `claude/q079-browser-tests`, direct to `main`
+  - `claimed_at:` `2027-01-02T04:15:00Z`
+  - `lease_until:` `none`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` For each of the six failures the cause is recorded as app or test, the right side is fixed without weakening a check, both spec files pass in full, and a workflow that runs on matching changes includes them.
   - `notes:` Priority P2. Backlog row `442255fc8f448139a7ace1da51d67709`. `responsive-shell.spec.js` (4 tests) and `library-routes.spec.mjs` (R25, R31).
+  - `result:` On `main` Jan 2 in `f6a5f32a` and `4ce11c5c`. All six were out of date tests; the app was right. The header hides the saved count at 1280px and below since `7d356dd6`, so the shell tests read the Library heading there and a new 1440px case keeps the header check. R25 and R31 follow the tab order and editing banner that changed in `9d3842fe`, `d7240ede` and `1499f00f`. Desktop Build now runs both files.
 
-- [ ] **Q-080** — Capture feature requests and feedback without sending them
-  - `status:` `claimed`
+- [x] **Q-080** — Capture feature requests and feedback without sending them
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2027-01-02T04:25:00Z`
-  - `lease_until:` `2027-01-02T06:25:00Z`
-  - `branch_or_pr:` `claude/q080-feedback-note`, direct to `main`
+  - `claimed_at:` `2027-01-02T04:15:00Z`
+  - `lease_until:` `none`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` Help menu, command palette and a shortcut open one dialog for a bug or a feature request; it appends a dated entry with version, revision, shell and view to a Scratch feedback note or copies Markdown; nothing leaves the device on those paths; the existing bug report send still works.
   - `notes:` Priority P2. Backlog row `402255fc8f448100b411f4a4a101b4a9`. Approved by Dave in D-017 (D-INT-3 option A), specified in `docs/OCTOBER_INTAKE_BRIEF.md` Slice 4. The bug report send shipped in PR 368; this is the part left open.
+  - `result:` On `main` Jan 2 in `7692ecd5`, `901c31e9` and `cfe9534c`. One dialog for a bug or a feature request opens from More, the command palette, desktop Help and Ctrl or Cmd + `/`. It adds a dated entry to a Scratch feedback note or copies Markdown, and sends nothing on those paths. Sending a bug report is a separate button and still works. The last commit fixes text typed as the dialog opened being cleared. The menu item's name is Q-084. Not checked: signed in on the live site, because that needs an account.
 
-- [ ] **Q-081** — Check that General enhance mode makes no coding or agent assumptions
-  - `status:` `claimed`
+- [x] **Q-081** — Check that General enhance mode makes no coding or agent assumptions
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2027-01-02T04:25:00Z`
-  - `lease_until:` `2027-01-02T06:25:00Z`
-  - `branch_or_pr:` `claude/q081-general-mode`, direct to `main`
+  - `claimed_at:` `2027-01-02T04:15:00Z`
+  - `lease_until:` `none`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` The instructions sent for General mode, General task and General target are read and covered by tests that fail if coding or agent wording appears; any gap is fixed in the smallest way.
   - `notes:` Priority P2. Backlog row `402255fc8f4481778c27fbf01684fe2e`. Approved by Dave in D-017 (D-INT-4 option A): verify first, build only what is missing.
+  - `result:` On `main` Jan 2 in `de050572`. General mode was already neutral, so no app code changed. Nine tests now fail if coding or agent wording appears. Three invented prompts run by a Claude agent came back with no such framing; no paid provider run was made.
 
-- [ ] **Q-082** — Bring the docs agent workflow and the release records back in line
-  - `status:` `claimed`
+- [x] **Q-082** — Bring the docs agent workflow and the release records back in line
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
-  - `claimed_at:` `2027-01-02T04:25:00Z`
-  - `lease_until:` `2027-01-02T06:25:00Z`
-  - `branch_or_pr:` `claude/q082-records`, direct to `main`
+  - `claimed_at:` `2027-01-02T04:15:00Z`
+  - `lease_until:` `none`
+  - `branch_or_pr:` direct to `main`
   - `done_when:` `notion-docs-agent.yml` uses the same action versions as the other workflows, `RELEASE_GATES.md` is re-verified at 1.10.0, `AGENTS.md` no longer contradicts itself on deploys, stale backlog rows are closed with evidence, and `project-progress/` is refreshed.
   - `notes:` Priority P3. Backlog rows `424255fc8f4481d48c84eb20b42a4f8b` and `43c255fc8f44817b8c33defb1bef2820`. No release, tag or store submission.
+  - `result:` On `main` Jan 2 in `09b33b3a`. The docs agent workflow uses the same action versions as the rest and a test compares them. `RELEASE_GATES.md` is re-verified at 1.10.0 and `AGENTS.md` no longer contradicts itself on deploys. The separate channel rules file is not in this repository, so it was not changed.
+
+- [x] **Q-083** — Stop Provider Settings undoing a choice made before stored settings load
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-02T05:10:00Z`
+  - `lease_until:` `none`
+  - `branch_or_pr:` direct to `main`
+  - `done_when:` The form takes no input until stored settings are in it, a unit test fails without the fix, and the hosted model browser test passes on repeats.
+  - `notes:` Priority P2. Found by the full checks for Q-080. The hosted model test failed 3 of 20 runs on `b6c83601`, before this work.
+  - `result:` On `main` Jan 2 in `0e5f31bb`. A late load could replace the chosen model, and an early Save could write defaults over stored keys. The form is disabled until the load settles. The browser test passed 40 of 40. The same push met four new advisories against `ws`, fixed by moving the pin to 8.23.4 in `80b870b8`.
+
+- [ ] **Q-084** — Decide the name of the menu item that opens the feedback dialog
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Dave's pick is recorded and built.
+  - `notes:` Priority P3. Waiting on Dave. A (recommended): rename Report a problem to Feedback. B: keep it. C: two menu items.
+
+- [ ] **Q-085** — Decide whether to build the macOS Services menu entry for Enhance
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Dave's pick is recorded and carried out.
+  - `notes:` Priority P3. Waiting on Dave. Backlog row `43c255fc8f448122be08ea13575fa107`. A (recommended): drop it and remove the code note. B: build it. C: keep it as a later idea.
+
+- [ ] **Q-086** — Decide what happens to held budget when a hosted run fails to connect
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Dave's pick is recorded, built if A, and documented in the proxy code.
+  - `notes:` Priority P3. Waiting on Dave. Backlog row `424255fc8f4481f88acdd904f9a47379`. A (recommended): return it on connection errors, keep it on timeouts. B: keep every reservation.
 
 ## Scope and deferred items
 
